@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>বন্ধু (Bondhu) | বন্ধু বোঝে তোমাকে</title>
+  <link rel="icon" type="image/png" href="bondhu-logo.png" />
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header class="studio-bar">
+    <div class="studio-group">
+      <span class="studio-tag">AetherMIND 2026, Round 1 Static Prototype</span>
+      <button class="studio-pill" id="btnReplaySplash" type="button">✦ Replay Intro</button>
+    </div>
+    <div class="studio-group">
+      <button class="studio-pill active" id="btnWebMode" type="button">💻 Web App</button>
+      <button class="studio-pill" id="btnPhoneMode" type="button">📱 Phone App</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="app-workspace">
+
+      <div class="motion-splash" id="motionSplash" role="button" tabindex="0" aria-label="Bondhu intro animation, click to enter">
+        <div class="splash-grid"></div>
+        <div class="splash-ring"></div>
+        <div class="splash-ring splash-ring--outer"></div>
+
+        <div class="splash-center">
+
+          <div class="splash-emblem" aria-hidden="true">
+            <img src="bondhu-hero.jpg" alt="Bondhu Robot and Student Mascot" />
+          </div>
+
+          <h1 class="splash-phrase">
+            <span class="splash-word">বন্ধু</span>
+            <span class="splash-word">বোঝে</span>
+            <span class="splash-word">তোমাকে</span>
+          </h1>
+
+          <div class="splash-rule"></div>
+          <div class="splash-sub">Your personal study companion for Bangladesh</div>
+        </div>
+
+        <span class="splash-skip">Click anywhere to continue</span>
+      </div>
+
+      <aside class="web-sidebar" aria-label="Bondhu Web Sidebar">
+        <div class="sb-brand" id="sbBrandBtn" title="Back to Welcome">
+          <img class="owl-logo-sm" src="bondhu-logo.png" alt="Bondhu Logo" />
+          <div>
+            <strong id="sbBrandTitle">বন্ধু</strong>
+            <small id="sbBrandTag">বন্ধু বোঝে তোমাকে</small>
+          </div>
+        </div>
+
+        <button class="sb-new-proj" id="sbNewProjectBtn" type="button">
+          <span id="sbNewProjLabel">+ নতুন অধ্যায় / প্রজেক্ট</span>
+          <span>✦</span>
+        </button>
+
+        <div>
+          <div class="sb-section-label" id="sbWorkspaceHeader">ওয়ার্কস্পেস</div>
+          <nav class="sb-nav" id="sbMainNav">
+            <button class="sb-item" data-view="home" type="button">
+              <span class="sb-item-left"><span>🏠</span><span id="sbNavHome">হোম ও ডেইলি প্ল্যান</span></span>
+            </button>
+            <button class="sb-item" data-view="voice" type="button">
+              <span class="sb-item-left"><span>💬</span><span id="sbNavChat">অ্যাডাপ্টিভ চ্যাট ও ভয়েস</span></span>
+            </button>
+            <button class="sb-item" data-view="reports" type="button">
+              <span class="sb-item-left"><span>📊</span><span id="sbNavReports">ফ্যামিলি ও কোচিং পোর্টাল</span></span>
+            </button>
+            <button class="sb-item" data-view="more" type="button">
+              <span class="sb-item-left"><span>⚡</span><span id="sbNavMore">প্ল্যান, ট্রায়াল ও AI</span></span>
+            </button>
+          </nav>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;">
+          <div class="sb-section-label" id="sbProjHeader">আমার স্টাডি প্রজেক্টসমূহ</div>
+          <div class="sb-nav" id="sbProjectList"></div>
+        </div>
+
+        <div class="sb-footer">
+          <div class="sb-user-row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="sb-avatar" id="sbAvatarChar">আ</span>
+              <div style="min-width:0;">
+                <strong id="sbUserName" style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">আরাদ আহমেদ</strong>
+                <span id="sbUserSub" style="font-size:10.5px;color:#64748B;">SSC বিজ্ঞান, প্রাইভেট স্পেস</span>
+              </div>
+            </div>
+            <span class="streak-pill" style="padding:2px 8px;font-size:11px;">🔥 <span id="sbStreakVal">12</span></span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="app-main-col">
+
+        <div class="topbar">
+          <div class="topbar-left">
+            <div class="mobile-only-brand" id="brandHomeBtn" title="Back to Welcome">
+              <img class="owl-logo-xs" src="bondhu-logo.png" alt="Bondhu Logo" />
+              <div>
+                <strong id="brandTitle" style="font-size:17px;display:block;line-height:1.1;">বন্ধু</strong>
+                <small id="brandTag" style="font-size:10.5px;color:#163A6B;font-weight:700;">বন্ধু বোঝে তোমাকে</small>
+              </div>
+            </div>
+
+            <div class="web-breadcrumb">
+              <span id="webViewTitle">বন্ধু, স্বাগতম</span>
+              <span class="mini-pill mini-pill--sub-active" id="webClassPill" style="font-size:11px;padding:3px 10px;">SSC বিজ্ঞান, গণিত, পদার্থবিজ্ঞান</span>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <span class="streak-pill" title="Daily Study Streak">🔥 <span id="streakVal">12</span></span>
+            <div class="lang-switch" role="group" aria-label="Language switch">
+              <button class="lang-btn active" id="btnLangBn" type="button">বাংলা</button>
+              <button class="lang-btn" id="btnLangEn" type="button">EN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen-body">
+
+          <section class="screen active" id="screen-welcome">
+            <div class="welcome-card-shell">
+              <div class="welcome-hero">
+
+                <div class="welcome-orb deco-visual">
+                  <img src="bondhu-hero.jpg" alt="Bondhu Robot and Student Mascot" />
+                </div>
+                <span class="welcome-tagline-pill" id="wTaglinePill">✦ বন্ধু বোঝে তোমাকে</span>
+                <h1 class="welcome-title" id="wTitle">বন্ধু, তোমাকে স্বাগতম!</h1>
+                <p class="welcome-sub" id="wSub"></p>
+              </div>
+
+              <div>
+                <div style="font-size:12.5px;font-weight:700;color:#334E6F;margin-bottom:8px;" id="wChooseLang">ভাষা বেছে নাও</div>
+                <div class="lang-cards">
+                  <button class="lang-card selected" id="cardLangBn" type="button" lang="bn">
+                    <span class="lang-card-badge">অ</span>
+                    <strong>বাংলা</strong>
+                    <span>বাংলা মিডিয়াম</span>
+                  </button>
+                  <button class="lang-card" id="cardLangEn" type="button">
+                    <span class="lang-card-badge en">En</span>
+                    <strong class="en">English</strong>
+                    <span class="en">English Version</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="welcome-quick-setup">
+                <div class="setup-row">
+                  <label id="wClassLabel">শ্রেণি নির্বাচন করো</label>
+                  <div class="setup-pill-group" id="wClassChips"></div>
+                </div>
+                <div class="setup-row">
+                  <label id="wFocusLabel">ফোকাস বিষয় বেছে নাও (যেকোনো নতুন অধ্যায়ও যোগ করা যাবে)</label>
+                  <div class="setup-pill-group" id="wFocusChips"></div>
+                </div>
+
+                <div class="private-promise">
+                  <span>🔒</span>
+                  <span id="wPrivateNote"></span>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:9px;">
+                <button class="btn-primary" id="btnStartApp" type="button"></button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button class="btn-ghost" id="btnSkipHome" type="button"></button>
+                  <button class="btn-ghost" id="btnJumpChat" type="button">💬 চ্যাট ও প্রজেক্ট খুলো</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-diag">
+            <div class="diag-shell">
+              <div class="diag-top">
+                <div class="diag-bar-wrap"><div class="diag-bar-fill" id="diagBarFill" style="width:33%;"></div></div>
+                <span class="en" id="diagCounter" style="font-size:12px;font-weight:800;color:#475569;">1 / 3</span>
+                <button class="btn-ghost" id="btnDiagDemo" type="button" style="padding:5px 10px;font-size:11.5px;"></button>
+              </div>
+              <div class="diag-card" id="diagCardBody"></div>
+              <button class="btn-primary" id="btnDiagNext" type="button"></button>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-home">
+            <div class="bento-hero">
+              <div>
+                <span class="en" style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#FCD34D;" id="homeHeroBadge">SSC SCIENCE, ADAPTIVE MASTERY</span>
+                <h2 id="homeGreeting">হ্যালো, আরাদ 👋</h2>
+                <p id="homeSub"></p>
+              </div>
+              <svg width="90" height="90" viewBox="0 0 88 88" aria-label="Readiness score">
+                <circle cx="44" cy="44" r="36" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="8"/>
+                <circle id="homeRingCircle" cx="44" cy="44" r="36" fill="none" stroke="#22C55E" stroke-width="8" stroke-linecap="round" transform="rotate(-90 44 44)"/>
+                <text id="homeRingVal" x="44" y="42" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="18" font-weight="800" fill="#FFFFFF">63%</text>
+                <text id="homeRingLbl" x="44" y="56" text-anchor="middle" font-size="8.5" font-weight="700" fill="#BBF7D0">SSC READY</text>
+              </svg>
+            </div>
+
+            <div class="exam-pulse-strip">
+              <div class="pulse-tile">
+                <span class="pulse-tile-lbl" id="lblExamCount">📅 Exam Countdown</span>
+                <span class="pulse-tile-val en" id="valExamCount" style="color:#163A6B;">18 Days Left</span>
+              </div>
+              <div class="pulse-tile">
+                <span class="pulse-tile-lbl" id="lblPredGpa">📈 Predicted Board GPA</span>
+                <span class="pulse-tile-val en" id="valPredGpa" style="color:#16A34A;">3.82 → 4.37</span>
+                <span class="pulse-tile-sub" id="subPredGpa">Updates live as you master weak topics</span>
+              </div>
+              <button type="button" class="pulse-tile pulse-tile--mock" id="btnOpenMockTest">
+                <span class="pulse-tile-lbl" style="color:#92400E;">⚡ Smart Custom Mock Test</span>
+                <span class="pulse-tile-val" id="lblMockCta" style="color:#071429;font-size:14.5px;">Take 3 Min Weak-Spot Sprint →</span>
+                <span class="pulse-tile-sub" id="subMockCta">Change answers freely, Re-test mistakes with fresh numbers</span>
+              </button>
+            </div>
+
+            <div class="quick-ask-banner" id="homeVoiceBanner" role="button" tabindex="0">
+              <div class="mic-mini">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 17.5V7.5C5 6.1 6.1 5 7.5 5H16.5C17.9 5 19 6.1 19 7.5V14.5C19 15.9 17.9 17 16.5 17H9L5 19.5V17.5Z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div style="flex:1;">
+                <strong id="vbTitle" style="font-size:14.5px;display:block;color:#0B0F19;"></strong>
+                <span id="vbSub" style="font-size:12.5px;color:#475569;"></span>
+              </div>
+              <span style="font-size:18px;color:#2563EB;font-weight:800;">→</span>
+            </div>
+
+            <div class="home-grid">
+              <div class="card-modern">
+                <div class="section-head">
+                  <h3 id="planHeading"></h3>
+                </div>
+                <div id="homePlanList"></div>
+              </div>
+
+              <div class="card-modern">
+                <div class="section-head">
+                  <h3 id="weakHeading"></h3>
+                  <span id="weakHint"></span>
+                </div>
+                <div id="homeHeatList"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-voice">
+            <div class="chat-shell">
+              <div class="chat-topbar">
+                <div class="chat-model-pill">
+                  <span class="chat-model-dot"></span>
+                  <span id="chatModelLabel">Bondhu Adaptive AI, Any Chapter</span>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn-ghost" id="btnNewProjectTop" type="button" style="padding:5px 11px;font-size:11.5px;border-color:#e6c67e;color:#163A6B;">+ Project</button>
+                  <button class="btn-ghost" id="btnNewChat" type="button" style="padding:5px 9px;font-size:11.5px;" title="Clear messages in this project">↺</button>
+                </div>
+              </div>
+
+              <div class="pillar-bar" role="tablist" aria-label="Bondhu Study Modes">
+                <button class="pillar-tab active" id="pillarAsk" data-pillar="ask" type="button">💬 Ask Bondhu</button>
+                <button class="pillar-tab" id="pillarPractice" data-pillar="practice" type="button">🎯 Practice</button>
+                <button class="pillar-tab" id="pillarCq" data-pillar="cq" type="button">📝 সৃজনশীল (CQ)</button>
+                <button class="pillar-tab" id="pillarCheck" data-pillar="check" type="button">✍️ Check Answer</button>
+              </div>
+
+              <div class="project-strip" id="projectStrip" aria-label="Study Projects"></div>
+              <div class="proj-context-bar" id="projContextBar"></div>
+              <div class="chat-thread" id="chatThread"></div>
+              <div class="quick-chat-chips" id="quickChatChips"></div>
+
+              <div class="gemini-composer">
+                <button class="composer-icon-btn" id="btnSnapCamera" type="button" title="Snap a photo of a textbook or test-paper question (OCR Demo)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 8.5C4 7.4 4.9 6.5 6 6.5H8L9.5 4.5H14.5L16 6.5H18C19.1 6.5 20 7.4 20 8.5V17.5C20 18.6 19.1 19.5 18 19.5H6C4.9 19.5 4 18.6 4 17.5V8.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="2"/>
+                  </svg>
+                </button>
+
+                <input id="inpTextDoubt" type="text" autocomplete="off" />
+
+                <button class="composer-icon-btn" id="btnMicDictate" type="button" title="Speak to type (Dictation)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
+                    <path d="M5 11C5 14.9 8.1 18 12 18C15.9 18 19 14.9 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="12" y1="18" x2="12" y2="21.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+
+                <button class="composer-live-btn" id="btnOpenLiveVoice" type="button" title="Open Live Voice Mode">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <line x1="4" y1="10" x2="4" y2="14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                    <line x1="9" y1="6" x2="9" y2="18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                    <line x1="14" y1="4" x2="14" y2="20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                    <line x1="19" y1="8" x2="19" y2="16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                  </svg>
+                  <span id="lblLiveBtn">Live</span>
+                </button>
+
+                <button class="composer-send-circle" id="btnSendDoubt" type="button" aria-label="Send message">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 19V5M12 5L6 11M12 5L18 11" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-reports">
+            <div class="segment-bar" style="max-width:420px;">
+              <button class="seg-btn active" id="segBtnParent" type="button"></button>
+              <button class="seg-btn" id="segBtnCoaching" type="button"></button>
+            </div>
+
+            <div id="panelParent" class="two-col-web">
+              <div class="card-modern">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                  <div>
+                    <span class="mini-pill mini-pill--sub-active" style="font-size:10.5px;padding:2px 8px;margin-bottom:4px;display:inline-block;">Bondhu Family Plan Feature (৳199/mo)</span>
+                    <h3 id="repParentTitle" style="margin:0;font-size:15.5px;"></h3>
+                    <div id="repParentSub" style="font-size:12px;color:#64748B;"></div>
+                  </div>
+                  <div class="lang-switch">
+                    <button class="lang-btn active" id="btnChWa" type="button">WhatsApp</button>
+                    <button class="lang-btn" id="btnChSms" type="button">SMS</button>
+                  </div>
+                </div>
+
+                <div class="wa-box" id="waPreview">
+                  <div class="wa-head"><span>Bondhu Family Portal ✓</span><span class="en" style="font-size:11px;">Weekly Summary</span></div>
+                  <div class="wa-inner" id="waText"></div>
+                </div>
+
+                <div class="sms-box hidden" id="smsPreview">
+                  <div class="en" style="font-size:10.5px;color:#94A3B8;margin-bottom:6px;display:flex;justify-content:space-between;">
+                    <span>2G Signal ▮▮▮▯</span><span>SMS Inbox</span>
+                  </div>
+                  <div class="sms-inner" id="smsText"></div>
+                </div>
+              </div>
+
+              <div class="card-modern" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div class="section-head">
+                    <h3 style="font-size:15px;" id="weeklyChartTitle">সাপ্তাহিক পড়াশোনার সময়</h3>
+                    <span class="en">175 min total</span>
+                  </div>
+                  <svg id="parentBarsSvg" viewBox="0 0 360 112" width="100%" height="128" aria-label="Weekly study bar chart"></svg>
+                </div>
+                <div style="margin-top:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;font-size:12px;color:#122c56;">
+                  <strong>How Bondhu Family Works:</strong> Buying <strong>Bondhu Family (৳199/mo)</strong> automatically links your child’s account, they do <strong>not</strong> need a separate student subscription. Only high-level study time and readiness are shown; private doubts always stay hidden. (<strong>Bondhu Private ৳99 → ৳149/mo</strong> has zero parent view.)
+                </div>
+              </div>
+            </div>
+
+            <div id="panelCoaching" class="hidden">
+              <div class="card-modern">
+                <h3 id="coachTitle" style="margin:0 0 10px;font-size:16px;"></h3>
+
+                <div class="anon-doubt-grid" style="margin-top:0;margin-bottom:14px;">
+                  <div class="anon-doubt-card" style="border-left-color:#D97706;">
+                    <strong style="color:#B45309;">12 Students, High-Risk (&lt;45%)</strong>
+                    Need urgent help on Trigonometry Ch. 10 &amp; Accounting Eq.
+                  </div>
+                  <div class="anon-doubt-card" style="border-left-color:#163A6B;">
+                    <strong style="color:#163A6B;">14 Students, Needs Practice (45 to 69%)</strong>
+                    Borderline mastery, assigned extra guided steps
+                  </div>
+                  <div class="anon-doubt-card" style="border-left-color:#16A34A;">
+                    <strong style="color:#15803D;">12 Students, Strong (70%+)</strong>
+                    On track for A+ board readiness
+                  </div>
+                </div>
+
+                <svg viewBox="0 0 640 128" width="100%" height="132" aria-label="Coaching batch weakness chart">
+                  <text x="0" y="16" font-size="12" font-weight="700" fill="#071429">Trigonometry (Ch. 10, Angle of Elevation)</text>
+                  <rect x="0" y="23" width="540" height="13" rx="6" fill="#EDF2F5"/>
+                  <rect x="0" y="23" width="367" height="13" rx="6" fill="#D97706"/>
+                  <text x="552" y="34" font-size="12" font-weight="800" fill="#B45309">68% Weak (26/38)</text>
+
+                  <text x="0" y="56" font-size="12" font-weight="700" fill="#071429">Accounting Equation (Ch. 2, A = L + E)</text>
+                  <rect x="0" y="63" width="540" height="13" rx="6" fill="#EDF2F5"/>
+                  <rect x="0" y="63" width="286" height="13" rx="6" fill="#F59E0B"/>
+                  <text x="552" y="74" font-size="12" font-weight="800" fill="#B45309">53% Weak (20/38)</text>
+
+                  <text x="0" y="96" font-size="12" font-weight="700" fill="#071429">Algebra &amp; Optics (Ch. 3 &amp; Ch. 8)</text>
+                  <rect x="0" y="103" width="540" height="13" rx="6" fill="#EDF2F5"/>
+                  <rect x="0" y="103" width="454" height="13" rx="6" fill="#16A34A"/>
+                  <text x="552" y="114" font-size="12" font-weight="800" fill="#15803D">84% Mastered</text>
+                </svg>
+
+                <div style="margin:14px 0 12px;">
+                  <strong style="font-size:13.5px;color:#071429;display:block;margin-bottom:6px;">📋 Student-by-Student Weakness Tracker (Batch Sample, 38 Total)</strong>
+                  <div class="vs-table-wrap" style="margin-top:0;">
+                    <table class="vs-table">
+                      <thead>
+                        <tr>
+                          <th>Student</th>
+                          <th>Group</th>
+                          <th>Weakest Topic &amp; Score</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td><strong>আরাদ আহমেদ (Arad)</strong></td>
+                          <td>Science</td>
+                          <td>Trig Ch. 10, <strong style="color:#B45309;">38%</strong></td>
+                          <td style="color:#B45309;font-weight:800;">High-Risk</td>
+                        </tr>
+                        <tr>
+                          <td><strong>রাফি হাসান (Rafi)</strong></td>
+                          <td>Science</td>
+                          <td>Physics Ohm’s Law, <strong style="color:#B45309;">35%</strong></td>
+                          <td style="color:#B45309;font-weight:800;">High-Risk</td>
+                        </tr>
+                        <tr>
+                          <td><strong>মাহমুদুল করিম (Karim)</strong></td>
+                          <td>Business Studies</td>
+                          <td>English Grammar, <strong style="color:#B45309;">42%</strong></td>
+                          <td style="color:#B45309;font-weight:800;">High-Risk</td>
+                        </tr>
+                        <tr>
+                          <td><strong>নুসরাত জাহান (Nusrat)</strong></td>
+                          <td>Commerce</td>
+                          <td>Accounting Eq. Ch. 2. <strong style="color:#D97706;">48%</strong></td>
+                          <td style="color:#D97706;font-weight:800;">Needs Practice</td>
+                        </tr>
+                        <tr>
+                          <td><strong>তানজিম ইসলাম (Tanjim)</strong></td>
+                          <td>Science</td>
+                          <td>All Topics, <strong style="color:#15803D;">83%</strong></td>
+                          <td style="color:#15803D;font-weight:800;">Strong</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:12px;padding:11px 14px;font-size:13px;color:#78350F;font-weight:700;margin:12px 0;">
+                  <span id="coachAlert"></span>
+                </div>
+
+                <div style="margin:12px 0;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="font-size:13.5px;color:#071429;" id="anonDoubtHeading">📥 Anonymous Batch Doubt Box (0 Names Exposed)</strong>
+                    <span class="mini-pill" style="font-size:10.5px;padding:2px 8px;background:#ECFDF5;border-color:#86EFAC;color:#15803D;">100% Anonymous</span>
+                  </div>
+                  <div class="anon-doubt-grid">
+                    <div class="anon-doubt-card"><strong>26 students stuck</strong>“Why tan θ instead of sin θ for shadow height?” (Math Ch. 10)</div>
+                    <div class="anon-doubt-card"><strong>20 students stuck</strong>“Assets vs Liabilities effect on Owner’s Equity” (Accounting Ch. 2)</div>
+                    <div class="anon-doubt-card"><strong>14 students stuck</strong>“Passage narration tense change rules” (English 2nd)</div>
+                  </div>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                  <button class="btn-ghost" id="btnCoachRev" type="button"></button>
+                  <button class="btn-ghost" id="btnCoachSms" type="button"></button>
+                </div>
+
+                <div id="coachActionOut" class="hidden" style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;color:#15803D;margin-bottom:8px;"></div>
+                <div id="coachPriv" style="font-size:12px;color:#163A6B;font-weight:700;"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="screen" id="screen-more">
+            <div class="segment-bar">
+              <button class="seg-btn active" id="segPlus" type="button"></button>
+              <button class="seg-btn" id="segBkt" type="button"></button>
+              <button class="seg-btn" id="segSettings" type="button"></button>
+            </div>
+
+            <div id="morePanelPlus" style="display:flex;flex-direction:column;gap:14px;">
+
+              <div class="trial-banner">
+                <div>
+                  <strong style="font-size:14.5px;display:block;">🎁 7-Day Free Trial on Your First Subscription</strong>
+                  <span style="font-size:12px;color:#FDE68A;">Try Bondhu Private or Family risk-free for 7 days, Cancel anytime</span>
+                </div>
+                <div class="mfs-badges">
+                  <span class="mfs-tag mfs-tag--bkash">bKash</span>
+                  <span class="mfs-tag mfs-tag--nagad">Nagad</span>
+                  <span class="mfs-tag mfs-tag--rocket">Rocket</span>
+                  <span class="mini-pill" id="plusStatusChip" style="font-size:11px;padding:3px 9px;">Free</span>
+                </div>
+              </div>
+
+              <div class="two-col-web">
+
+                <div class="card-modern" style="border:2px solid #163A6B;background:linear-gradient(180deg,#EFF6FF,#FFFFFF);display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                      <span class="mini-pill mini-pill--sub-active" style="font-size:10.5px;padding:2px 8px;">100% Private, No Parent Portal</span>
+                      <span class="en" style="font-size:11px;font-weight:800;color:#163A6B;">7-DAY TRIAL</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                      <strong style="font-size:17px;">Bondhu Private</strong>
+                      <span class="en" style="font-size:20px;font-weight:800;color:#0B1E3D;">৳99 <small style="font-size:11px;color:#46616A;">intro → ৳149/mo</small></span>
+                    </div>
+                    <p style="margin:7px 0 0;font-size:12.8px;color:#334E6F;">
+                      Judgment-free private space for students: hint-first Socratic AI, camera photo snap, Creative CQ practice, unlimited Study Projects, and Voice + Chat.
+                    </p>
+                  </div>
+                  <button class="btn-primary" type="button" style="padding:11px 16px;font-size:13.5px;" data-mfs-plan="Bondhu Private (7-Day Free Trial → ৳99 1st mo, ৳149/mo)" data-mfs-amt="৳0 Today (then ৳99 1st mo, ৳149/mo)">
+                    Start Private Trial, bKash / Nagad / Rocket →
+                  </button>
+                </div>
+
+                <div class="card-modern" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                      <span class="mini-pill" style="font-size:10.5px;padding:2px 8px;background:#FFFBEB;border-color:#FDE68A;color:#92400E;">Includes Parent Portal</span>
+                      <span class="en" style="font-size:11px;font-weight:800;color:#B45309;">7-DAY TRIAL</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                      <strong style="font-size:17px;">Bondhu Family</strong>
+                      <span class="en" style="font-size:20px;font-weight:800;color:#0B0F19;">৳199 <small style="font-size:11px;color:#46616A;">/ month</small></span>
+                    </div>
+                    <p style="margin:7px 0 0;font-size:12.8px;color:#334E6F;">
+                      <strong>1 subscription covers both parent &amp; child</strong> (no separate student subscription needed). Your child gets full Bondhu access, connected to your Parent Portal with weekly WhatsApp/SMS summaries. Private doubts stay hidden.
+                    </p>
+                  </div>
+                  <button class="btn-ghost" type="button" style="width:100%;" data-mfs-plan="Bondhu Family + Parent Portal (7-Day Trial, then ৳199/mo)" data-mfs-amt="৳0 Today (then ৳199/mo)">
+                    Start Family Trial, bKash / Nagad / Rocket →
+                  </button>
+                </div>
+              </div>
+
+              <div class="two-col-web">
+                <div class="card-modern" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                      <span class="mini-pill" style="font-size:10.5px;padding:2px 8px;background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8;">B2B2C Partner</span>
+                      <span class="en" style="font-size:11px;font-weight:800;color:#163A6B;">BATCH SEATS</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+                      <strong style="font-size:17px;">Bondhu For Coaching Center</strong>
+                      <span class="en" style="font-size:20px;font-weight:800;color:#0F172A;">৳50 <small style="font-size:11px;color:#46616A;">/ student / mo</small></span>
+                    </div>
+                    <p style="margin:7px 0 0;font-size:12.8px;color:#334E6F;">
+                      Built for local coaching centers: batch weak-topic heatmap, anonymous doubt box, student-by-student weakness tracker, and fast bKash/Nagad batch onboarding.
+                    </p>
+                  </div>
+                  <button class="btn-ghost" type="button" style="width:100%;" data-mfs-plan="Bondhu For Coaching Center (20-Seat Pilot, ৳50/student/mo)" data-mfs-amt="৳1,000 / month">
+                    Start Coaching Center Pilot (20 Seats) →
+                  </button>
+                </div>
+
+                <div class="card-modern" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                      <span class="mini-pill" style="font-size:10.5px;padding:2px 8px;background:#ECFDF5;border-color:#A7F3D0;color:#065F46;">Phase 2 &amp; CSR</span>
+                      <span class="en" style="font-size:11px;font-weight:800;color:#065F46;">64 DISTRICTS</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+                      <strong style="font-size:17px;">Bondhu For Organisation</strong>
+                      <span class="en" style="font-size:18px;font-weight:800;color:#0F172A;">৳600 <small style="font-size:11px;color:#46616A;">/ yr CSR seat</small></span>
+                    </div>
+                    <p style="margin:7px 0 0;font-size:12.8px;color:#334E6F;">
+                      <strong>Bondhu For Organisation</strong> brings school and college dashboards across Bangladesh (Phase 2), plus <strong>Sponsored CSR seats (৳600/year)</strong> for rural low-income students.
+                    </p>
+                  </div>
+                  <button class="btn-ghost" type="button" style="width:100%;" data-mfs-plan="Bondhu For Organisation / Sponsored CSR Seat (৳600/yr per rural student)" data-mfs-amt="৳600 / year (1 CSR seat)">
+                    Request Organisation Demo / Sponsor CSR →
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-modern" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:240px;">
+                  <strong style="font-size:15px;">Bondhu Free</strong>
+                  <div style="font-size:12.3px;color:#334E6F;margin-top:3px;">100% private student space, 3-card diagnostic check, weak-topic map, and daily starter practice with zero credit card needed.</div>
+                </div>
+                <span class="en" style="font-size:16px;font-weight:800;color:#15803D;">৳0 <small style="font-size:11px;color:#46616A;">forever</small></span>
+              </div>
+            </div>
+
+            <div id="morePanelBkt" class="hidden">
+              <div class="card-modern" style="background:#0b1e3d;color:#fcf2da;border-color:#1d4ed8;">
+                <span class="en" style="font-size:10.5px;font-weight:800;color:#FCD34D;letter-spacing:0.08em;">REALISTIC 10-DAY BUILD: NO LLM TRAINED FROM SCRATCH</span>
+                <h3 style="margin:4px 0 10px;color:#fff;font-size:17px;">How Bondhu Works (Not Competing With ChatGPT)</h3>
+                <ol style="margin:0 0 12px;padding-left:18px;font-size:12.8px;color:#e4f1f3;line-height:1.65;">
+                  <li><strong>NCTB Syllabus Search (RAG)</strong> → Matches your question to the exact chapter and textbook page before replying.</li>
+                  <li><strong>Weak-Topic Tracker (pyBKT)</strong> → Tracks which question types need work and builds your Study Plan automatically.</li>
+                  <li><strong>Code-Checked Math (SymPy)</strong> → Verifies formulas and creates fresh practice numbers in Python (no guessing numbers).</li>
+                  <li><strong>Friendly 4-Step Tutor (Pre-Trained LLM API, Built Dec 11 to 20)</strong> → Understands natural Bangla, Banglish &amp; English chat, teaches in 4 clear steps (Hint first), and if unsure or off-syllabus, says so honestly instead of guessing (can escalate to a teacher or let you ask Google).</li>
+                </ol>
+                <div class="verified-code" id="bktReadout"></div>
+              </div>
+
+              <div class="card-modern" style="margin-top:12px;">
+                <span class="en" style="font-size:10.5px;font-weight:800;color:#163A6B;letter-spacing:0.06em;">VERIFIED COMPETITIVE ADVANTAGE, BANGLADESH EDTECH</span>
+                <h3 style="margin:3px 0 4px;font-size:16px;color:#071429;">Why Bondhu Leads Stronger Than Chorcha &amp; Generic AI</h3>
+                <p style="margin:0;font-size:12.2px;color:#334E6F;">Chorcha excels as a past-paper question bank and leaderboard arena. Bondhu wins across all General (Math, English, ICT) + Science &amp; Business Studies: knowing what to study tonight, mastering weak sub-skills with verified help, and keeping parents and coaching centres aligned.</p>
+                <div class="vs-table-wrap">
+                  <table class="vs-table">
+                    <thead>
+                      <tr>
+                        <th>Capability</th>
+                        <th>Bondhu (বন্ধু)</th>
+                        <th>Chorcha (chorcha.net)</th>
+                        <th>ChatGPT / Gemini</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>Daily Study Plan</strong></td>
+                        <td class="vs-win">✓ Auto plan prioritized by Weakness × Board Weight</td>
+                        <td>Manual topic selection &amp; custom mock picker</td>
+                        <td>✕ No memory or exam schedule</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Mistake Retest &amp; Variants</strong></td>
+                        <td class="vs-win">✓ Infinite fresh numbers verified in code</td>
+                        <td>Static past-paper Q-bank (same memorized Qs)</td>
+                        <td>✕ Often hallucinates math steps</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Pedagogy &amp; CQ Practice</strong></td>
+                        <td class="vs-win">✓ Hint-first mentor + 10-mark CQ rubric + clickable source</td>
+                        <td>Direct answers &amp; competitive MCQ focus</td>
+                        <td>✕ Spoils final answer immediately</td>
+                      </tr>
+                      <tr>
+                        <td><strong>SSC &amp; HSC Subject Reach</strong></td>
+                        <td class="vs-win">✓ General (Math, English, ICT) + Science &amp; Business Studies</td>
+                        <td>Strong Admission/BCS; SSC focused on Science</td>
+                        <td>Partial (ungrounded in NCTB)</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Family &amp; Coaching Loop</strong></td>
+                        <td class="vs-win">✓ Linked Family Plan (1 sub for parent + child) + Coaching B2B</td>
+                        <td>✕ Student-only silo</td>
+                        <td>✕ Student-only silo</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Monthly Price &amp; Risk</strong></td>
+                        <td class="vs-win">✓ ৳99 intro → ৳149/mo + 7-Day Free Trial</td>
+                        <td>৳249/mo (No free trial, Non-refundable)</td>
+                        <td>৳2,400+/mo ($20 USD)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div id="morePanelSettings" class="hidden">
+              <div class="card-modern" style="max-width:540px;">
+                <strong style="font-size:14.5px;display:block;margin-bottom:6px;">Shared-Device Profile (Family Phone / Computer)</strong>
+                <select class="input-clean" id="selSharedProfile">
+                  <option value="arad">আরাদ আহমেদ / Arad (SSC Science)</option>
+                  <option value="nusrat">নুসরাত জাহান / Nusrat (SSC Business Studies, Shared Phone)</option>
+                </select>
+
+                <div style="margin-top:12px;font-size:12px;color:#46616A;">
+                  <strong>Privacy &amp; PDPA 2026 (§9):</strong> Student accounts are 100% private by default, One-click data deletion, Zero data selling, MIT Open-Source Static Prototype.
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <nav class="bottom-nav hidden" id="bottomNav" aria-label="Mobile navigation">
+          <button class="bnav-btn active" data-view="home" type="button">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 10.5L12 4L20 10.5V19.5C20 20.1 19.6 20.5 19 20.5H5C4.4 20.5 4 20.1 4 19.5V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <span id="lblTabHome">হোম</span>
+          </button>
+          <button class="bnav-btn bnav-btn--mic" data-view="voice" type="button">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M5 17.5V7.5C5 6.1 6.1 5 7.5 5H16.5C17.9 5 19 6.1 19 7.5V14.5C19 15.9 17.9 17 16.5 17H9L5 19.5V17.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.5L12.7 10.3L14.5 11L12.7 11.7L12 13.5L11.3 11.7L9.5 11L11.3 10.3L12 8.5Z" fill="currentColor"/></svg>
+            <span id="lblTabVoice">চ্যাট AI</span>
+          </button>
+          <button class="bnav-btn" data-view="reports" type="button">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><rect x="4" y="13" width="4" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="10" y="9" width="4" height="11" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="16" y="5" width="4" height="15" rx="1.5" stroke="currentColor" stroke-width="2"/></svg>
+            <span id="lblTabReports">পোর্টাল</span>
+          </button>
+          <button class="bnav-btn" data-view="more" type="button">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 8V16M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="lblTabMore">প্ল্যান ও AI</span>
+          </button>
+        </nav>
+
+        <div class="voice-overlay hidden" id="voiceOverlay" role="dialog" aria-modal="true" aria-label="Bondhu Live Voice Mode">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="studio-tag" style="margin:0;">Bondhu Live, Voice Mode</span>
+            <button class="studio-pill" id="btnCloseLiveVoice" type="button">✕ Back to Chat</button>
+          </div>
+
+          <div class="voice-orb-wrap">
+            <h3 id="voiceHeading" style="margin:0;font-size:22px;font-weight:700;color:#fff;"></h3>
+            <button class="voice-orb-btn" id="btnMicOrb" type="button" aria-label="Tap to speak to Bondhu">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="2.5" width="6" height="11.5" rx="3" stroke="#FFFFFF" stroke-width="2.1"/>
+                <path d="M5 11C5 14.9 8.1 18 12 18C15.9 18 19 14.9 19 11" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="12" y1="18" x2="12" y2="21.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </button>
+
+            <div class="wave-bars" id="voiceWaves" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="voice-status" id="voiceStatusText"></div>
+          </div>
+
+          <div>
+            <div style="font-size:11px;text-align:center;color:#94A3B8;font-weight:700;margin-bottom:9px;text-transform:uppercase;letter-spacing:0.06em;">Tap a Sample Voice Question</div>
+            <div class="voice-chips" id="voiceSampleChips"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="projModalTitle">
+    <div class="proj-modal-card">
+      <div class="bkash-top" style="background:linear-gradient(135deg,#091934,#163a6b,#2563eb);">
+        <div>
+          <strong id="projModalTitle" style="font-size:15.5px;">Create Adaptive Study Project</strong>
+          <div style="font-size:11.5px;color:#fde68a;">Tailor Exam, Subject, Chapter &amp; Bondhu’s Teaching Style</div>
+        </div>
+        <button id="btnCloseProjModal" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div class="bkash-content">
+        <div class="modal-step-lbl">Step 1. Select Exam &amp; Academic Group</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;" id="projExamPills">
+          <button type="button" class="mini-pill mini-pill--btn mini-pill--active" data-proj-exam="SSC">● SSC</button>
+          <button type="button" class="mini-pill mini-pill--btn" data-proj-exam="HSC">○ HSC</button>
+          <button type="button" class="mini-pill mini-pill--btn" data-proj-exam="Class 8-9">○ School (Class 8 to 9)</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" id="projGroupPills">
+          <button type="button" class="mini-pill mini-pill--btn mini-pill--sub-active" data-proj-group="General">✓ General (All Groups)</button>
+          <button type="button" class="mini-pill mini-pill--btn" data-proj-group="Science">+ Science</button>
+          <button type="button" class="mini-pill mini-pill--btn" data-proj-group="Business">+ Business</button>
+        </div>
+
+        <div class="modal-step-lbl">Step 2. Subject, Chapter &amp; Exam Date</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="font-size:11.5px;font-weight:700;color:#48646C;" for="selProjSubject">Subject</label>
+            <select class="input-clean" id="selProjSubject" style="margin-bottom:6px;"></select>
+          </div>
+          <div>
+            <label style="font-size:11.5px;font-weight:700;color:#48646C;" for="inpProjDate">Target Exam Date (Optional)</label>
+            <input class="input-clean" id="inpProjDate" type="date" style="margin-bottom:6px;" />
+          </div>
+        </div>
+        <label style="font-size:11.5px;font-weight:700;color:#48646C;" for="inpProjName">Chapter / Topic Name</label>
+        <input class="input-clean" id="inpProjName" type="text" placeholder="e.g. ICT Ch. 3 Binary / Trig Ch. 10 / English Grammar / Accounting Ch. 2" />
+
+        <div class="modal-step-lbl">Step 3. Choose Bondhu’s Learning Style</div>
+        <div class="style-radio-grid" id="projStyleGrid">
+          <button type="button" class="style-radio-card active" data-proj-style="concept_first">
+            <strong>💡 Explain concepts first, then practice</strong>
+            <span>Asks Concept vs. Solve before giving answers</span>
+          </button>
+          <button type="button" class="style-radio-card" data-proj-style="step_by_step">
+            <strong>🪜 Step by step explanations</strong>
+            <span>Full 4 part Concept, Formula, Example and Try</span>
+          </button>
+          <button type="button" class="style-radio-card" data-proj-style="board_exam">
+            <strong>🎯 Board exam focused answers</strong>
+            <span>SSC and HSC CQ and MCQ marking format</span>
+          </button>
+          <button type="button" class="style-radio-card" data-proj-style="practice_first">
+            <strong>⚡ Practice first, explain mistakes</strong>
+            <span>Quick quiz first, then fixes exact weak gaps</span>
+          </button>
+        </div>
+
+        <label style="font-size:11.5px;font-weight:700;color:#48646C;" for="inpProjGoal">Optional Custom Instruction</label>
+        <input class="input-clean" id="inpProjGoal" type="text" placeholder="e.g. Give simple real life examples &amp; board shortcuts" />
+
+        <div class="proj-live-summary" id="projLiveSummary">
+          <strong>YOUR PROJECT PREVIEW</strong>
+          <span>SSC Science, General Math, Learning style: Concept first</span>
+        </div>
+
+        <button class="btn-primary" id="btnSaveProject" type="button" style="padding:12px 16px;font-size:14px;">Create Adaptive Project →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="bkashModal" role="dialog" aria-modal="true">
+    <div class="bkash-card">
+      <div class="bkash-top" id="mfsModalHead">
+        <div>
+          <strong class="en" id="mfsModalTitle" style="font-size:15px;">bKash Checkout (Simulated Round 1 Demo)</strong>
+          <div style="font-size:11px;opacity:0.94;">No Real Payment Processed, Official Provider Redirect at Launch</div>
+        </div>
+        <button id="btnCloseBk" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div class="bkash-content">
+        <label style="font-size:12px;font-weight:700;color:#48646C;display:block;margin-bottom:6px;">Select Mobile Wallet Provider</label>
+        <div class="mfs-picker">
+          <button type="button" class="mfs-opt active" data-mfs="bkash">bKash</button>
+          <button type="button" class="mfs-opt" data-mfs="nagad">Nagad</button>
+          <button type="button" class="mfs-opt" data-mfs="rocket">Rocket</button>
+        </div>
+
+        <div style="background:#fbf8f1;border:1px solid #e9dfc9;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <strong id="bkPlan" style="font-size:12.5px;color:#0B1E3D;">Bondhu Private</strong>
+          <strong id="bkAmt" class="en" style="font-size:13.5px;color:#163A6B;white-space:nowrap;">৳0 Today</strong>
+        </div>
+
+        <div class="trial-terms-box">
+          <strong>What happens after the 7 day free trial?</strong><br/>
+          Day 1 to 7: <strong>৳0 charged</strong>. We send a reminder SMS on Day 5. Cancel in 1 tap anytime before Day 7 to pay nothing; otherwise your chosen tier renews via official provider authorization.
+        </div>
+
+        <label style="font-size:12px;font-weight:700;color:#334E6F;" for="inpDemoWallet">Demo Wallet Placeholder (Fake Number Only)</label>
+        <input class="input-clean" id="inpDemoWallet" type="text" placeholder="01XXX-XXXXXX (Demo placeholder, do not enter real number)" />
+
+        <div class="mfs-security-box">
+          🔒 <strong>Security &amp; Demo Notice:</strong> Bondhu <strong>never</strong> collects real bKash, Nagad, or Rocket PINs or OTPs. In production, clicking below redirects securely to the official provider checkout. <strong>No real transaction occurs in this Round 1 static mockup.</strong>
+        </div>
+
+        <button class="btn-mfs" id="btnPayBk" type="button" style="background:#e2136e;">Simulate Provider Redirect &amp; Start Trial ✓</button>
+        <div id="bkOk" class="hidden" style="margin-top:10px;background:#eff6ff;border:1px solid #55aebd;color:#122c56;padding:9px 11px;border-radius:10px;font-size:12.2px;font-weight:700;">
+          ✓ Simulated demo activation complete! 7-Day Free Trial preview enabled (zero real payment or data sent).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="snapModal" role="dialog" aria-modal="true" aria-labelledby="snapModalTitle">
+    <div class="bkash-card">
+      <div class="bkash-top" style="background:linear-gradient(135deg,#091934,#163a6b,#2563eb);">
+        <div>
+          <strong id="snapModalTitle" style="font-size:15px;">📷 Snap a Textbook or Test-Paper Question</strong>
+          <div style="font-size:11px;color:#fde68a;">Bangla &amp; English Photo OCR (Round 1 Static Demo)</div>
+        </div>
+        <button id="btnCloseSnap" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div class="bkash-content">
+        <div style="font-size:12px;font-weight:700;color:#334E6F;margin-bottom:8px;">Choose a sample page photo or upload your own photo:</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+          <button type="button" class="style-radio-card" id="btnSnapSampleTrig">
+            <strong>📄 Dhaka Board SSC 2025, Math Test Paper (Ch. 10)</strong>
+            <span>“একটি মিনারের ছায়ার দৈর্ঘ্য ২০ মিটার এবং উন্নতি কোণ ৬০° হলে মিনারের উচ্চতা কত?”</span>
+          </button>
+          <button type="button" class="style-radio-card" id="btnSnapSampleAcc">
+            <strong>📒 Dhaka Board SSC 2025, Accounting Test Paper (Commerce)</strong>
+            <span>“একটি প্রতিষ্ঠানের মোট সম্পদ ২,০০,০০০ টাকা এবং বহির্দায় ৭৫,০০০ টাকা হলে মালিকানাস্বত্ব কত?”</span>
+          </button>
+          <button type="button" class="style-radio-card" id="btnSnapSampleForce">
+            <strong>📄 NCTB SSC Physics, Ch. 3 Exercise #14</strong>
+            <span>“৫ কেজি ভরের বস্তুর ওপর ৩৫ N বল প্রয়োগ করলে ৫ N ঘর্ষণ বল ক্রিয়া করে। ত্বরণ কত?”</span>
+          </button>
+        </div>
+
+        <label class="btn-ghost" style="width:100%;cursor:pointer;border-style:dashed;" for="inpSnapFile">
+          📁 Upload Real Photo from Phone / Computer (Simulated OCR)
+        </label>
+        <input id="inpSnapFile" type="file" accept="image/*" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="sourceModal" role="dialog" aria-modal="true" aria-labelledby="srcModalTitle">
+    <div class="bkash-card">
+      <div class="bkash-top" style="background:linear-gradient(135deg,#072f38,#163a6b);">
+        <div>
+          <strong id="srcModalTitle" style="font-size:14.5px;">📖 Syllabus &amp; Test-Paper Source</strong>
+          <div id="srcModalSub" style="font-size:11px;color:#fde68a;">Verified NCTB / Board Reference</div>
+        </div>
+        <button id="btnCloseSource" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div class="bkash-content">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <span class="mini-pill" id="srcBadgeType" style="background:#ECFDF5;border-color:#86EFAC;color:#15803D;font-size:11px;">✓ Syllabus-Verified Excerpt</span>
+          <span class="en" id="srcPageTag" style="font-size:11.5px;font-weight:800;color:#163A6B;">Page 201</span>
+        </div>
+        <div id="srcBodyBox" class="step-card" style="margin-bottom:10px;"></div>
+        <div class="mfs-security-box" style="margin:0;">
+          <strong>Why Bondhu shows sources:</strong> Every answer cites its textbook page or past board paper so students, parents, and teachers can verify accuracy directly (zero made-up facts). Original/permitted syllabus summary shown in Round 1 static mockup.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="mockTestModal" role="dialog" aria-modal="true" aria-labelledby="mockModalTitle">
+    <div class="mock-modal-card">
+      <div class="bkash-top" style="background:linear-gradient(135deg,#06252d,#163a6b,#2563eb);">
+        <div>
+          <strong id="mockModalTitle" style="font-size:15px;">⚡ Bondhu Smart Custom Mock Test</strong>
+          <div id="mockModalSub" style="font-size:11.2px;color:#fde68a;">Undo taps anytime, Code-verified math, Re-test mistakes with fresh numbers</div>
+        </div>
+        <button id="btnCloseMock" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div class="bkash-content">
+
+        <div id="mockStageSetup">
+          <div class="modal-step-lbl">1. Choose Focus Track</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" id="mockTrackPills">
+            <button type="button" class="mini-pill mini-pill--btn mini-pill--active" data-mock-track="weak">🎯 Smart Weak-Spot Focus (BKT)</button>
+            <button type="button" class="mini-pill mini-pill--btn" data-mock-track="commerce">📒 Business Studies (Accounting)</button>
+            <button type="button" class="mini-pill mini-pill--btn" data-mock-track="science">🔬 Science (Math + Physics)</button>
+          </div>
+          <div class="modal-step-lbl">2. Choose Pace (Zero Anxiety Option)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="mockPacePills">
+            <button type="button" class="mini-pill mini-pill--btn mini-pill--sub-active" data-mock-pace="180">⏱️ 3 Min Sprint</button>
+            <button type="button" class="mini-pill mini-pill--btn" data-mock-pace="0">🌿 Calm Mode (No Timer)</button>
+          </div>
+          <div class="mfs-security-box" style="margin-top:0;">
+            <strong>Why this beats static mock apps:</strong> You can <strong>change any tap</strong> before submitting, tap <strong>“I don’t know”</strong> honestly, exit anytime, and after finishing click <strong>Re-Test Mistakes</strong> to get <strong>brand-new numbers</strong> on ONLY the types you missed.
+          </div>
+          <button type="button" class="btn-primary" id="btnStartMockExam" style="padding:11px 16px;font-size:13.5px;">Start Adaptive Mock Test (4 Questions) →</button>
+        </div>
+
+        <div id="mockStageRun" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span class="mini-pill mini-pill--sub-active" id="mockRunBadge">Question 1 of 4</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="rec-timer-pill" id="mockTimerBadge">03:00</span>
+              <button type="button" class="scene-chip" id="btnResetMockEarly">↺ Exit</button>
+            </div>
+          </div>
+          <div id="mockQuestionsList"></div>
+          <button type="button" class="btn-primary" id="btnSubmitMockExam" style="padding:11px 16px;font-size:13.5px;">Submit &amp; Update BKT + Predicted GPA ✓</button>
+        </div>
+
+        <div id="mockStageResult" class="hidden">
+          <div class="mock-result-banner">
+            <div>
+              <div style="font-size:11px;font-weight:800;color:#FCD34D;letter-spacing:0.06em;text-transform:uppercase;">BKT &amp; GPA UPDATED LIVE</div>
+              <strong id="mockResScore" style="font-size:20px;display:block;margin-top:2px;">3 / 4 Correct (75%)</strong>
+              <span id="mockResGpa" style="font-size:12px;color:#D6ECEF;">Predicted Board GPA updates live</span>
+            </div>
+            <span style="font-size:28px;">🎯</span>
+          </div>
+          <div id="mockMistakeSummary"></div>
+          <div class="rec-btn-row" style="margin-top:10px;">
+            <button type="button" class="btn-primary hidden" id="btnRetestFresh" style="flex:1;padding:11px 14px;font-size:13px;">🔁 Re-Test Only My Mistakes (Fresh Numbers!)</button>
+            <button type="button" class="btn-ghost" id="btnNewMockSetup">⚙️ New Custom Test</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
