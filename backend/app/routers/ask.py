@@ -1,0 +1,339 @@
+"""Ask Bondhu: math is solved by SymPy, facts come from NCTB passages, and anything else gets an honest fallback."""
+import os
+from pathlib import Path
+
+from .. import creative
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from sqlalchemy.orm import Session
+
+from .. import bookq, llm, ocr, search, solvers
+from ..auth import current_user
+from ..config import settings
+from ..db import get_db
+from ..models import Doubt, NctbChunk, Question, User
+from ..schemas import AskIn
+from ..textutil import detect_language, reply_lang
+
+router = APIRouter(prefix="/ask", tags=["ask"])
+
+SUBJECT_WORDS = {
+    "math": ["sin", "cos", "tan", "angle", "height", "equation", "area", "কোণ", "উচ্চতা", "সমীকরণ", "ক্ষেত্রফল",
+             "ছায়া", "chaya", "kon", "x="],
+    "physics": ["speed", "velocity", "force", "newton", "acceleration", "দ্রুতি", "বেগ", "বল", "ত্বরণ", "নিউটন",
+                "druti", "beg", "toron", "momentum", "ভরবেগ", "energy", "শক্তি", "pressure", "চাপ", "heat", "তাপ", "wave", "তরঙ্গ", "sound", "শব্দ",
+                "light", "আলো", "mirror", "দর্পণ", "lens", "লেন্স", "current", "প্রবাহ", "voltage", "বিভব", "resistance", "রোধ", "magnet", "চুম্বক",
+                "radioactiv", "তেজস্ক্রিয়", "charge", "আধান", "physics", "পদার্থবিজ্ঞান"],
+    "chemistry": ["mole", "avogadro", "molar", "মোল", "অ্যাভোগেড্রো", "atom", "পরমাণু", "element", "মৌল", "compound", "যৌগ", "reaction",
+                  "বিক্রিয়া", "বিক্রিয়া", "acid", "এসিড", "base", "ক্ষারক", "ক্ষার", "bond", "বন্ধন", "periodic", "পর্যায় সারণি", "electron", "ইলেকট্রন",
+                  "oxidation", "জারণ", "salt", "লবণ", "metal", "ধাতু", "chemistry", "রসায়ন", "রসায়ন", "isotope", "আইসোটোপ", "ph "],
+    "biology": ["photosynthesis", "respiration", "cell", "chlorophyll", "সালোকসংশ্লেষণ", "শ্বসন", "কোষ", "salok",
+                "shoshon"],
+}
+
+
+def detect_subject(text: str) -> str | None:
+    import re as _re
+    low = text.lower()
+    toks = _re.findall(r"[a-z]+|[ঀ-৿]+", low)
+
+    def hit(w: str) -> bool:
+        w = w.strip()
+        if " " in w or not w:
+            return w in low if w else False
+        if len(w) <= 3:          # short words ("বল", "ph") must be whole words, so "বলে" isn't "বল"
+            return w in toks or (w in ("বল",) and any(t in ("বলের", "বলটি", "বলকে", "বলসমূহ") for t in toks))
+        return any(t.startswith(w) for t in toks)
+    scores = {s: sum(hit(w) for w in words) for s, words in SUBJECT_WORDS.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] > 0 else None
+
+
+def _source(chunk: NctbChunk | None) -> dict | None:
+    if chunk is None:
+        return None
+    return {"id": chunk.id, "book": chunk.book, "class": chunk.klass, "chapter_no": chunk.chapter_no,
+            "chapter": chunk.chapter, "chapter_en": chunk.chapter_en, "page": chunk.page, "language": chunk.language,
+            "source_type": chunk.source_type,
+            "verified": chunk.verified, "excerpt": chunk.text[:400]}
+
+
+def _check_question(db: Session, topic_hint: str | None, lang: str) -> dict | None:
+    if not topic_hint:
+        return None
+    q = db.query(Question).filter(Question.topic_id.like(f"{topic_hint}%"), Question.qtype == "mcq").first()
+    if q is None:
+        return None
+    return {"id": q.id, "text": q.text_bn if lang == "bn" else q.text_en, "options": q.options}
+
+
+MATH_TOPIC = {"height_distance": "math.trig.height", "trig_value": "math.trig.ratio", "trig_ratios_from_one": "math.trig.ratio",
+              "trig_equation": "math.trig.ratio", "equation_one_var": "math.algebra", "mensuration": "math.mensuration"}
+SUBJECT_TOPIC = {"math": "math.trig", "physics": "physics", "chemistry": "chem", "biology": "bio"}
+EXPLAIN_OPTIONS = {
+    "bn": ["আরও সহজ করে", "একটা উদাহরণ দাও", "ধাপে ধাপে", "পরীক্ষার মতো করে"],
+    "en": ["Simpler", "Give an example", "Step by step", "Exam style"],
+}
+
+
+def answer_question(db: Session, user: User, text: str, force_lang: str | None = None, subject_hint: str | None = None) -> dict:
+    lang_in = detect_language(text)
+    lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
+    subject = detect_subject(text) or subject_hint
+
+    # 1. Math: a problem-type solver (SymPy) decides the answer.
+    res = solvers.solve(text)
+    if res:
+        sv = solvers.REGISTRY[res.type_id]
+        chapter_no, subj = sv.chapter, sv.subject
+        chapter = solvers.chapter_name(subj, chapter_no, lang)
+        # Cite the page of that chapter whose text best matches the problem, in the reply language.
+        hits = search.search(db, text + " " + sv.name_bn + " " + sv.name_en, subject=subj, language=lang, chapter_no=chapter_no, k=1)
+        chunk = hits[0][0] if hits else db.query(NctbChunk).filter(NctbChunk.subject == subj, NctbChunk.chapter_no == chapter_no,
+                                                                     NctbChunk.language == lang).order_by(NctbChunk.page).first()
+        d = res.to_dict(lang)
+        facts = "\n".join(s.en for s in res.steps) + f"\nAnswer: {res.answer_en}"
+        source = _source(chunk) or {"id": None, "book": solvers.BOOKS.get(subj), "class": "9-10", "chapter": chapter,
+                                    "chapter_no": chapter_no, "page": None, "verified": False, "excerpt": None}
+        body = {
+            "kind": "math" if subj == "math" else "numerical", "language_detected": lang_in, "reply_language": lang, "subject": subj,
+            "problem_type": res.type_id, "problem_type_name": sv.name_bn if lang == "bn" else sv.name_en,
+            "hint": d["hint"], "steps": d["steps"], "answer": d["answer"], "verified_by": "SymPy",
+            "friendly": llm.rewrite_friendly(facts, lang, text), "source": source,
+            "explain_options": EXPLAIN_OPTIONS[lang],
+            "check_question": _check_question(db, MATH_TOPIC.get(res.type_id), lang),
+        }
+        if d.get("figure"):
+            body["figure"] = d["figure"]
+        return _save(db, user, text, lang_in, body, chunk)
+
+    # 2. Facts: answer only from a matching NCTB passage.
+    hits = (search.search(db, text, subject=subject, language=lang, k=1) or search.search(db, text, subject=subject, k=1)
+            or search.search(db, text, language=lang, k=1) or search.search(db, text, k=1))
+    if hits and hits[0][1] >= settings.search_min_score:
+        chunk, score = hits[0]
+        friendly = llm.rewrite_friendly(chunk.text, lang, text)
+        body = {
+            "kind": "passage", "language_detected": lang_in, "reply_language": lang, "subject": chunk.subject,
+            "answer": friendly or (_window(chunk.text, text) if chunk.source_type == "ocr" else _pick_language(chunk.text, lang)),
+            "ai_written": friendly is not None, "from_book_scan": chunk.source_type == "ocr",
+            "match_score": score, "source": _source(chunk), "explain_options": EXPLAIN_OPTIONS[lang],
+            "check_question": _check_question(db, SUBJECT_TOPIC.get(chunk.subject), lang),
+        }
+        return _save(db, user, text, lang_in, body, chunk)
+
+    # 3. Honest fallback: no guess, no fake source, but show what does work.
+    body = {
+        "kind": "fallback", "language_detected": lang_in, "reply_language": lang, "subject": subject,
+        "answer": ("এই প্রশ্নটা আমি এখনো ঠিকমতো ধরতে পারিনি, তাই আন্দাজে উত্তর দেব না। সংখ্যাসহ পুরো অংকটা লিখে দেখো, "
+                   "অথবা নিচের কোনো একটা চেষ্টা করো। চাইলে Report চাপো, একজন শিক্ষক দেখবেন।") if lang == "bn" else
+                  ("I couldn't match this one yet, and I'd rather not guess. Try writing the whole sum with its numbers, "
+                   "or tap one of these. You can also tap Report and a teacher will look at it."),
+        "source": None, "can_report": True, "examples": FALLBACK_EXAMPLES[lang],
+    }
+    return _save(db, user, text, lang_in, body, None)
+
+
+FALLBACK_EXAMPLES = {
+    "bn": ["বই থেকে একটা অংক দাও", "ত্রিকোণমিতির একটা অংক দাও", "x^2 - 5x + 6 = 0 সমাধান কর",
+           "একটি টাওয়ারের ছায়া ২৫ মিটার এবং সূর্যের উন্নতি কোণ ৪৫° হলে টাওয়ারের উচ্চতা কত?", "সালোকসংশ্লেষণ কী?"],
+    "en": ["Give me a question from the NCTB book", "Give me a physics problem from the book",
+           "Draw the graph of y = 2x + 1 and y = -x + 4", "A car starts from rest and reaches 20 m/s in 5 s. Find the acceleration.",
+           "How many moles are in 36 g of water?"],
+}
+
+
+def _book_question(db: Session, user: User, text: str, force_lang: str | None) -> dict:
+    """The student asked for a question from the book: pick a real, hand-checked exercise and solve it."""
+    lang = force_lang if force_lang in ("bn", "en") else reply_lang(detect_language(text))
+    recent = {d.question_text for d in db.query(Doubt).filter(Doubt.user_id == user.id).order_by(Doubt.id.desc()).limit(15)}
+    q = bookq.pick(text, lang, recent)
+    if q is None:
+        return answer_question(db, user, text, force_lang)
+    return _render_book_question(db, user, q, lang)
+
+
+def _render_book_question(db: Session, user: User, q: dict, lang: str) -> dict:
+    """Solve the checked original text; show the question in the reply language (that book's own wording where it has one)."""
+    res = answer_question(db, user, q["text"], lang)
+    if not res.get("hint"):  # a few solvers have no hint of their own; the student still gets one before the steps
+        res["hint"] = ("কোন সূত্র লাগবে আগে ঠিক করো, তারপর প্রশ্নের মানগুলো বসাও।" if lang == "bn"
+                       else "First decide which formula you need, then put in the values from the question.")
+    shown =q.get(f"text_{lang}") or q["text"]
+    book, page = q.get(f"book_{lang}"), q.get(f"page_{lang}")
+    if not (book and page):
+        book, page = q["book"], q["page"]
+    chunk = db.query(NctbChunk).filter(NctbChunk.book == book, NctbChunk.page == page).first()
+    res["source"] = _source(chunk) or res.get("source")
+    chapter = q["chapter"] if lang == "bn" else (q.get("chapter_en") or q["chapter"])
+    translated = bool(q.get(f"translated_{lang}"))
+    res["book_question"] = {"text": shown, "book": book, "chapter_no": q["chapter_no"], "chapter": chapter, "page": page,
+                            "language": lang, "translated": translated, "topic": bookq.topic_name(q, lang)}
+    if lang == "bn":
+        bn = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+        res["intro"] = (f"বই থেকে একটা প্রশ্ন নিলাম (অধ্যায় {str(q['chapter_no']).translate(bn)}, পৃষ্ঠা {str(page).translate(bn)})। "
+                        + ("বাংলা বইয়ে হুবহু এটা পাইনি, তাই ইংরেজি বইয়ের প্রশ্নটা বাংলায় লিখে দিলাম। " if translated else "")
+                        + "আগে হিন্ট দেখে নিজে চেষ্টা করো, তারপর ধাপগুলো খুলে মিলিয়ে নাও।")
+    else:
+        res["intro"] = (f"Here's a question from the book (Chapter {q['chapter_no']}, page {page}). "
+                        + ("It's from the Bangla book, written here in English. " if translated else "")
+                        + "Try it with the hint first, then open the steps to check.")
+    return res
+
+
+SWITCH_DONE = {"bn": "ঠিক আছে, এখন থেকে বাংলায় বলব।", "en": "Okay, I'll answer in English from now on."}
+
+
+def _switch_language(db: Session, user: User, target: str) -> dict:
+    """'in bangla' / 'বাংলায় বলো' / 'in English': remember the choice and give the last answer again in that language."""
+    user.language = target
+    db.commit()
+    last = (db.query(Doubt).filter(Doubt.user_id == user.id, Doubt.kind != "language").order_by(Doubt.id.desc()).first())
+    if last is None:
+        body = {"kind": "language", "reply_language": target, "language_detected": target, "answer": SWITCH_DONE[target],
+                "source": None}
+        return {**_save(db, user, "(language)", target, body, None), "set_language": target}
+    q = bookq.find(last.question_text)
+    if q:
+        res = _render_book_question(db, user, q, target)
+    elif creative.is_creative(last.question_text):
+        res = _creative(db, user, last.question_text, target)
+    else:
+        res = answer_question(db, user, last.question_text, target)
+    res["set_language"] = target
+    res["switch_note"] = SWITCH_DONE[target]
+    return res
+
+
+def _window(passage: str, question: str, size: int = 420) -> str:
+    """The part of a book page around the asked term, starting at a sentence boundary."""
+    import re
+    from ..search import _terms
+    terms = sorted(_terms(question), key=len, reverse=True)
+    pos = -1
+    for t in terms:
+        pos = passage.find(t)
+        if pos == -1 and len(t) >= 5:
+            pos = passage.find(t[:5])
+        if pos != -1:
+            break
+    if pos <= 0:
+        return passage[:size].rstrip() + ("…" if len(passage) > size else "")
+    starts = [m.end() for m in re.finditer(r"[।.?!:]\s", passage[:pos])]
+    start = starts[-1] if starts and pos - starts[-1] < 200 else max(0, pos - 40)
+    piece = passage[start:start + size].strip()
+    return ("…" if start > 0 else "") + piece + ("…" if start + size < len(passage) else "")
+
+
+def _pick_language(text: str, lang: str) -> str:
+    """Demo passages hold Bangla first, then an English summary. Return the part in the reply language."""
+    import re
+    m = re.search(r"\s([A-Z][a-z]+[^।]*)$", text)
+    if m and re.search(r"[ঀ-৿]", text[: m.start()]):
+        return m.group(1).strip() if lang == "en" else text[: m.start()].strip()
+    return text
+
+
+def _save(db: Session, user: User, text: str, lang: str, body: dict, chunk: NctbChunk | None) -> dict:
+    d = Doubt(user_id=user.id, question_text=text, language=lang, kind=body["kind"], answer=body,
+              source_chunk_id=chunk.id if chunk else None)
+    db.add(d)
+    db.commit()
+    return {"doubt_id": d.id, **body}
+
+
+@router.post("")
+def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    text = body.text.strip()
+    target = bookq.language_switch(text)
+    if target:
+        return _switch_language(db, user, target)
+    if bookq.is_request(text):
+        return _book_question(db, user, text, body.language)
+    if creative.is_creative(text):
+        return _creative(db, user, text, body.language)
+    return answer_question(db, user, text, body.language)
+
+
+@router.post("/creative")
+def ask_creative(body: AskIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A whole creative question (stem + ক/খ/গ/ঘ) in one go. Single parts also work through POST /ask."""
+    text = body.text.strip()
+    if not creative.is_creative(text):
+        raise HTTPException(422, "Couldn't find the parts ক/খ/গ/ঘ (or a/b/c/d) after the stem")
+    return _creative(db, user, text, body.language)
+
+
+def _creative(db: Session, user: User, text: str, force_lang: str | None) -> dict:
+    lang = force_lang if force_lang in ("bn", "en") else reply_lang(detect_language(text))
+    hint = detect_subject(text)
+    return creative.answer(text, lambda t: answer_question(db, user, t, lang, subject_hint=hint))
+
+
+@router.post("/photo")
+async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if image.content_type not in ("image/jpeg", "image/png", "image/webp"):
+        raise HTTPException(415, "Send a JPG, PNG or WEBP photo")
+    got = _read_photo(await image.read(), image.content_type)
+    if not got["text"]:
+        raise HTTPException(422, "Couldn't find any writing in the photo. Try again with better light.")
+    return {"read_text": got["text"], "ocr_engine": got["engine"], **answer_question(db, user, got["text"])}
+
+
+@router.post("/photo/read")
+async def read_photo(image: UploadFile = File(...), user: User = Depends(current_user)):
+    """Only read the photo; the app shows the text so the student can fix it, then sends it to POST /ask."""
+    if image.content_type not in PHOTO_TYPES:
+        raise HTTPException(415, "Send a JPG, PNG or WEBP photo")
+    data = await image.read()
+    got = _read_photo(data, image.content_type)
+    _keep_last_photo(data, image.content_type, got)
+    return {"read_text": got["text"], "ocr_engine": got["engine"], "note": got["note"], "check": got.get("check", False),
+            "problems": got.get("problems") or ([got["text"]] if got.get("text") else [])}
+
+
+def _keep_last_photo(data: bytes, mime: str, got: dict) -> None:
+    """On a local run (BONDHU_KEEP_LAST_PHOTO set), keep the last photo and what was read, so a misread
+    can be reproduced exactly. One file, overwritten each time; never on a server."""
+    folder = os.getenv("BONDHU_KEEP_LAST_PHOTO")
+    if not folder:
+        return
+    try:
+        p = Path(folder)
+        p.mkdir(parents=True, exist_ok=True)
+        ext = {"image/jpeg": ".jpg", "image/webp": ".webp"}.get(mime, ".png")
+        for old in p.glob("last_photo.*"):
+            old.unlink()
+        (p / f"last_photo{ext}").write_bytes(data)
+        (p / "last_photo.txt").write_text(f"{got.get('engine')} | note={got.get('note')} | check={got.get('check')}\n{got.get('text')}\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+@router.get("/photo/status")
+def photo_status(user: User = Depends(current_user)):
+    return ocr.engines()
+
+
+PHOTO_TYPES = ("image/jpeg", "image/png", "image/webp")
+
+
+def _read_photo(data: bytes, mime: str) -> dict:
+    if len(data) > 6 * 1024 * 1024:
+        raise HTTPException(413, "Photo is too large (max 6 MB)")
+    try:
+        return ocr.read(data, mime)
+    except (ocr.OcrUnavailable, llm.LLMUnavailable) as e:
+        raise HTTPException(503, str(e))
+    except Exception:
+        raise HTTPException(502, "Couldn't read the photo. Try again with better light.")
+
+
+@router.post("/{doubt_id}/report")
+def report(doubt_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    d = db.get(Doubt, doubt_id)
+    if d is None or d.user_id != user.id:
+        raise HTTPException(404, "Not found")
+    d.flagged = True
+    db.commit()
+    return {"flagged": True, "message": "ধন্যবাদ! একজন শিক্ষক এটা দেখবেন।" if user.language == "bn" else
+            "Thanks! A teacher will look at this."}

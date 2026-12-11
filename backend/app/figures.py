@@ -1,0 +1,179 @@
+"""Small, dependency-free SVG charts for graphs and statistics, sized for a phone screen.
+Every chart comes with the table it was drawn from, so the frontend can show either."""
+import math
+from html import escape
+
+W, H, PAD = 480, 360, 44
+COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#ca8a04", "#db2777"]
+
+
+def _nice(lo, hi, n=8):
+    if hi - lo < 1e-9:
+        hi = lo + 1
+    raw = (hi - lo) / n
+    mag = 10 ** math.floor(math.log10(raw))
+    step = min((s * mag for s in (1, 2, 2.5, 5, 10) if s * mag >= raw), default=raw)
+    a = math.floor(lo / step) * step
+    b = math.ceil(hi / step) * step
+    return a, b, step
+
+
+def _lab(v):
+    return str(int(round(v))) if abs(v - round(v)) < 1e-9 else f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+class Plot:
+    def __init__(self, xr, yr, title="", xlabel="x", ylabel="y", through_origin=False):
+        self.x0, self.x1, self.xs = _nice(*xr)
+        self.y0, self.y1, self.ys = _nice(*yr)
+        self.parts, self.title, self.xlabel, self.ylabel = [], title, xlabel, ylabel
+        self.origin = through_origin
+
+    def X(self, x):
+        return PAD + (x - self.x0) / (self.x1 - self.x0) * (W - 2 * PAD)
+
+    def Y(self, y):
+        return H - PAD - (y - self.y0) / (self.y1 - self.y0) * (H - 2 * PAD)
+
+    def grid(self):
+        g = []
+        v = self.x0
+        while v <= self.x1 + 1e-9:
+            x = self.X(v)
+            g.append(f'<line x1="{x:.1f}" y1="{PAD}" x2="{x:.1f}" y2="{H - PAD}" stroke="#e5e7eb"/>')
+            g.append(f'<text x="{x:.1f}" y="{H - PAD + 16}" font-size="11" text-anchor="middle" fill="#374151">{_lab(v)}</text>')
+            v += self.xs
+        v = self.y0
+        while v <= self.y1 + 1e-9:
+            y = self.Y(v)
+            g.append(f'<line x1="{PAD}" y1="{y:.1f}" x2="{W - PAD}" y2="{y:.1f}" stroke="#e5e7eb"/>')
+            g.append(f'<text x="{PAD - 6}" y="{y + 4:.1f}" font-size="11" text-anchor="end" fill="#374151">{_lab(v)}</text>')
+            v += self.ys
+        ax = self.X(0) if self.x0 <= 0 <= self.x1 else PAD
+        ay = self.Y(0) if self.y0 <= 0 <= self.y1 else H - PAD
+        g.append(f'<line x1="{PAD}" y1="{ay:.1f}" x2="{W - PAD}" y2="{ay:.1f}" stroke="#111827" stroke-width="1.5"/>')
+        g.append(f'<line x1="{ax:.1f}" y1="{PAD}" x2="{ax:.1f}" y2="{H - PAD}" stroke="#111827" stroke-width="1.5"/>')
+        g.append(f'<text x="{W - 6}" y="{ay - 6:.1f}" font-size="12" text-anchor="end" fill="#111827">{escape(self.xlabel)}</text>')
+        g.append(f'<text x="{ax + 4:.1f}" y="{PAD - 8}" font-size="12" fill="#111827">{escape(self.ylabel)}</text>')
+        self.parts = g + self.parts
+
+    def line(self, pts, color, width=2, dash=None):
+        d = " ".join(f"{self.X(x):.1f},{self.Y(y):.1f}" for x, y in pts)
+        self.parts.append(f'<polyline points="{d}" fill="none" stroke="{color}" stroke-width="{width}"' + (f' stroke-dasharray="{dash}"' if dash else "") + "/>")
+
+    def dots(self, pts, color, label=False):
+        for x, y in pts:
+            self.parts.append(f'<circle cx="{self.X(x):.1f}" cy="{self.Y(y):.1f}" r="3.5" fill="{color}"/>')
+            if label:
+                self.parts.append(f'<text x="{self.X(x) + 5:.1f}" y="{self.Y(y) - 6:.1f}" font-size="10" fill="{color}">({_lab(x)}, {_lab(y)})</text>')
+
+    def rect(self, x0, x1, y, color):
+        self.parts.append(f'<rect x="{self.X(x0):.1f}" y="{self.Y(y):.1f}" width="{self.X(x1) - self.X(x0):.1f}" height="{self.Y(self.y0) - self.Y(y):.1f}" '
+                          f'fill="{color}" fill-opacity="0.35" stroke="{color}"/>')
+
+    def text(self, x, y, s, color="#111827"):
+        self.parts.append(f'<text x="{self.X(x):.1f}" y="{self.Y(y):.1f}" font-size="11" fill="{color}">{escape(s)}</text>')
+
+    def legend(self, items):
+        for i, (name, color) in enumerate(items):
+            y = PAD + 4 + i * 16
+            self.parts.append(f'<rect x="{W - PAD - 150}" y="{y}" width="10" height="10" fill="{color}"/>'
+                              f'<text x="{W - PAD - 135}" y="{y + 9}" font-size="11" fill="#111827">{escape(name)}</text>')
+
+    def svg(self):
+        self.grid()
+        t = f'<text x="{W / 2}" y="20" font-size="14" font-weight="600" text-anchor="middle" fill="#111827">{escape(self.title)}</text>' if self.title else ""
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{escape(self.title)}">'
+                f'<rect width="{W}" height="{H}" fill="white"/>{t}{"".join(self.parts)}</svg>')
+
+
+def function_graph(funcs, xr=(-4, 4), title="", points_per=9, marks=()):
+    """funcs: list of (label, callable). Returns svg and the table of points (as printed in an exercise book)."""
+    xs = [xr[0] + i * (xr[1] - xr[0]) / (points_per - 1) for i in range(points_per)]
+    fine = [xr[0] + i * (xr[1] - xr[0]) / 120 for i in range(121)]
+    tables, ys_all = [], []
+    curves = []
+    for label, f in funcs:
+        pts = []
+        for x in fine:
+            try:
+                y = float(f(x))
+                if math.isfinite(y):
+                    pts.append((x, y))
+            except (ZeroDivisionError, ValueError, OverflowError):
+                pass
+        table = []
+        for x in xs:
+            try:
+                table.append((x, float(f(x))))
+            except (ZeroDivisionError, ValueError):
+                pass
+        tables.append({"label": label, "points": [[_lab(a), _lab(b)] for a, b in table]})
+        curves.append((label, pts, table))
+        ys_all += [y for _, y in table]
+    lo, hi = min(ys_all + [0]), max(ys_all + [0])
+    p = Plot(xr, (lo, hi), title)
+    for i, (label, pts, table) in enumerate(curves):
+        c = COLORS[i % len(COLORS)]
+        clip = [(x, y) for x, y in pts if p.y0 - 1e-9 <= y <= p.y1 + 1e-9]
+        p.line(clip, c)
+        p.dots(table, c)
+    for (x, y, s) in marks:
+        p.dots([(x, y)], "#111827", label=True)
+    p.legend([(lab, COLORS[i % len(COLORS)]) for i, (lab, _, _) in enumerate(curves)])
+    return {"type": "svg", "svg": p.svg(), "tables": tables}
+
+
+def histogram(classes, freqs, title="Histogram", polygon=False, ylabel="f", xlabel="class"):
+    lo, hi = classes[0][0], classes[-1][1]
+    width = classes[0][1] - classes[0][0]
+    p = Plot((lo - (width if polygon else 0), hi + (width if polygon else 0)), (0, max(freqs)), title, xlabel, ylabel)
+    for (a, b), f in zip(classes, freqs):
+        p.rect(a, b, f, COLORS[0])
+    if polygon:
+        mids = [((a + b) / 2, f) for (a, b), f in zip(classes, freqs)]
+        pts = [(lo - width / 2, 0)] + mids + [(hi + width / 2, 0)]
+        p.line(pts, COLORS[1])
+        p.dots(mids, COLORS[1])
+    return {"type": "svg", "svg": p.svg(), "tables": [{"label": "class, f", "points": [[f"{_lab(a)}-{_lab(b)}", _lab(f)] for (a, b), f in zip(classes, freqs)]}]}
+
+
+def frequency_polygon(classes, freqs, title="Frequency polygon"):
+    width = classes[0][1] - classes[0][0]
+    mids = [((a + b) / 2, f) for (a, b), f in zip(classes, freqs)]
+    pts = [(classes[0][0] - width / 2, 0)] + mids + [(classes[-1][1] + width / 2, 0)]
+    p = Plot((pts[0][0], pts[-1][0]), (0, max(freqs)), title, "midpoint", "f")
+    p.line(pts, COLORS[1]); p.dots(pts, COLORS[1])
+    return {"type": "svg", "svg": p.svg(), "tables": [{"label": "midpoint, f", "points": [[_lab(x), _lab(y)] for x, y in pts]}]}
+
+
+def ogive(classes, freqs, title="Ogive (cumulative frequency)"):
+    cum, s = [], 0
+    for f in freqs:
+        s += f; cum.append(s)
+    pts = [(classes[0][0], 0)] + [(b, c) for (_, b), c in zip(classes, cum)]
+    p = Plot((classes[0][0], classes[-1][1]), (0, cum[-1]), title, "upper class limit", "cf")
+    p.line(pts, COLORS[2]); p.dots(pts, COLORS[2])
+    return {"type": "svg", "svg": p.svg(), "tables": [{"label": "upper limit, cumulative f", "points": [[_lab(x), _lab(y)] for x, y in pts]}]}
+
+
+def pie(labels, values, title="Pie chart"):
+    total = sum(values)
+    cx, cy, r = W / 2 - 60, H / 2 + 10, 120
+    parts, a0 = [], -math.pi / 2
+    rows = []
+    for i, (lab, v) in enumerate(zip(labels, values)):
+        ang = 2 * math.pi * v / total
+        a1 = a0 + ang
+        large = 1 if ang > math.pi else 0
+        x0, y0 = cx + r * math.cos(a0), cy + r * math.sin(a0)
+        x1, y1 = cx + r * math.cos(a1), cy + r * math.sin(a1)
+        c = COLORS[i % len(COLORS)]
+        parts.append(f'<path d="M{cx},{cy} L{x0:.1f},{y0:.1f} A{r},{r} 0 {large} 1 {x1:.1f},{y1:.1f} Z" fill="{c}" stroke="white"/>')
+        deg = 360 * v / total
+        parts.append(f'<rect x="{W - 170}" y="{60 + i * 18}" width="10" height="10" fill="{c}"/><text x="{W - 155}" y="{69 + i * 18}" font-size="11">{escape(str(lab))}: {_lab(deg)}°</text>')
+        rows.append([str(lab), _lab(v), _lab(deg)])
+        a0 = a1
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{escape(title)}"><rect width="{W}" height="{H}" fill="white"/>'
+           f'<text x="{W / 2}" y="20" font-size="14" font-weight="600" text-anchor="middle">{escape(title)}</text>{"".join(parts)}</svg>')
+    return {"type": "svg", "svg": svg, "tables": [{"label": "item, value, angle°", "points": rows}]}

@@ -1,0 +1,66 @@
+[
+ {
+  "id": "math.trig.ratio",
+  "subject": "math",
+  "chapter": "ত্রিকোণমিতিক অনুপাত",
+  "name_bn": "ত্রিকোণমিতিক অনুপাত",
+  "name_en": "Trigonometric ratios",
+  "marks_weight": 1.2
+ },
+ {
+  "id": "math.trig.height",
+  "subject": "math",
+  "chapter": "দূরত্ব ও উচ্চতা",
+  "name_bn": "দূরত্ব ও উচ্চতা",
+  "name_en": "Heights and distances",
+  "marks_weight": 1.5
+ },
+ {
+  "id": "math.algebra.linear",
+  "subject": "math",
+  "chapter": "এক চলকবিশিষ্ট সমীকরণ",
+  "name_bn": "সরল সমীকরণ",
+  "name_en": "Linear equations",
+  "marks_weight": 1.0
+ },
+ {
+  "id": "math.mensuration",
+  "subject": "math",
+  "chapter": "পরিমিতি",
+  "name_bn": "পরিমিতি",
+  "name_en": "Mensuration",
+  "marks_weight": 1.2
+ },
+ {
+  "id": "physics.motion",
+  "subject": "physics",
+  "chapter": "গতি",
+  "name_bn": "গতি",
+  "name_en": "Motion",
+  "marks_weight": 1.2
+ },
+ {
+  "id": "physics.force",
+  "subject": "physics",
+  "chapter": "বল",
+  "name_bn": "বল",
+  "name_en": "Force",
+  "marks_weight": 1.0
+ },
+ {
+  "id": "chem.mole",
+  "subject": "chemistry",
+  "chapter": "মোলের ধারণা ও রাসায়নিক গণনা",
+  "name_bn": "মোলের ধারণা",
+  "name_en": "Mole concept",
+  "marks_weight": 1.0
+ },
+ {
+  "id": "bio.photosynthesis",
+  "subject": "biology",
+  "chapter": "জীবনীশক্তি",
+  "name_bn": "সালোকসংশ্লেষণ",
+  "name_en": "Photosynthesis",
+  "marks_weight": 1.0
+ }
+]
