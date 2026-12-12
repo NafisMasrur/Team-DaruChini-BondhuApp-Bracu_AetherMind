@@ -3,7 +3,14 @@
 
   const BN_DIGITS = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
   function normalizeDigits(str) {
-    return String(str || '').replace(/[০-৯]/g, (d) => BN_DIGITS[d] || d);
+    // Also fold precomposed য়/ড়/ঢ় into the decomposed form this file uses, so typed Bangla matches our keywords.
+    return String(str || '').replace(/[০-৯]/g, (d) => BN_DIGITS[d] || d)
+      .replace(/য়/g, 'য়').replace(/ড়/g, 'ড়').replace(/ঢ়/g, 'ঢ়');
+  }
+  // Whole-word match for Bangla stems (plus optional suffixes), so 'বল' (force) never matches 'বলে' / 'বলো' (say).
+  function hasBnWord(s, stems, suffixes = '') {
+    const sfx = suffixes ? `(?:${suffixes})?` : '';
+    return new RegExp(`(^|[^\\u0980-\\u09FF])(?:${stems})${sfx}(?![\\u0980-\\u09FF])`).test(s);
   }
   function extractNumbers(str) {
     const clean = normalizeDigits(str).replace(/,/g, '');
@@ -17,7 +24,7 @@
     return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.00$/, '');
   }
 
-  const BANGLISH_RE = /\b(bhai|vai|chhaya|chaya|ucchota|uchchota|kon|unnoti|lombo|bhumi|ghorshon|ghorson|toron|tworon|bhor|bol|bijgonit|dorpon|fokus|sompod|day|malikana|bikroy|munafa|koto|hole|hobe|bujhao|bujhaye|niyom|puro|kore|dao|ajke|porbo|pora|uchit|ami|tumi|amar|tomar|erokom|arekta|notun|aro|ekta|boi|onko|uttor|vul|thik|hint)\b/i;
+  const BANGLISH_RE = /\b(ki|keno|kivabe|kibhabe|kake|bole|salokshongshleshon|bhai|vai|chhaya|chaya|ucchota|uchchota|kon|unnoti|lombo|bhumi|ghorshon|ghorson|toron|tworon|bhor|bol|bijgonit|dorpon|fokus|sompod|day|malikana|bikroy|munafa|koto|hole|hobe|bujhao|bujhaye|niyom|puro|kore|dao|ajke|porbo|pora|uchit|ami|tumi|amar|tomar|erokom|arekta|notun|aro|ekta|boi|onko|uttor|vul|thik|hint)\b/i;
   function detectMessageLang(text, fallbackLang) {
     if (/[\u0980-\u09FF]{2,}/.test(text)) return 'bn';
     if (BANGLISH_RE.test(text)) return 'banglish';
@@ -117,13 +124,13 @@
       }
     },
     biology: {
-      title: { bn: 'NCTB জীববিজ্ঞান (৯ম ও ১০ম শ্রেণি)', en: 'NCTB Biology (Class 9 and 10)' },
-      sub: 'অধ্যায় ৪, জীবনীশক্তি ও সালোকসংশ্লেষণ (Bioenergetics)',
-      page: 'Page 68, Sec. 4.2',
-      badge: '✓ NCTB Biology Textbook',
+      title: { bn: 'NCTB জীববিজ্ঞান (৯ম-১০ম)', en: 'NCTB Biology (Class 9-10)' },
+      sub: 'জীবনীশক্তি অধ্যায় (Bioenergetics), সালোকসংশ্লেষণ',
+      page: 'জীবনীশক্তি অধ্যায়',
+      badge: '✓ NCTB-aligned summary',
       excerpt: {
-        bn: '<strong>সালোকসংশ্লেষণ (পৃ. ৬৮):</strong> সবুজ উদ্ভিদ সূর্যালোক ও ক্লোরোফিলের উপস্থিতিতে বায়ুর CO₂ ও মাটির পানি (H₂O) ব্যবহার করে শর্করা (গ্লুকোজ) তৈরি করে এবং O₂ ত্যাগ করে।<br/><br/><span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span> (ক্লোরোপ্লাস্টে ঘটে)।',
-        en: '<strong>Photosynthesis (p. 68):</strong> Green plants use sunlight and chlorophyll inside chloroplasts to convert CO₂ and water into glucose and oxygen.<br/><br/><span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span>.'
+        bn: '<strong>সালোকসংশ্লেষণ (সারাংশ):</strong> সবুজ উদ্ভিদ সূর্যালোকের উপস্থিতিতে ক্লোরোফিলের সাহায্যে কার্বন ডাইঅক্সাইড ও পানি থেকে গ্লুকোজ তৈরি করে এবং অক্সিজেন ত্যাগ করে। এটি ক্লোরোপ্লাস্টে আলোকনির্ভর ও আলোক-নিরপেক্ষ (ক্যালভিন চক্র) এই দুই পর্যায়ে ঘটে।<br/><br/><span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6O₂ + 6H₂O</span> (আলো ও ক্লোরোফিলের উপস্থিতিতে)',
+        en: '<strong>Photosynthesis (summary):</strong> Green plants use sunlight and chlorophyll to make glucose from carbon dioxide and water, releasing oxygen. It happens in the chloroplast in two stages: light-dependent and light-independent (Calvin cycle).<br/><br/><span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6O₂ + 6H₂O</span> (in light, with chlorophyll)'
       }
     },
     english: {
@@ -305,7 +312,7 @@
       homeSub: 'ইংরেজি, ICT, সাধারণ গণিত কিংবা বিজ্ঞান ও ব্যবসায় শিক্ষার যেকোনো প্রশ্ন বা ছবি জিজ্ঞেস করো। বন্ধু কনসেপ্ট ও হিন্ট দিয়ে শিখিয়ে দেবে।',
       readinessLabel: 'SSC প্রস্তুতি',
       voiceBannerTitle: 'ছবি তুলো (📷), প্রশ্ন লেখো বা মুখে বলো!',
-      voiceBannerSub: 'Ask Bondhu, Practice, সৃজনশীল (CQ), Check Answer',
+      voiceBannerSub: 'প্রশ্ন করো, প্র্যাকটিস, সৃজনশীল (CQ), উত্তর যাচাই',
       planTitle: 'স্টাডি প্ল্যান',
       weakTitle: 'দুর্বলতা ও অগ্রগতি ম্যাপ',
       weakHint: 'অ্যাম্বার = দুর্বল, সবুজ = অগ্রগতি',
@@ -327,12 +334,17 @@
       tabVoice: 'চ্যাট AI',
       tabReports: 'পোর্টাল',
       tabMore: 'প্ল্যান ও AI',
-      pillarAsk: '💬 Ask Bondhu',
-      pillarPractice: '🎯 Practice',
+      pillarAsk: '💬 প্রশ্ন করো',
+      pillarPractice: '🎯 প্র্যাকটিস',
       pillarCq: '📝 সৃজনশীল (CQ)',
-      pillarCheck: '✍️ Check Answer',
+      pillarCheck: '✍️ উত্তর যাচাই',
       segParent: 'ফ্যামিলি পোর্টাল',
-      segCoaching: 'কোচিং B2B',
+      segCoaching: 'কোচিং · রোডম্যাপ',
+      roadmapBadge: 'রোডম্যাপ · ২য় বছর',
+      roadmapSoon: '২য় বছরে আসছে',
+      roadmapNote: 'রোডম্যাপ প্রিভিউ, লঞ্চ প্ল্যানের অংশ নয়।',
+      privacyLbl: 'গোপনীয়তা:',
+      privacyTxt: 'শিক্ষার্থীর অ্যাকাউন্ট ডিফল্টভাবে ১০০% প্রাইভেট, এক ক্লিকে ডেটা মুছে ফেলা যায়, কোনো ডেটা বিক্রি করা হয় না।',
       parentTitle: 'অপশনাল ফ্যামিলি প্রগ্রেস পোর্টাল',
       parentSub: 'অভিভাবক Bondhu Family (৳১৯৯/মাস) নিলেই ছেলে/মেয়ের অ্যাকাউন্ট সরাসরি কানেক্টেড থাকবে, শিক্ষার্থীর আলাদা সাবস্ক্রিপশন লাগবে না।',
       coachingTitle: 'আদর্শ কোচিং সেন্টার, ব্যাচ SSC-26 (৩৮ জন)',
@@ -345,8 +357,8 @@
       segSettings: 'সেটিংস'
     },
     en: {
-      brandName: 'Bondhu',
-      brandTag: 'Bondhu understands you',
+      brandName: 'বন্ধু', // the brand name and tagline stay in Bengali in every UI language
+      brandTag: 'বন্ধু বোঝে তোমাকে',
       welcomeTitle: 'Welcome to Bondhu!',
       welcomeSub: 'Learn with hints before spoilers across General subjects (Math, English, ICT) plus Science and Business Studies.',
       chooseLang: 'Choose language',
@@ -388,7 +400,12 @@
       pillarCq: '📝 Creative CQ',
       pillarCheck: '✍️ Check Answer',
       segParent: 'Family Portal',
-      segCoaching: 'Coaching B2B',
+      segCoaching: 'Coaching · Roadmap',
+      roadmapBadge: 'Roadmap · Year 2',
+      roadmapSoon: 'Coming in Year 2',
+      roadmapNote: 'Roadmap preview, not part of the launch plan.',
+      privacyLbl: 'Privacy:',
+      privacyTxt: 'Student accounts are 100% private by default, One-click data deletion, Zero data selling.',
       parentTitle: 'Optional Family Progress Portal',
       parentSub: '1 Bondhu Family pack (৳199/mo) links parent and child automatically, the student needs no separate subscription.',
       coachingTitle: 'Adarsha Coaching Centre, Batch SSC-26 (38 Students)',
@@ -402,35 +419,55 @@
     }
   };
 
+  // Chapters per group. Science students never see Accounting, Business Studies students never see Physics.
+  // mastery = the demo starting point before the quick check (the same number is shown everywhere).
+  const TRACK_CHAPTERS = {
+    science: [
+      { id: 'trig', kind: 'trig', name: { bn: 'ত্রিকোণমিতি (গণিত অ. ১০)', en: 'Trigonometry (Math Ch. 10)' }, skill: { bn: 'উন্নতি কোণ ও উচ্চতা', en: 'Angle of Elevation' }, mastery: 38, projectId: 'proj-math', boardWeight: 'high' },
+      { id: 'ohm', kind: 'ohm', name: { bn: 'চল তড়িৎ (পদার্থ অ. ১১)', en: 'Current Electricity (Physics Ch. 11)' }, skill: { bn: 'ওহমের সূত্র V = IR', en: 'Ohm’s Law V = IR' }, mastery: 48, projectId: 'proj-phys', boardWeight: 'high' },
+      { id: 'force', kind: 'force', name: { bn: 'বল (পদার্থ অ. ৩)', en: 'Force (Physics Ch. 3)' }, skill: { bn: 'নিউটনের সূত্র ও ঘর্ষণ', en: 'Newton’s Law & Friction' }, mastery: 62, projectId: 'proj-phys', boardWeight: 'mid' },
+      { id: 'algebra', kind: 'algebra', name: { bn: 'বীজগাণিতিক রাশি (গণিত অ. ৩)', en: 'Algebraic Expressions (Math Ch. 3)' }, skill: { bn: 'মান নির্ণয় (a + 1/a)', en: 'Value Evaluation (a + 1/a)' }, mastery: 82, projectId: 'proj-math', boardWeight: 'mid' }
+    ],
+    business: [
+      { id: 'accounting', kind: 'accounting', name: { bn: 'হিসাব সমীকরণ (হিসাববিজ্ঞান অ. ২)', en: 'Accounting Equation (Accounting Ch. 2)' }, skill: { bn: 'সম্পদ = দায় + মালিকানাস্বত্ব', en: 'Assets = Liabilities + Equity' }, mastery: 44, projectId: 'proj-acc', boardWeight: 'high' },
+      { id: 'trig', kind: 'trig', name: { bn: 'ত্রিকোণমিতি (গণিত অ. ১০)', en: 'Trigonometry (Math Ch. 10)' }, skill: { bn: 'উন্নতি কোণ ও উচ্চতা', en: 'Angle of Elevation' }, mastery: 56, projectId: 'proj-math', boardWeight: 'high' },
+      { id: 'ict', kind: 'ict', name: { bn: 'সংখ্যা পদ্ধতি (ICT অ. ৩)', en: 'Number Systems (ICT Ch. 3)' }, skill: { bn: 'দশমিক থেকে বাইনারি', en: 'Decimal to Binary' }, mastery: 66, projectId: 'proj-ict', boardWeight: 'mid' },
+      { id: 'algebra', kind: 'algebra', name: { bn: 'বীজগাণিতিক রাশি (গণিত অ. ৩)', en: 'Algebraic Expressions (Math Ch. 3)' }, skill: { bn: 'বর্গের সূত্র', en: 'Square Formulas' }, mastery: 80, projectId: 'proj-math', boardWeight: 'mid' }
+    ]
+  };
+  const chaptersFor = (track) => JSON.parse(JSON.stringify(TRACK_CHAPTERS[track] || TRACK_CHAPTERS.science));
+
   const PROFILES = {
     arad: {
+      track: 'science',
+      grade: 10,
       name: { bn: 'আরাদ', en: 'Arad' },
       fullName: { bn: 'আরাদ আহমেদ', en: 'Arad Ahmed' },
       parent: { bn: 'ফ্যামিলি পোর্টাল (অভিভাবক)', en: 'Family Portal (Parent)' },
       streak: 12,
-      weeklyMins: [20, 25, 15, 30, 25, 35, 25],
-      chapters: [
-        { id: 'trig', name: { bn: 'ত্রিকোণমিতি (অ. ১০)', en: 'Trigonometry (Ch. 10)' }, skill: { bn: 'উন্নতি কোণ ও উচ্চতা', en: 'Angle of Elevation' }, mastery: 38, projectId: 'proj-math' },
-        { id: 'accounting', name: { bn: 'হিসাব সমীকরণ (অ. ২)', en: 'Accounting Equation (Ch. 2)' }, skill: { bn: 'সম্পদ = দায় + মালিকানাস্বত্ব', en: 'Assets = Liabilities + Equity' }, mastery: 48, projectId: 'proj-acc' },
-        { id: 'force', name: { bn: 'বল ও গতি (অ. ৩)', en: 'Force & Motion (Ch. 3)' }, skill: { bn: 'নিউটনের সূত্র ও ঘর্ষণ', en: 'Newton’s Law & Friction' }, mastery: 62, projectId: 'proj-phys' },
-        { id: 'algebra', name: { bn: 'বীজগাণিতিক রাশি (অ. ৩)', en: 'Algebraic Expressions (Ch. 3)' }, skill: { bn: 'মান নির্ণয় (a + 1/a)', en: 'Value Evaluation (a + 1/a)' }, mastery: 82, projectId: 'proj-math' }
-      ]
+      // Minutes actually studied, Sat → Fri (demo data). No fixed daily target.
+      weeklyMins: [18, 32, 12, 41, 27, 35, 22],
+      chapters: chaptersFor('science')
     },
     nusrat: {
+      track: 'business',
+      grade: 10,
       name: { bn: 'নুসরাত', en: 'Nusrat' },
-      fullName: { bn: 'নুসরাত জাহান (ব্যবসায় শিক্ষা)', en: 'Nusrat Jahan (Business Studies)' },
+      fullName: { bn: 'নুসরাত জাহান', en: 'Nusrat Jahan' },
       parent: { bn: 'ফ্যামিলি পোর্টাল (অভিভাবক)', en: 'Family Portal (Parent)' },
       streak: 8,
-      weeklyMins: [20, 25, 20, 25, 30, 25, 20],
-      chapters: [
-        { id: 'accounting', name: { bn: 'হিসাব সমীকরণ (অ. ২)', en: 'Accounting Equation (Ch. 2)' }, skill: { bn: 'A = L + E ও লেনদেন', en: 'A = L + E & Transactions' }, mastery: 44, projectId: 'proj-acc' },
-        { id: 'trig', name: { bn: 'সাধারণ গণিত (অ. ১০)', en: 'General Math (Ch. 10)' }, skill: { bn: 'ত্রিকোণমিতিক অনুপাত', en: 'Trig Ratios' }, mastery: 56, projectId: 'proj-math' },
-        { id: 'algebra', name: { bn: 'বীজগাণিতিক রাশি (অ. ৩)', en: 'Algebra (Ch. 3)' }, skill: { bn: 'বর্গের সূত্র', en: 'Square Formulas' }, mastery: 80, projectId: 'proj-math' },
-        { id: 'optics', name: { bn: 'আর্থিক বিবরণী (অ. ১০)', en: 'Financial Statements (Ch. 10)' }, skill: { bn: 'মোট মুনাফা নির্ণয়', en: 'Gross Profit' }, mastery: 78, projectId: 'proj-acc' }
-      ]
+      weeklyMins: [24, 15, 38, 20, 29, 17, 33],
+      chapters: chaptersFor('business')
     }
   };
 
+  const GRADE_OPTIONS = [9, 10, 11, 12];
+  const GROUP_OPTIONS = [
+    { id: 'science', label: { bn: 'বিজ্ঞান', en: 'Science' } },
+    { id: 'business', label: { bn: 'ব্যবসায় শিক্ষা', en: 'Business Studies' } },
+    { id: 'humanities', label: { bn: 'মানবিক', en: 'Humanities' }, soon: true }
+  ];
+  // Kept for labels: SSC = Class 9-10, HSC = Class 11-12.
   const CLASS_OPTIONS = [
     { id: 'ssc_sci', label: { bn: 'SSC বিজ্ঞান', en: 'SSC Science' } },
     { id: 'ssc_com', label: { bn: 'SSC ব্যবসায় শিক্ষা', en: 'SSC Business Studies' } },
@@ -439,12 +476,13 @@
   ];
 
   const SUBJECT_OPTIONS = [
-    { id: 'math', label: { bn: 'সাধারণ গণিত', en: 'General Math' } },
-    { id: 'ict', label: { bn: 'ICT (তথ্যপ্রযুক্তি)', en: 'ICT' } },
-    { id: 'english', label: { bn: 'ইংরেজি', en: 'English' } },
-    { id: 'physics', label: { bn: 'পদার্থবিজ্ঞান', en: 'Physics' } },
-    { id: 'accounting', label: { bn: 'হিসাববিজ্ঞান', en: 'Accounting' } }
+    { id: 'math', label: { bn: 'সাধারণ গণিত', en: 'General Math' }, tracks: ['science', 'business'] },
+    { id: 'physics', label: { bn: 'পদার্থবিজ্ঞান', en: 'Physics' }, tracks: ['science'] },
+    { id: 'accounting', label: { bn: 'হিসাববিজ্ঞান', en: 'Accounting' }, tracks: ['business'] },
+    { id: 'ict', label: { bn: 'ICT (তথ্যপ্রযুক্তি)', en: 'ICT' }, tracks: ['science', 'business'] },
+    { id: 'english', label: { bn: 'ইংরেজি', en: 'English' }, tracks: ['science', 'business'] }
   ];
+  const DEFAULT_SUBJECTS = { science: ['math', 'physics'], business: ['accounting', 'math'] };
 
   const MODAL_SUBJECTS = {
     General: ['General Math', 'English 1st & 2nd Paper', 'ICT', 'Any Custom Topic'],
@@ -521,8 +559,9 @@
 
     if (
       forcedKind === 'accounting' || s.includes('account') || s.includes('asset') || s.includes('liabilit') ||
-      s.includes('equity') || s.includes('সম্পদ') || s.includes('দায়') || s.includes('মালিকানা') ||
-      s.includes('হিসাব') || s.includes('sompod') || s.includes('malikana') || /\bday\b/.test(s) ||
+      s.includes('equity') || (s.includes('সম্পদ') && !/(প্রাকৃতিক|মানব|খনিজ|বনজ|প্রাণিজ|জল|পানি|সাংস্কৃতিক)\s*সম্পদ/.test(s)) ||
+      hasBnWord(s, '(?:বহির্|বহিঃ)?দায়', 'ের|সমূহ') || s.includes('মালিকানা') ||
+      hasBnWord(s, 'হিসাব', 'ের|বিজ্ঞান|বিজ্ঞানের|বিজ্ঞানে') || s.includes('sompod') || s.includes('malikana') || (/\bday\b/.test(s) && nums.length >= 2) ||
       s.includes('profit') || s.includes('sales') || s.includes('বিক্রয়') || s.includes('মুনাফা') || s.includes('bikroy') || s.includes('munafa')
     ) {
       const isProfit = s.includes('profit') || s.includes('sales') || s.includes('বিক্রয়') || s.includes('মুনাফা') || s.includes('bikroy') || s.includes('munafa');
@@ -705,9 +744,10 @@
 
     if (
       forcedKind === 'trig' || s.includes('trig') || s.includes('trikonomiti') || /\btan\b/i.test(s) ||
-      s.includes('ত্রিকোণমিতি') || s.includes('ছায়া') || s.includes('উচ্চতা') || s.includes('টাওয়ার') || s.includes('মিনার') ||
-      s.includes('chhaya') || s.includes('chaya') || s.includes('uchchota') || s.includes('ucchota') ||
-      s.includes('unnoti') || s.includes('lombo') || s.includes('bhumi') || s.includes('shadow') || s.includes('tower')
+      s.includes('ত্রিকোণমিতি') || s.includes('unnoti') || s.includes('উন্নতি কোণ') ||
+      // Words like height/shadow/tower alone are not enough ("height of Everest"): need a number or two of them.
+      [/ছায়া/, /উচ্চতা/, /টাওয়ার/, /মিনার/, /chh?aya/, /ucc?hota|uchchota/, /\blombo\b/, /\bbhumi\b/, /\bshadow/, /\btower/]
+        .filter((re) => re.test(s)).length >= (nums.length ? 1 : 2)
     ) {
       const angMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:°|deg|degree|ডিগ্রি)|(?:kon|কোণ|angle|θ)\s*(?:=|is|হলো)?\s*(\d+(?:\.\d+)?)/i);
       const baseMatch = s.match(/(?:chhaya|chaya|ছায়া|shadow|base|ভূমি|দৈর্ঘ্য)\s*(?:=|is|হলো)?\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:m\b|meter|metre|মিটার)/i);
@@ -814,7 +854,7 @@
 
     if (
       forcedKind === 'force' || s.includes('force') || s.includes('friction') || s.includes('fma') || s.includes('f=') ||
-      s.includes('বল') || s.includes('ঘর্ষণ') || s.includes('ত্বরণ') || s.includes('নিউটন') ||
+      hasBnWord(s, 'বল', 'ের|টি|টা|কে') || s.includes('ঘর্ষণ') || s.includes('ত্বরণ') || s.includes('নিউটন') ||
       s.includes('ghorshon') || s.includes('ghorson') || s.includes('toron') || s.includes('tworon') ||
       s.includes('bhor') || s.includes('newton') || /\bbol\b/.test(s)
     ) {
@@ -988,9 +1028,9 @@
     }
 
     if (
-      forcedKind === 'ohm' || s.includes('ohm') || s.includes('resistan') || s.includes('resistor') || s.includes('volt') ||
-      s.includes('current') || s.includes('ampere') || s.includes('circuit') ||
-      s.includes('ওহম') || s.includes('রোধ') || s.includes('বিভব') || s.includes('তড়িৎ') || s.includes('ভোল্ট')
+      forcedKind === 'ohm' || /\bohms?\b/.test(s) || s.includes('resistan') || s.includes('resistor') || /\bvolt(s|age)?\b/.test(s) ||
+      (/\bcurrent\b/.test(s) && (nums.length > 0 || s.includes('electric'))) || s.includes('ampere') || /\bcircuits?\b/.test(s) ||
+      s.includes('ওহম') || hasBnWord(s, 'রোধ', 'ের|ক|কের') || s.includes('বিভব') || s.includes('তড়িৎ') || s.includes('ভোল্ট')
     ) {
       const vMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:v\b|volt|ভোল্ট)/i);
       const rMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:ω|ohm|ওহম|রোধ)/i);
@@ -1001,7 +1041,7 @@
       return {
         kind: 'ohm',
         sourceKey: 'ohm',
-        chapterId: 'force',
+        chapterId: 'ohm',
         isUnseen,
         params: { V, R },
         answer: ans,
@@ -1078,7 +1118,7 @@
 
     if (
       forcedKind === 'optics' || s.includes('mirror') || s.includes('focal') || s.includes('concave') || s.includes('convex') ||
-      s.includes('reflection') || s.includes('দর্পণ') || s.includes('ফোকাস') || s.includes('প্রতিফলন') || s.includes('বক্রতা')
+      s.includes('reflection') || s.includes('দর্পণ') || (s.includes('ফোকাস') && nums.length > 0) || s.includes('প্রতিফলন') || s.includes('বক্রতা')
     ) {
       const R = nums[0] || 20;
       const ans = +(R / 2).toFixed(2);
@@ -1141,8 +1181,9 @@
     }
 
     if (
-      forcedKind === 'motion' || s.includes('velocity') || s.includes('speed') || s.includes('distance') ||
-      s.includes('displacement') || s.includes('kinematic') || s.includes('বেগ') || s.includes('সরণ') || s.includes('দূরত্ব') || s.includes('গতি')
+      forcedKind === 'motion' || s.includes('velocity') || /\bspeed\b/.test(s) || (/\bdistance\b/.test(s) && nums.length > 0) ||
+      s.includes('displacement') || s.includes('kinematic') || hasBnWord(s, 'বেগ|আদিবেগ|শেষবেগ|গতিবেগ|সরণ|গতি', 'ের|কে') ||
+      (hasBnWord(s, 'দূরত্ব', 'ের|কে') && nums.length > 0)
     ) {
       const u = nums[0] !== undefined ? nums[0] : 0;
       const a = nums[1] !== undefined ? nums[1] : 4;
@@ -1208,15 +1249,14 @@
     }
 
     if (
-      forcedKind === 'chemistry' || s.includes('chem') || s.includes('bond') || s.includes('ionic') || s.includes('covalent') ||
-      s.includes('atom') || s.includes('mole') || s.includes('acid') || s.includes('alkali') || s.includes('h2o') || s.includes('nacl') ||
-      s.includes('electron') || s.includes('substance') || s.includes('reaction') ||
-      s.includes('রসায়ন') || s.includes('বন্ধন') || s.includes('আয়নিক') || s.includes('সমযোজী') || s.includes('পরমাণু') || s.includes('অণু') || s.includes('অ্যাসিড') || s.includes('ক্ষার') || s.includes('মোল')
+      // This entry only teaches chemical bonding, so only bonding questions may reach it (an acid question must not get a bonding answer).
+      forcedKind === 'chemistry' || /\bbond(s|ing)?\b/.test(s) || s.includes('ionic') || s.includes('covalent') || s.includes('octet') || s.includes('nacl') ||
+      hasBnWord(s, 'বন্ধন', 'ের|কে') || s.includes('আয়নিক') || s.includes('সমযোজী') || s.includes('অষ্টক')
     ) {
       return {
         kind: 'chemistry',
         sourceKey: 'chemistry',
-        chapterId: 'force',
+        chapterId: 'chemistry',
         isUnseen: false,
         params: {},
         answer: null,
@@ -1283,84 +1323,85 @@
       };
     }
 
+    // Photosynthesis only (SSC Biology, NCTB জীববিজ্ঞান ৯ম-১০ম, জীবনীশক্তি অধ্যায়). Other biology topics fall through
+    // to the honest "not in my demo set" reply instead of getting a photosynthesis answer.
     if (
-      forcedKind === 'biology' || s.includes('bio') || s.includes('photosyn') || s.includes('chlorophyll') || s.includes('mitochondr') ||
-      s.includes('cell') || s.includes('osmosis') || s.includes('mitosis') || s.includes('plant') || s.includes('dna') || s.includes('botany') ||
-      s.includes('জীববিজ্ঞান') || s.includes('সালোকসংশ্লেষণ') || s.includes('ক্লোরোফিল') || s.includes('কোষ') || s.includes('মাইটোকন্ড্রিয়া') || s.includes('অভিস্রবণ') || s.includes('মাইটোসিস')
+      forcedKind === 'biology' || s.includes('photosyn') || /photo[\s-]+synth/.test(s) || s.includes('chlorophyll') ||
+      /\bsh?alok[\s-]*sh?[ou]n/.test(s) || /সালোক[\s-]*সংশ্লেষ/.test(s) || s.includes('ক্লোরোফিল')
     ) {
       return {
         kind: 'biology',
         sourceKey: 'biology',
-        chapterId: 'force',
+        chapterId: null,
         isUnseen: false,
         params: {},
         answer: null,
         unit: { bn: '', en: '', banglish: '' },
         archetype: {
-          bn: 'জীববিজ্ঞান, সালোকসংশ্লেষণ ও জীবনীশক্তি',
-          en: 'Biology, Photosynthesis & Cellular Bioenergetics',
-          banglish: 'Biology, Photosynthesis & Jibonishokti'
+          bn: 'জীববিজ্ঞান, সালোকসংশ্লেষণ (জীবনীশক্তি অধ্যায়)',
+          en: 'Biology, Photosynthesis (Bioenergetics chapter)',
+          banglish: 'Biology, Salokshongshleshon (Jibonishokti chapter)'
         },
         nctbRef: {
-          bn: 'NCTB জীববিজ্ঞান, অধ্যায় ৪, পৃ. ৬৮',
-          en: 'NCTB Biology, Ch. 4, p. 68',
-          banglish: 'NCTB Biology, Ch. 4, p. 68'
+          bn: 'NCTB জীববিজ্ঞান (৯ম-১০ম) · জীবনীশক্তি অধ্যায়',
+          en: 'NCTB Biology (Class 9-10) · Bioenergetics (জীবনীশক্তি) chapter',
+          banglish: 'NCTB Biology (Class 9-10) · Jibonishokti chapter'
         },
-        formulaExpr: '6CO₂ + 12H₂O  →(Light / Chlorophyll)→  C₆H₁₂O₆ + 6H₂O + 6O₂',
+        formulaExpr: '6CO₂ + 12H₂O  →(light, chlorophyll)→  C₆H₁₂O₆ + 6O₂ + 6H₂O',
         formulaMeta: {
-          bn: 'ক্লোরোপ্লাস্টে ঘটে, ২টি পর্যায়: আলোকনির্ভর পর্যায় (ATP, NADPH₂) ও আলোক-নিরপেক্ষ পর্যায় (গ্লুকোজ তৈরি)।',
-          en: 'Occurs in chloroplasts, 2 stages: Light-dependent phase (ATP, NADPH₂) & Light-independent Calvin cycle (Glucose).',
-          banglish: 'Chloroplast e ghote, 2 stage: Light phase (ATP, NADPH₂) ar Dark/Calvin cycle (Glucose).'
+          bn: 'ঘটে ক্লোরোপ্লাস্টে। কাঁচামাল: কার্বন ডাইঅক্সাইড ও পানি, শক্তির উৎস: সূর্যালোক, উৎপাদ: গ্লুকোজ, অক্সিজেন ও পানি।',
+          en: 'Happens in the chloroplast. Inputs: carbon dioxide and water, energy: sunlight, products: glucose, oxygen and water.',
+          banglish: 'Chloroplast e ghote. Input: CO₂ ar pani, energy: sunlight, output: glucose, oxygen ar pani.'
         },
         conceptDiagram: '',
         solvedDiagram: '',
         conceptSteps: {
           bn: [
-            `<strong>সহজ ধারণা:</strong> সবুজ উদ্ভিদের পাতার ক্লোরোপ্লাস্ট হলো খাবার তৈরির রান্নাঘর! সূর্যের আলো ও ক্লোরোফিল ব্যবহার করে CO₂ আর পানি থেকে গ্লুকোজ (খাদ্য) ও অক্সিজেন (O₂) তৈরি হয়।`,
-            `<strong>মূল পার্থক্য মনে রাখো:</strong> আলোক পর্যায়ে <strong>ATP ও NADPH₂</strong> তৈরি হয় (পানি ভেঙে O₂ বের হয়), আর অন্ধকার পর্যায়ে CO₂ বিজারিত হয়ে <strong>গ্লুকোজ (C₆H₁₂O₆)</strong> তৈরি হয়।`
+            '<strong>সংজ্ঞা:</strong> যে প্রক্রিয়ায় সবুজ উদ্ভিদ সূর্যালোকের উপস্থিতিতে ক্লোরোফিলের সাহায্যে কার্বন ডাইঅক্সাইড ও পানি থেকে গ্লুকোজ (শর্করা) তৈরি করে এবং অক্সিজেন ত্যাগ করে, তাকে <strong>সালোকসংশ্লেষণ</strong> বলে।',
+            '<strong>দুই পর্যায়:</strong> <strong>আলোকনির্ভর পর্যায়ে</strong> পানি ভেঙে O₂ মুক্ত হয় এবং ATP ও NADPH তৈরি হয়। <strong>আলোক-নিরপেক্ষ পর্যায়ে (ক্যালভিন চক্র)</strong> সেই শক্তি দিয়ে CO₂ থেকে গ্লুকোজ তৈরি হয়।'
           ],
           en: [
-            `<strong>Simple Concept:</strong> Chloroplasts inside green leaves act like solar kitchens, turning CO₂ and water into glucose food and oxygen using sunlight.`,
-            `<strong>Key 2-Stage Split:</strong> Light phase splits water to release <strong>O₂</strong> and make <strong>ATP + NADPH₂</strong>; Light-independent (Calvin) phase fixes CO₂ into <strong>Glucose (C₆H₁₂O₆)</strong>.`
+            '<strong>Definition:</strong> <strong>Photosynthesis</strong> is the process in which green plants use sunlight, with the help of chlorophyll, to make glucose from carbon dioxide and water, and release oxygen.',
+            '<strong>Two stages:</strong> In the <strong>light-dependent stage</strong> water is split, O₂ is released and ATP + NADPH are made. In the <strong>light-independent stage (Calvin cycle)</strong> that energy is used to turn CO₂ into glucose.'
           ],
           banglish: [
-            `<strong>Sohoj Concept:</strong> Gacher patar chloroplast holo khabar bananor kitchen. Sunlight + chlorophyll diye CO₂ ar pani theke glucose ar O₂ banay.`,
-            `<strong>2 Stage:</strong> Light phase e ATP/NADPH₂ ar O₂ hoy, ar Dark phase e CO₂ theke Glucose (C₆H₁₂O₆) hoy.`
+            '<strong>Definition:</strong> Je procedure e sobuj gach sunlight ar chlorophyll er sahajje CO₂ ar pani theke glucose banay ar oxygen chhere dey, take <strong>salokshongshleshon (photosynthesis)</strong> bole.',
+            '<strong>Duita stage:</strong> <strong>Light-dependent stage</strong> e pani bhenge O₂ ber hoy, ATP + NADPH toiri hoy. <strong>Light-independent stage (Calvin cycle)</strong> e oi energy diye CO₂ theke glucose hoy.'
           ]
         },
-        hint1: { bn: 'হিন্ট: মনে রেখো সালোকসংশ্লেষণে নির্গত অক্সিজেনের (O₂) উৎস হলো পানি (H₂O), CO₂ নয়!', en: 'Hint: Remember that the O₂ released during photosynthesis comes from splitting water (H₂O), not CO₂!', banglish: 'Hint: O₂ ashe pani (H₂O) bhenge, CO₂ theke na!' },
-        hint2: { bn: 'হিন্ট ২: বিক্রিয়াটি ক্লোরোপ্লাস্টে ঘটে এবং মূল উৎপাদ হলো গ্লুকোজ (C₆H₁₂O₆)।', en: 'Hint 2: Takes place in chloroplasts; primary product is Glucose (C₆H₁₂O₆).', banglish: 'Hint 2: Chloroplast e ghote, main product Glucose.' },
+        hint1: { bn: 'হিন্ট: মনে রেখো, সালোকসংশ্লেষণে যে অক্সিজেন (O₂) বের হয় তা আসে পানি (H₂O) ভেঙে, CO₂ থেকে নয়।', en: 'Hint: The O₂ released in photosynthesis comes from splitting water (H₂O), not from CO₂.', banglish: 'Hint: O₂ ashe pani (H₂O) bhenge, CO₂ theke na!' },
+        hint2: { bn: 'হিন্ট ২: বিক্রিয়াটি ক্লোরোপ্লাস্টে ঘটে এবং মূল উৎপাদ গ্লুকোজ (C₆H₁₂O₆)।', en: 'Hint 2: It takes place in the chloroplast and the main product is glucose (C₆H₁₂O₆).', banglish: 'Hint 2: Chloroplast e ghote, main product glucose.' },
         explainWays: {
-          simpler: { bn: '<strong>আরও সহজ করে:</strong> উদ্ভিদ নেয় CO₂ + পানি + সূর্যালোক → দেয় খাবার (গ্লুকোজ) + শ্বাস নেওয়ার অক্সিজেন (O₂)।', en: '<strong>Simpler:</strong> Plant inputs = CO₂ + water + sunlight. Outputs = glucose food + breathable O₂.', banglish: '<strong>Aro Sohoj:</strong> Input = CO₂ + pani + rod. Output = Glucose + Oxygen.' },
-          example: { bn: '<strong>বাস্তব উদাহরণ:</strong> দিনের বেলায় গাছ সূর্যালোকে অক্সিজেন তৈরি করে, তাই সকালের রোদে গাছের পাতায় সালোকসংশ্লেষণের হার সবচেয়ে বেশি থাকে।', en: '<strong>Real Life Example:</strong> Green leaves release visible oxygen bubbles underwater in sunlight (Hydrilla experiment in SSC Biology!).', banglish: '<strong>Real Life Example:</strong> SSC Biology er Hydrilla experiment e roder niche oxygen bubble dekha jay.' },
-          steps: { bn: '<strong>ধাপসমূহ:</strong> (১) ক্লোরোফিল আলো শোষণ, (২) পানি বিশ্লেষণ (O₂ মুক্ত), (৩) ATP/NADPH₂ তৈরি, (৪) CO₂ থেকে গ্লুকোজ।', en: '<strong>Steps:</strong> (1) Chlorophyll absorbs light, (2) Photolysis of water (O₂), (3) ATP/NADPH₂, (4) Glucose synthesis.', banglish: '<strong>Steps:</strong> (1) Light absorb, (2) Water split (O₂), (3) ATP, (4) Glucose.' },
-          board: { bn: '<strong>বোর্ড ফরম্যাট:</strong> সমীকরণ <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span> লিখে আলোক ও আলোক-নিরপেক্ষ পর্যায়ের ২টি মূল উৎপাদ উল্লেখ করলে পূর্ণ নম্বর পাবে।', en: '<strong>Board Format:</strong> Write the balanced equation <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span> and state both light and dark phase products for full marks.', banglish: '<strong>Board Format:</strong> Balanced equation likhe Light + Dark phase products dile full marks.' }
+          simpler: { bn: '<strong>আরও সহজ করে:</strong> গাছ নেয় CO₂ + পানি + সূর্যের আলো, আর দেয় খাবার (গ্লুকোজ) + আমাদের শ্বাসের অক্সিজেন (O₂)।', en: '<strong>Simpler:</strong> The plant takes in CO₂ + water + sunlight and gives out food (glucose) + the oxygen we breathe.', banglish: '<strong>Aro Sohoj:</strong> Gach ney CO₂ + pani + rod, dey glucose + oxygen.' },
+          example: { bn: '<strong>বাস্তব উদাহরণ:</strong> জলজ উদ্ভিদ হাইড্রিলা পানিতে রেখে রোদে দিলে পাতা থেকে ছোট ছোট বুদবুদ বের হয়। এগুলো অক্সিজেন, যা প্রমাণ করে আলোতে সালোকসংশ্লেষণে O₂ তৈরি হয়।', en: '<strong>Real Life Example:</strong> Put the water plant Hydrilla in water under sunlight and small bubbles rise from its leaves. That gas is oxygen, showing photosynthesis releases O₂ in light.', banglish: '<strong>Real Life Example:</strong> Hydrilla pani te rekhe rode dile patar theke bubble ber hoy, oita oxygen.' },
+          steps: { bn: '<strong>ধাপসমূহ:</strong> (১) ক্লোরোফিল আলো শোষণ করে, (২) পানি ভেঙে O₂ মুক্ত হয়, (৩) ATP ও NADPH তৈরি হয়, (৪) ক্যালভিন চক্রে CO₂ থেকে গ্লুকোজ।', en: '<strong>Steps:</strong> (1) Chlorophyll absorbs light, (2) water is split and O₂ released, (3) ATP and NADPH are made, (4) the Calvin cycle turns CO₂ into glucose.', banglish: '<strong>Steps:</strong> (1) Chlorophyll alo shoshon, (2) pani bhenge O₂, (3) ATP + NADPH, (4) Calvin cycle e CO₂ theke glucose.' },
+          board: { bn: '<strong>বোর্ড ফরম্যাট:</strong> সংজ্ঞা লিখে সুষম সমীকরণ <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6O₂ + 6H₂O</span> দাও (তীরের ওপরে আলো ও ক্লোরোফিল), তারপর আলোকনির্ভর ও আলোক-নিরপেক্ষ পর্যায় দুটি আলাদা করে লেখো।', en: '<strong>Board Format:</strong> Write the definition, the balanced equation <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6O₂ + 6H₂O</span> (light and chlorophyll over the arrow), then describe the light-dependent and light-independent stages separately.', banglish: '<strong>Board Format:</strong> Definition, balanced equation, tarpor duita stage alada kore lekho.' }
         },
         solveSteps: {
           bn: [
-            '<strong>১. বিক্রিয়া স্থান:</strong> সবুজ পাতার মেসোফিল টিস্যুর <strong>ক্লোরোপ্লাস্ট</strong>।',
-            '<strong>২. সুষম সমীকরণ:</strong> <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span> (সূর্যালোক ও ক্লোরোফিলের উপস্থিতিতে)।',
-            '<strong>৩. পরীক্ষায় গুরুত্বপূর্ণ:</strong> নির্গত O₂ এর উৎস হলো <strong>পানি (H₂O)</strong>।'
+            '<strong>১. কোথায় ঘটে:</strong> পাতার কোষের <strong>ক্লোরোপ্লাস্টে</strong>, যেখানে ক্লোরোফিল সূর্যালোক শোষণ করে।',
+            '<strong>২. আলোকনির্ভর পর্যায়:</strong> ক্লোরোপ্লাস্টের থাইলাকয়েডে (গ্রানা) পানি ভেঙে <strong>O₂ মুক্ত হয়</strong> এবং ATP ও NADPH তৈরি হয়।',
+            '<strong>৩. আলোক-নিরপেক্ষ পর্যায় (ক্যালভিন চক্র):</strong> স্ট্রোমায় ATP ও NADPH ব্যবহার করে CO₂ থেকে <strong>গ্লুকোজ (C₆H₁₂O₆)</strong> তৈরি হয়।'
           ],
           en: [
-            '<strong>1. Site:</strong> <strong>Chloroplasts</strong> inside green leaf mesophyll cells.',
-            '<strong>2. Balanced Equation:</strong> <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span> (using sunlight & chlorophyll).',
-            '<strong>3. Board MCQ Key:</strong> Released O₂ comes from <strong>water (H₂O)</strong> during photolysis.'
+            '<strong>1. Where:</strong> In the <strong>chloroplasts</strong> of leaf cells, where chlorophyll absorbs sunlight.',
+            '<strong>2. Light-dependent stage:</strong> In the thylakoids (grana), water is split, <strong>O₂ is released</strong>, and ATP + NADPH are made.',
+            '<strong>3. Light-independent stage (Calvin cycle):</strong> In the stroma, ATP + NADPH are used to turn CO₂ into <strong>glucose (C₆H₁₂O₆)</strong>.'
           ],
           banglish: [
-            '<strong>1. Place:</strong> Green leaf er <strong>Chloroplast</strong>.',
-            '<strong>2. Equation:</strong> <span class="mono">6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂</span>.',
-            '<strong>3. MCQ Tip:</strong> O₂ ashe <strong>H₂O</strong> theke.'
+            '<strong>1. Kothay:</strong> Patar cell er <strong>chloroplast</strong> e.',
+            '<strong>2. Light-dependent stage:</strong> Thylakoid e pani bhenge <strong>O₂ ber hoy</strong>, ATP + NADPH toiri hoy.',
+            '<strong>3. Light-independent stage (Calvin cycle):</strong> Stroma te CO₂ theke <strong>glucose</strong> toiri hoy.'
           ]
         },
-        mathCode: `SYLLABUS VERIFIER [BIOLOGY, CH. 4]\n6CO₂ + 12H₂O → C₆H₁₂O₆ + 6H₂O + 6O₂  |  Site: Chloroplast  [NCTB P.68 VERIFIED ✓]`,
-        spoken: 'সবুজ উদ্ভিদের ক্লোরোপ্লাস্টে সূর্যালোক ও ক্লোরোফিলের উপস্থিতিতে কার্বন ডাই অক্সাইড ও পানি থেকে গ্লুকোজ ও অক্সিজেন তৈরি হয়।'
+        mathCode: `SYLLABUS CHECK [BIOLOGY, জীবনীশক্তি অধ্যায়]\n6CO₂ + 12H₂O → C₆H₁₂O₆ + 6O₂ + 6H₂O  |  Site: Chloroplast  |  Stages: light-dependent + Calvin cycle`,
+        spoken: 'সালোকসংশ্লেষণে সবুজ উদ্ভিদ সূর্যালোক ও ক্লোরোফিলের সাহায্যে কার্বন ডাইঅক্সাইড ও পানি থেকে গ্লুকোজ তৈরি করে এবং অক্সিজেন ত্যাগ করে। এটি ক্লোরোপ্লাস্টে দুই পর্যায়ে ঘটে।'
       };
     }
 
     if (
-      forcedKind === 'ict' || s.includes('binary') || s.includes('বাইনারি') || /\bict\b/.test(s) ||
-      s.includes('decimal') || s.includes('ডেসিমাল') || s.includes('দশমিক')
+      forcedKind === 'ict' || s.includes('binary') || s.includes('বাইনারি') ||
+      ((/\bict\b/.test(s) || s.includes('decimal') || s.includes('ডেসিমাল') || s.includes('দশমিক')) && nums.length > 0)
     ) {
       const nDec = Math.max(1, Math.min(255, Math.floor(nums[0] || 25)));
       const binAns = nDec.toString(2);
@@ -1368,7 +1409,7 @@
       return {
         kind: 'ict',
         sourceKey: 'ict',
-        chapterId: 'algebra',
+        chapterId: 'ict',
         isUnseen,
         params: { nDec, binAns },
         answer: Number(binAns),
@@ -1424,13 +1465,14 @@
     }
 
     if (
-      forcedKind === 'english' || s.includes('grammar') || s.includes('verb') || s.includes('tense') || s.includes('narration') ||
-      s.includes('passive') || s.includes('voice') || s.includes('english') || s.includes('sentence')
+      // This entry only teaches tense / right form of verbs, so only those questions may reach it.
+      forcedKind === 'english' || s.includes('tense') || /\bverbs?\b/.test(s) || s.includes('right form') ||
+      s.includes('has been') || s.includes('have been') || s.includes('perfect continuous')
     ) {
       return {
         kind: 'english',
         sourceKey: 'english',
-        chapterId: 'algebra',
+        chapterId: 'english',
         isUnseen: false,
         params: {},
         answer: null,
@@ -1546,7 +1588,7 @@
       const s = sets[Math.floor(Math.random() * sets.length)];
       const correctLabel = `${s.b}₂`;
       return {
-        chapterId: 'algebra',
+        chapterId: 'ict',
         sourceKey: 'ict',
         kind: 'ict',
         stem: {
@@ -1571,7 +1613,7 @@
       const ans = +(s.V / s.R).toFixed(2);
       const correctLabel = `${fmt(ans)} A`;
       return {
-        chapterId: 'force',
+        chapterId: 'ohm',
         sourceKey: 'ohm',
         kind: 'ohm',
         stem: {
@@ -1593,7 +1635,7 @@
     if (kind === 'chemistry') {
       const correctLabel = 'NaCl (Ionic)';
       return {
-        chapterId: 'force',
+        chapterId: 'chemistry',
         sourceKey: 'chemistry',
         kind: 'chemistry',
         stem: {
@@ -1615,7 +1657,7 @@
     if (kind === 'biology') {
       const correctLabel = 'H₂O (Water)';
       return {
-        chapterId: 'force',
+        chapterId: 'biology',
         sourceKey: 'biology',
         kind: 'biology',
         stem: {
@@ -1637,7 +1679,7 @@
     if (kind === 'english') {
       const correctLabel = 'has been reading';
       return {
-        chapterId: 'algebra',
+        chapterId: 'english',
         sourceKey: 'english',
         kind: 'english',
         stem: {
@@ -1756,129 +1798,152 @@
     };
   }
 
-  const DIAG_QS = [
-    {
-      chapterId: 'trig',
-      tag: { bn: 'সাধারণ গণিত, ত্রিকোণমিতি', en: 'General Math, Trigonometry' },
-      stem: { bn: 'একটি টাওয়ারের ছায়া ১৮ মিটার এবং উন্নতি কোণ ৩০° হলে উচ্চতা (h) কত?', en: 'A tower casts an 18 m shadow at 30° elevation. What is its height (h)?' },
-      diagram: trigSvg(18, 30, null),
-      options: { bn: ['৯ মিটার', '১০.৩৯ মিটার (18/√3)', '১৮√৩ মিটার', '৩৬ মিটার'], en: ['9 m', '10.39 m (18/√3)', '18√3 m', '36 m'] },
-      correct: 1,
-      demoPick: -1
-    },
-    {
-      chapterId: 'accounting',
-      tag: { bn: 'ব্যবসায় শিক্ষা, হিসাববিজ্ঞান (অ. ২)', en: 'Business Studies, Accounting (Ch. 2)' },
-      stem: { bn: 'একটি প্রতিষ্ঠানের মোট সম্পদ ১,৫০,০০০ টাকা এবং দায় ৬০,০০০ টাকা হলে মালিকানাস্বত্ব (E) কত?', en: 'A business has Assets of Tk 150,000 and Liabilities of Tk 60,000. What is Owner’s Equity (E)?' },
-      diagram: accountingSvg(150000, 60000, null),
-      options: { bn: ['২,১০,০০০ টাকা', '৯০,০০০ টাকা', '৬০,০০০ টাকা', '১,২০,০০০ টাকা'], en: ['Tk 210,000', 'Tk 90,000', 'Tk 60,000', 'Tk 120,000'] },
-      correct: 1,
-      demoPick: 0
-    },
-    {
-      chapterId: 'force',
-      tag: { bn: 'বিজ্ঞান, পদার্থবিজ্ঞান (বল ও ঘর্ষণ)', en: 'Science, Physics (Force & Friction)' },
-      stem: { bn: '৪ কেজি বস্তুর ওপর ২০ N বল ও ৪ N ঘর্ষণ থাকলে ত্বরণ (a) কত?', en: 'A 4 kg block is pushed with 20 N against 4 N friction. Find acceleration (a):' },
-      diagram: forceSvg(4, 20, 4, null),
-      options: { bn: ['৫ m/s²', '৪ m/s²', '৬ m/s²', '১৬ m/s²'], en: ['5 m/s²', '4 m/s²', '6 m/s²', '16 m/s²'] },
-      correct: 1,
-      demoPick: 1
-    }
-  ];
-
-  function buildDefaultProjects() {
-    const pTrig = analyzeProblem('ছায়া 25 মিটার আর উন্নতি কোণ 45 ডিগ্রি হলে টাওয়ারের উচ্চতা কত?', 'trig');
-    const pAcc = analyzeProblem('Assets 150000 and Liabilities 60000 find Owner Equity', 'accounting');
-    const pIct = analyzeProblem('Convert decimal 25 to binary in ICT', 'ict');
-    const pForce = analyzeProblem('A 6 kg block has 36 N push and 6 N friction. What is the acceleration?', 'force');
-    return [
-      {
-        id: 'proj-math',
-        lang: 'bn',
-        icon: '📐',
-        exam: 'SSC',
-        group: 'General',
-        style: 'concept_first',
-        name: 'SSC গণিত, ত্রিকোণমিতি',
-        subject: 'SSC General Math',
-        goal: 'আগে কনসেপ্ট ও হিন্ট, পরে প্র্যাকটিস',
-        messages: [
-          { role: 'user', via: 'voice', lang: 'bn', text: 'ভাই, বইয়ের বাইরের একটা অংক। ছায়া ২৫ মিটার আর উন্নতি কোণ ৪৫° হলে টাওয়ারের উচ্চতা কত?' },
-          { role: 'ai', mode: 'ask_choice', lang: 'bn', problem: pTrig }
-        ]
-      },
-      {
-        id: 'proj-ict',
-        lang: 'bn',
-        icon: '💻',
-        exam: 'SSC',
-        group: 'General',
-        style: 'concept_first',
-        name: 'SSC ICT, বাইনারি (General)',
-        subject: 'SSC ICT (General Subject)',
-        goal: 'সকল বিভাগের আবশ্যিক বিষয়, সংখ্যা পদ্ধতি',
-        messages: [
-          { role: 'user', via: 'text', lang: 'bn', text: 'দশমিক ২৫ কে কীভাবে বাইনারি (Binary) সংখ্যায় রূপান্তর করব?' },
-          { role: 'ai', mode: 'ask_choice', lang: 'bn', problem: pIct }
-        ]
-      },
-      {
-        id: 'proj-acc',
-        lang: 'en',
-        icon: '📒',
-        exam: 'SSC',
-        group: 'Business',
-        style: 'concept_first',
-        name: 'SSC Accounting, Equation',
-        subject: 'SSC Accounting (Commerce)',
-        goal: 'Concept & hints first, A = L + E',
-        messages: [
-          { role: 'user', via: 'text', lang: 'en', text: 'A shop has total Assets of Tk 150,000 and Liabilities of Tk 60,000. How do I find Owner’s Equity?' },
-          { role: 'ai', mode: 'ask_choice', lang: 'en', problem: pAcc }
-        ]
-      },
-      {
-        id: 'proj-phys',
-        lang: 'en',
-        icon: '⚡',
-        exam: 'SSC',
-        group: 'Science',
-        style: 'step_by_step',
-        name: 'SSC Physics, Force',
-        subject: 'SSC Physics',
-        goal: 'Step by step, Friction & F = ma',
-        messages: [
-          { role: 'user', via: 'text', lang: 'en', text: 'A 6 kg block has 36 N push and 6 N friction. What is the acceleration?' },
-          { role: 'ai', mode: 'ask_choice', lang: 'en', problem: pForce }
-        ]
-      },
-      {
-        id: 'proj-plan',
-        lang: 'bn',
-        icon: '🎯',
-        exam: 'SSC',
-        group: 'All Groups',
-        style: 'board_exam',
-        name: 'বোর্ড এক্সাম প্ল্যান',
-        subject: 'Adaptive Study Coach',
-        goal: 'জেনারেল ও বিভাগীয় বিষয়ের স্টাডি প্ল্যান',
-        messages: [
-          { role: 'user', via: 'text', lang: 'bn', text: 'আজ পরীক্ষার জন্য আমার কোন অধ্যায়টা আগে পড়া উচিত?' },
-          { role: 'ai', mode: 'plan', lang: 'bn' }
-        ]
-      }
-    ];
+  function ohmSvg(V, R) {
+    return `<svg viewBox="0 0 240 92" width="100%" height="92" aria-label="Simple circuit"><rect x="20" y="16" width="200" height="60" rx="8" fill="none" stroke="#174f50" stroke-width="2.4"/><rect x="92" y="6" width="56" height="20" rx="4" fill="#FFF7E6" stroke="#D97706" stroke-width="2"/><text x="120" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">R = ${R} Ω</text><line x1="14" y1="40" x2="26" y2="40" stroke="#174f50" stroke-width="3"/><line x1="10" y1="52" x2="30" y2="52" stroke="#174f50" stroke-width="2"/><text x="40" y="51" font-size="11" font-weight="800" fill="#174f50">${V} V</text><text x="186" y="66" font-size="11" font-weight="800" fill="#1D4ED8">I = ?</text></svg>`;
   }
+
+  // Quick-check questions, one set per group, so a Science student never gets Accounting (and the reverse).
+  // demoPick is what the one-tap demo run answers (-1 = জানি না).
+  const DIAG_BANK = {
+    science: [
+      {
+        chapterId: 'trig',
+        tag: { bn: 'সাধারণ গণিত, ত্রিকোণমিতি (অ. ১০)', en: 'General Math, Trigonometry (Ch. 10)' },
+        stem: { bn: 'একটি টাওয়ারের ছায়া ১৮ মিটার এবং উন্নতি কোণ ৩০° হলে উচ্চতা (h) কত?', en: 'A tower casts an 18 m shadow at 30° elevation. What is its height (h)?' },
+        diagram: trigSvg(18, 30, null),
+        options: { bn: ['৯ মিটার', '১০.৩৯ মিটার (১৮/√৩)', '১৮√৩ মিটার', '৩৬ মিটার'], en: ['9 m', '10.39 m (18/√3)', '18√3 m', '36 m'] },
+        correct: 1,
+        demoPick: -1
+      },
+      {
+        chapterId: 'ohm',
+        tag: { bn: 'পদার্থবিজ্ঞান, চল তড়িৎ (অ. ১১)', en: 'Physics, Current Electricity (Ch. 11)' },
+        stem: { bn: '১০ Ω রোধের দুই প্রান্তে ২০ V বিভব পার্থক্য থাকলে তড়িৎ প্রবাহ (I) কত?', en: 'A 10 Ω resistor has 20 V across it. What is the current (I)?' },
+        diagram: ohmSvg(20, 10),
+        options: { bn: ['২০০ A', '২ A', '০.৫ A', '৩০ A'], en: ['200 A', '2 A', '0.5 A', '30 A'] },
+        correct: 1,
+        demoPick: 2
+      },
+      {
+        chapterId: 'force',
+        tag: { bn: 'পদার্থবিজ্ঞান, বল ও ঘর্ষণ (অ. ৩)', en: 'Physics, Force & Friction (Ch. 3)' },
+        stem: { bn: '৪ কেজি বস্তুর ওপর ২০ N বল ও ৪ N ঘর্ষণ থাকলে ত্বরণ (a) কত?', en: 'A 4 kg block is pushed with 20 N against 4 N friction. Find acceleration (a):' },
+        diagram: forceSvg(4, 20, 4, null),
+        options: { bn: ['৫ m/s²', '৪ m/s²', '৬ m/s²', '১৬ m/s²'], en: ['5 m/s²', '4 m/s²', '6 m/s²', '16 m/s²'] },
+        correct: 1,
+        demoPick: 1
+      }
+    ],
+    business: [
+      {
+        chapterId: 'accounting',
+        tag: { bn: 'হিসাববিজ্ঞান, হিসাব সমীকরণ (অ. ২)', en: 'Accounting, Accounting Equation (Ch. 2)' },
+        stem: { bn: 'একটি প্রতিষ্ঠানের মোট সম্পদ ১,৫০,০০০ টাকা এবং দায় ৬০,০০০ টাকা হলে মালিকানাস্বত্ব (E) কত?', en: 'A business has Assets of Tk 150,000 and Liabilities of Tk 60,000. What is Owner’s Equity (E)?' },
+        diagram: accountingSvg(150000, 60000, null),
+        options: { bn: ['২,১০,০০০ টাকা', '৯০,০০০ টাকা', '৬০,০০০ টাকা', '১,২০,০০০ টাকা'], en: ['Tk 210,000', 'Tk 90,000', 'Tk 60,000', 'Tk 120,000'] },
+        correct: 1,
+        demoPick: -1
+      },
+      {
+        chapterId: 'trig',
+        tag: { bn: 'সাধারণ গণিত, ত্রিকোণমিতি (অ. ১০)', en: 'General Math, Trigonometry (Ch. 10)' },
+        stem: { bn: 'একটি টাওয়ারের ছায়া ১৮ মিটার এবং উন্নতি কোণ ৩০° হলে উচ্চতা (h) কত?', en: 'A tower casts an 18 m shadow at 30° elevation. What is its height (h)?' },
+        diagram: trigSvg(18, 30, null),
+        options: { bn: ['৯ মিটার', '১০.৩৯ মিটার (১৮/√৩)', '১৮√৩ মিটার', '৩৬ মিটার'], en: ['9 m', '10.39 m (18/√3)', '18√3 m', '36 m'] },
+        correct: 1,
+        demoPick: 0
+      },
+      {
+        chapterId: 'ict',
+        tag: { bn: 'ICT, সংখ্যা পদ্ধতি (অ. ৩)', en: 'ICT, Number Systems (Ch. 3)' },
+        stem: { bn: 'দশমিক সংখ্যা (১৩)₁₀ এর বাইনারি মান কত?', en: 'What is the decimal number (13)₁₀ in binary?' },
+        diagram: '',
+        options: { bn: ['1011₂', '1101₂', '1110₂', '1001₂'], en: ['1011₂', '1101₂', '1110₂', '1001₂'] },
+        correct: 1,
+        demoPick: 1
+      }
+    ]
+  };
+  function diagQs() { return DIAG_BANK[state.track] || DIAG_BANK.science; }
+
+  // Example question per project kind, used by the empty-chat starter card.
+  const EXAMPLE_Q = {
+    trig: { bn: 'ছায়া ৩০ মিটার আর উন্নতি কোণ ৬০° হলে টাওয়ারের উচ্চতা কত?', en: 'Shadow is 30 m and the angle of elevation is 60°. Find the height.' },
+    force: { bn: '৬ কেজি বস্তুতে ৩৬ N বল ও ৬ N ঘর্ষণ থাকলে ত্বরণ কত?', en: 'A 6 kg block has a 36 N push and 6 N friction. Find the acceleration.' },
+    ohm: { bn: '২৪ V ব্যাটারির সাথে ৬ Ω রোধ লাগালে তড়িৎ প্রবাহ কত?', en: 'A 6 Ω resistor is connected to a 24 V battery. Find the current.' },
+    ict: { bn: 'দশমিক ২৫ কে বাইনারিতে রূপান্তর করো।', en: 'Convert decimal 25 to binary.' },
+    accounting: { bn: 'মোট সম্পদ ১,৫০,০০০ টাকা এবং দায় ৬০,০০০ টাকা হলে মালিকানাস্বত্ব কত?', en: 'Assets are Tk 150,000 and Liabilities are Tk 60,000. Find Owner’s Equity.' },
+    algebra: { bn: 'a + 1/a = 5 হলে a² + 1/a² এর মান কত?', en: 'If a + 1/a = 5, find a² + 1/a².' },
+    plan: { bn: 'আজ পরীক্ষার জন্য আমার কোন অধ্যায়টা আগে পড়া উচিত?', en: 'Which weak chapter should I study first today?' }
+  };
+
+  function levelOf(grade) { return grade <= 10 ? 'SSC' : 'HSC'; }
+
+  // Default study projects follow the student's group. Only the Math project starts with a sample
+  // conversation (the hint-first demo); the others open on a clean "what do you want to understand?" screen.
+  function buildDefaultProjects(track, grade) {
+    const lvl = levelOf(grade || 10);
+    const pTrig = analyzeProblem('ছায়া 25 মিটার আর উন্নতি কোণ 45 ডিগ্রি হলে টাওয়ারের উচ্চতা কত?', 'trig');
+    const math = {
+      id: 'proj-math', lang: 'bn', icon: '📐', kind: 'trig', exam: lvl, group: 'General', style: 'concept_first',
+      name: { bn: `${lvl} গণিত, ত্রিকোণমিতি`, en: `${lvl} Math, Trigonometry` },
+      subject: `${lvl} General Math`,
+      goal: { bn: 'আগে কনসেপ্ট ও হিন্ট, পরে প্র্যাকটিস', en: 'Concept and hints first, then practice' },
+      messages: [
+        { role: 'user', via: 'voice', lang: 'bn', text: 'ছায়া ২৫ মিটার আর উন্নতি কোণ ৪৫° হলে টাওয়ারের উচ্চতা কত?' },
+        { role: 'ai', mode: 'ask_choice', lang: 'bn', problem: pTrig }
+      ]
+    };
+    const ict = {
+      id: 'proj-ict', lang: 'bn', icon: '💻', kind: 'ict', exam: lvl, group: 'General', style: 'concept_first',
+      name: { bn: `${lvl} ICT, সংখ্যা পদ্ধতি`, en: `${lvl} ICT, Number Systems` },
+      subject: `${lvl} ICT`,
+      goal: { bn: 'সব বিভাগের আবশ্যিক বিষয়, বাইনারি রূপান্তর', en: 'Compulsory for every group, binary conversion' },
+      messages: []
+    };
+    const plan = {
+      id: 'proj-plan', lang: 'bn', icon: '🎯', kind: 'plan', exam: lvl, group: 'All Groups', style: 'board_exam',
+      name: { bn: 'বোর্ড পরীক্ষার প্ল্যান', en: 'Board Exam Plan' },
+      subject: 'Adaptive Study Coach',
+      goal: { bn: 'কোন অধ্যায় আগে পড়বে, তোমার দুর্বলতা দেখে', en: 'What to study first, based on your weak spots' },
+      messages: []
+    };
+    if (track === 'business') {
+      const acc = {
+        id: 'proj-acc', lang: 'bn', icon: '📒', kind: 'accounting', exam: lvl, group: 'Business', style: 'concept_first',
+        name: { bn: `${lvl} হিসাববিজ্ঞান, হিসাব সমীকরণ`, en: `${lvl} Accounting, Equation` },
+        subject: `${lvl} Accounting`,
+        goal: { bn: 'আগে কনসেপ্ট ও হিন্ট, A = L + E', en: 'Concept and hints first, A = L + E' },
+        messages: []
+      };
+      return [acc, math, ict, plan];
+    }
+    const phys = {
+      id: 'proj-phys', lang: 'bn', icon: '⚡', kind: 'force', exam: lvl, group: 'Science', style: 'step_by_step',
+      name: { bn: `${lvl} পদার্থবিজ্ঞান, বল ও তড়িৎ`, en: `${lvl} Physics, Force & Electricity` },
+      subject: `${lvl} Physics`,
+      goal: { bn: 'ধাপে ধাপে, F = ma ও V = IR', en: 'Step by step, F = ma and V = IR' },
+      messages: []
+    };
+    return [math, phys, ict, plan];
+  }
+  // A project's name/goal can be {bn, en} (default projects) or plain text (projects the student made).
+  const loc = (v) => (v && typeof v === 'object' ? (v[state.lang] || v.bn || v.en) : (v || ''));
 
   let state = {
     lang: 'bn',
     view: 'welcome',
     profileKey: 'arad',
+    track: 'science',
+    grade: 10,
     selectedClass: 'ssc_sci',
-    selectedSubjects: ['math', 'accounting'],
+    selectedSubjects: ['math', 'physics'],
+    examDate: '',
     diagIdx: 0,
+    diagnosticComplete: false,
     diagPicks: {},
     diagLangs: {},
+    diagResults: [],
     projects: null,
     activeProjectId: 'proj-math',
     activePillar: 'ask',
@@ -1893,6 +1958,8 @@
     voiceListening: false,
     dictating: false,
     voiceStatusOverride: '',
+    voiceTranscript: '',
+    voiceThinking: false,
     reportSeg: 'parent',
     parentCh: 'whatsapp',
     moreSeg: 'plus',
@@ -1901,7 +1968,10 @@
     recordMode: false,
     activePlanLabel: '',
     projDraft: { exam: 'SSC', group: 'Business', subject: 'Accounting', style: 'concept_first' },
-    chapters: JSON.parse(JSON.stringify(PROFILES.arad.chapters)),
+    chapters: chaptersFor('science'),
+    // Today's plan progress and the mistakes Bondhu keeps for the evening check-in.
+    planDone: {},
+    mistakes: [],
     lastBkt: { skill: 'Trigonometry Ch.10 (Angle of Elevation)', prior: 0.38, next: 0.38 }
   };
 
@@ -1913,8 +1983,8 @@
     const pr = state.projects.find((p) => p.id === id);
     if (!pr) return;
     const msg = state.lang === 'bn'
-      ? `"${pr.name}" প্রজেক্টটি মুছে ফেলবে?`
-      : `Delete project "${pr.name}"?`;
+      ? `"${loc(pr.name)}" প্রজেক্টটি মুছে ফেলবে?`
+      : `Delete project "${loc(pr.name)}"?`;
     if (!window.confirm(msg)) return;
     state.projects = state.projects.filter((p) => p.id !== id);
     if (state.activeProjectId === id) {
@@ -1925,8 +1995,33 @@
     }
     render();
   }
-  state.projects = buildDefaultProjects();
-  state.pendingProblem = state.projects[0].messages[1].problem;
+
+  // Switching group (Science ↔ Business Studies) or class rebuilds the chapters, the quick check and the
+  // default projects so nothing from the other group leaks in. Projects the student made are kept.
+  function applyTrack(track, grade) {
+    const changed = track !== state.track || (grade || state.grade) !== state.grade;
+    state.track = track;
+    state.grade = grade || state.grade;
+    state.selectedClass = `${state.grade <= 10 ? 'ssc' : 'hsc'}_${track === 'business' ? 'com' : 'sci'}`;
+    if (!changed && state.projects) return;
+    state.selectedSubjects = [...DEFAULT_SUBJECTS[track]];
+    state.chapters = chaptersFor(track);
+    state.diagnosticComplete = false;
+    state.diagPicks = {};
+    state.diagLangs = {};
+    state.diagResults = [];
+    state.diagIdx = 0;
+    state.planDone = {};
+    state.mistakes = [];
+    const custom = (state.projects || []).filter((p) => !/^proj-(math|phys|ict|plan|acc)$/.test(p.id));
+    state.projects = buildDefaultProjects(track, state.grade).concat(custom);
+    state.activeProjectId = state.projects[0].id;
+    const seeded = state.projects.find((p) => p.messages.length > 1);
+    state.pendingProblem = seeded ? seeded.messages[1].problem : null;
+    state.awaitingAttempt = false;
+    state.wrongAttempts = 0;
+  }
+  applyTrack('science', 10);
 
   let activeRec = null;
   let simTimer = null;
@@ -1935,8 +2030,26 @@
   function t() { return I18N[state.lang]; }
   function prof() { return PROFILES[state.profileKey]; }
   function readiness() { return Math.round(state.chapters.reduce((a, c) => a + c.mastery, 0) / state.chapters.length); }
-  function predictedGpa(scoreVal = readiness()) { return Math.min(5.0, +(2.2 + (scoreVal / 100) * 2.8).toFixed(2)); }
-  function targetGpa(gpaVal = predictedGpa()) { return Math.min(5.0, +(gpaVal + 0.55).toFixed(2)); }
+  // Predicted GPA is a simple, explained demo formula: 2.0 + 0.035 × average mastery (capped at 5.00).
+  // "Goal" = the same formula if every chapter below 75% is brought up to 75%.
+  const gpaFromAvg = (avg) => Math.min(5, 2 + 0.035 * avg);
+  const toBnDigits = (str) => String(str).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+  const nf = (x) => (state.lang === 'bn' ? toBnDigits(x) : String(x));
+  // Bangla digits in Bangla text, without touching numbers inside HTML tags or attributes.
+  const dg = (str, l) => (l === 'bn' ? String(str).replace(/(<[^>]*>)|\d/g, (m, tag) => tag || '০১২৩৪৫৬৭৮৯'[m]) : String(str));
+  function predictedGpa() { return gpaFromAvg(state.chapters.reduce((a, c) => a + c.mastery, 0) / state.chapters.length); }
+  function targetGpa() { return gpaFromAvg(state.chapters.reduce((a, c) => a + Math.max(75, c.mastery), 0) / state.chapters.length); }
+  // Exam date: the student's own, or a demo date 18 days out (labelled as demo).
+  function demoExamDate() {
+    const d = new Date(); d.setDate(d.getDate() + 18);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function examInfo() {
+    const iso = state.examDate || demoExamDate();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const days = Math.max(0, Math.round((new Date(iso + 'T00:00:00') - today) / 86400000));
+    return { iso, days, demo: !state.examDate };
+  }
   function tone(score) { return score < 55 ? '#D97706' : score < 75 ? '#1D4ED8' : '#16A34A'; }
 
   function openSourceModal(sourceKey, msgLang = null) {
@@ -1979,9 +2092,22 @@
   }
 
   function go(view) {
+    const changed = state.view !== view;
     state.view = view;
     stopVoice();
     render();
+    // A new screen always starts at its top (never mid-page or at the bottom of an old chat).
+    if (changed) {
+      const body = document.querySelector('.screen-body');
+      if (body) body.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
+    animateEntrance(document.getElementById('screen-' + view));
+  }
+
+  function animateEntrance(node) {
+    if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    node.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
   }
 
   const THINK_STAGES = {
@@ -2016,9 +2142,9 @@
       banglish: ['Bhabchi…', 'Kothay atkecho dekhchi…', 'Stronger hint banachhi…']
     },
     practice: {
-      en: ['Reading your BKT mastery…', 'Generating fresh numbers…', 'Crafting adaptive practice…'],
-      bn: ['তোমার BKT প্রোফাইল দেখছি…', 'নতুন সংখ্যা তৈরি করছি…', 'প্র্যাকটিস প্রশ্ন সাজাচ্ছি…'],
-      banglish: ['Tomar BKT profile dekhchi…', 'Notun number banachhi…', 'Practice card sajachhi…']
+      en: ['Checking your weak topics…', 'Generating fresh numbers…', 'Crafting adaptive practice…'],
+      bn: ['তোমার দুর্বল টপিক দেখছি…', 'নতুন সংখ্যা তৈরি করছি…', 'প্র্যাকটিস প্রশ্ন সাজাচ্ছি…'],
+      banglish: ['Tomar weak topic dekhchi…', 'Notun number banachhi…', 'Practice card sajachhi…']
     },
     cq: {
       en: ['Opening past board paper…', 'Mapping 10 mark rubric…', 'Crafting Creative Question…'],
@@ -2168,27 +2294,80 @@
     }
   }
 
-  function activatePillar(pillar, forcedLang = null) {
+  // Mistakes are kept (privately) for the evening check-in, where they come back with fresh numbers.
+  function addMistake(chapterId, kind, from, idk, extra) {
+    if (!chapterId || !kind) return;
+    const open = state.mistakes.find((m) => !m.resolved && m.chapterId === chapterId && m.from === from);
+    if (open) { open.count = (open.count || 1) + 1; open.idk = open.idk || idk; return; }
+    // extra (topic-wise practice): { bankChapter, label } so the retry comes from the same NCTB chapter.
+    state.mistakes.push({ id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), chapterId, kind, from, idk: !!idk, count: 1, resolved: false, retry: null, pick: '', ...(extra || {}) });
+  }
+  function markPlanProgress(chapterId) {
+    if (chapterId && todaysPlan().some((it) => it.ch.id === chapterId)) state.planDone[chapterId] = true;
+  }
+
+  // What a project practises: the weakest chapter inside that project; for the plan project the weakest
+  // chapter overall; for a project the student made, its subject. Never a subject from the other group.
+  function practiceKindFor(proj) {
+    const own = state.chapters.filter((c) => c.projectId === proj.id).sort((a, b) => a.mastery - b.mastery);
+    if (own.length) return own[0].kind;
+    if (proj.kind && proj.kind !== 'plan') return proj.kind;
+    const sub = String(proj.subject || '').toLowerCase();
+    if (/account|finance/.test(sub)) return 'accounting';
+    if (/phys/.test(sub)) return 'force';
+    if (/chem/.test(sub)) return 'chemistry';
+    if (/bio/.test(sub)) return 'biology';
+    if (/english/.test(sub)) return 'english';
+    if (/ict/.test(sub)) return 'ict';
+    if (/math/.test(sub)) return 'trig';
+    const weakest = [...state.chapters].sort((a, b) => a.mastery - b.mastery)[0];
+    return weakest ? weakest.kind : 'trig';
+  }
+  // Board CQs that fit this project (Trigonometry project → Trigonometry CQ, never Accounting).
+  function cqListFor(proj) {
+    const kind = practiceKindFor(proj);
+    const ids = new Set(state.chapters.filter((c) => c.projectId === proj.id).map((c) => c.id));
+    ids.add(kind);
+    let list = CQ_ITEMS.filter((c) => ids.has(c.chapterId));
+    if (!list.length) {
+      const allowed = state.track === 'business' ? ['accounting', 'trig'] : ['trig', 'force'];
+      list = CQ_ITEMS.filter((c) => allowed.includes(c.chapterId));
+    }
+    return list;
+  }
+  // The highlighted study-mode tab always matches what the newest Bondhu message is.
+  function pillarOfMessages(proj) {
+    const last = [...proj.messages].reverse().find((m) => m.role === 'ai');
+    if (!last) return state.activePillar || 'ask';
+    if (last.mode === 'practice') return 'practice';
+    if (last.mode === 'cq') return 'cq';
+    if (last.mode === 'check_prompt' || (last.mode === 'attempt_eval' && last.fromCheck)) return 'check';
+    return 'ask';
+  }
+
+  function activatePillar(pillar, forcedLang = null, kindOverride = null) {
     state.activePillar = pillar;
     const proj = activeProj();
-    const weakest = [...state.chapters].sort((a, b) => a.mastery - b.mastery)[0];
-    const openLang = forcedLang || proj.lang || state.lang;
+    const openLang = forcedLang || state.lang;
+    const kind = kindOverride || practiceKindFor(proj);
 
     if (pillar === 'practice') {
-      const variant = generatePracticeVariant(proj.id === 'proj-acc' ? 'accounting' : weakest.id);
+      const variant = generatePracticeVariant(kind);
+      const ch = state.chapters.find((c) => c.id === variant.chapterId) || null;
       appendAiMessage({
         role: 'ai',
         mode: 'practice',
         variant,
         solved: false,
-        adaptiveBanner: weakest,
+        adaptiveBanner: ch,
         lang: openLang
       }, 'practice');
       return;
     }
 
     if (pillar === 'cq') {
-      const cq = CQ_ITEMS[state.cqIndex % CQ_ITEMS.length];
+      const list = cqListFor(proj);
+      const cq = list[state.cqIndex % list.length];
       state.cqIndex++;
       appendAiMessage({
         role: 'ai',
@@ -2203,9 +2382,11 @@
     }
 
     if (pillar === 'check') {
-      const targetProb = state.pendingProblem && state.pendingProblem.answer !== null
+      const checkable = ['accounting', 'force', 'trig', 'ohm', 'ict'];
+      const ck = checkable.includes(kind) ? kind : (state.track === 'business' ? 'accounting' : 'trig');
+      const targetProb = state.pendingProblem && state.pendingProblem.answer !== null && state.pendingProblem.kind === ck
         ? state.pendingProblem
-        : analyzeProblem(proj.id === 'proj-acc' ? 'Assets 150000 Liabilities 60000' : 'ছায়া 25 মিটার কোণ 45 ডিগ্রি উচ্চতা কত?', proj.id === 'proj-acc' ? 'accounting' : weakest.id);
+        : analyzeProblem(EXAMPLE_Q[ck].bn, ck);
       state.checkTargetProblem = targetProb;
       state.pendingProblem = targetProb;
       state.awaitingAttempt = true;
@@ -2219,7 +2400,14 @@
       return;
     }
 
+    // Ask Bondhu: a short prompt so the highlighted tab and the newest message always agree.
+    const lastAi = [...proj.messages].reverse().find((m) => m.role === 'ai');
+    if (!lastAi || ['practice', 'cq', 'check_prompt', 'attempt_eval'].includes(lastAi.mode)) {
+      proj.messages.push({ role: 'ai', mode: 'ask_prompt', lang: openLang });
+    }
     renderChat();
+    const inp = document.getElementById('inpTextDoubt');
+    if (inp) inp.focus({ preventScroll: true });
   }
 
   function evaluateStudentSubmission(rawText, via = 'text', prob, lockedLang = null) {
@@ -2243,15 +2431,18 @@
         boost = { name: ch.name, oldV, newV: ch.mastery };
         state.lastBkt = { skill: `${ch.name.en} (Self Solved!)`, prior: +(oldV / 100).toFixed(2), next: +(ch.mastery / 100).toFixed(2) };
       }
-      appendAiMessage({ role: 'ai', mode: 'attempt_eval', ok: true, guess, problem: prob, boost, lang: msgLang });
+      markPlanProgress(prob.chapterId);
+      appendAiMessage({ role: 'ai', mode: 'attempt_eval', ok: true, guess, problem: prob, boost, lang: msgLang, fromCheck: state.activePillar === 'check' });
       return;
     }
 
     state.wrongAttempts += 1;
     state.awaitingAttempt = true;
+    addMistake(prob.chapterId, prob.kind, 'chat', false);
     appendAiMessage({
       role: 'ai',
       mode: 'attempt_eval',
+      fromCheck: state.activePillar === 'check',
       ok: false,
       guess,
       attemptNo: state.wrongAttempts,
@@ -2280,6 +2471,24 @@
     appendAiMessage({ role: 'ai', mode: 'ask_choice', problem: analyzed, lang: msgLang }, 'photo');
   }
 
+  // Words that only steer the current problem ("explain the concept", "give a hint", "solve it fully", "one more").
+  // A message with any other content word is a NEW question and must not be swallowed by the previous problem
+  // (e.g. "গণতন্ত্রের নিয়ম কী?" contains নিয়ম but is not asking about the open trigonometry sum).
+  const FOLLOW_UP_WORDS = new Set((
+    'explain concept concepts way method methods first then the a an me my it its this that please pls plz give show tell full fully whole complete ' +
+    'solve solution answer step steps by four hint hints another one more similar problem problems practice question new next generate yes yeah ' +
+    'ok okay can could you u i want need how to do with in for of and now let lets try again bro some get just same type kind ' +
+    'age ar er ta te e niyom bolo bujhao bujhaye bujhiye dao den din puro purota kore koro korar arekta arekti notun aro ekta onko erokom ' +
+    'haan ha bhai vai amake ami nije kori ektu lagbe chai dibe ' +
+    'আগে কনসেপ্ট কনসেপ্টটা ও আর নিয়ম নিয়মটা করার বলো বলুন দাও দিন দেন একটু আমাকে আমি চাই পুরো পুরোটা উত্তর উত্তরটা সলভ করে করো ' +
+    'বুঝিয়ে বুঝাও বোঝাও হিন্ট হিন্টটা একটা একটি আরও আরো আরেকটা আরেকটি নতুন প্রবলেম অংক অঙ্ক অংকটা প্রশ্ন এরকম এমন হ্যাঁ ধাপে ধাপ ' +
+    'প্লিজ ভাই এটা এটার এই চেষ্টা নিজে পরের সমাধান প্র্যাকটিস টা টি'
+  ).split(/\s+/).map((w) => normalizeDigits(w)));
+  function isPureFollowUp(lower) {
+    const toks = lower.split(/[^a-z0-9ঀ-৿]+/).filter(Boolean);
+    return toks.length > 0 && toks.every((w) => FOLLOW_UP_WORDS.has(w) || /^\d+$/.test(w));
+  }
+
   function sendChatMessage(rawText, via = 'text', forcedKind = null) {
     const text = (rawText || '').trim();
     if (!text) return;
@@ -2288,28 +2497,31 @@
     const msgLang = detectMessageLang(text, state.lang);
 
     if (state.pendingProblem && !forcedKind) {
-      if (
+      const pend = state.pendingProblem;
+      const followUp = isPureFollowUp(lower) ||
+        (!pend.isLowConfidence && extractNumbers(lower).length === 0 && analyzeProblem(text).kind === pend.kind);
+      if (followUp && (
         lower.includes('concept') || lower.includes('way') || lower.includes('niyom') || lower.includes('bujhao') ||
         lower.includes('কনসেপ্ট') || lower.includes('নিয়ম') || lower.includes('বুঝিয়ে')
-      ) {
+      )) {
         triggerSocraticBranch('concept', state.pendingProblem, msgLang);
         return;
       }
-      if (lower.includes('hint') || lower.includes('হিন্ট')) {
+      if (followUp && (lower.includes('hint') || lower.includes('হিন্ট'))) {
         triggerSocraticBranch('hint2', state.pendingProblem, msgLang);
         return;
       }
-      if (
+      if (followUp && (
         lower.includes('solve') || lower.includes('full') || lower.includes('puro') || lower.includes('kore dao') ||
         lower.includes('সলভ') || lower.includes('পুরো উত্তর') || lower.includes('উত্তর দাও')
-      ) {
+      )) {
         triggerSocraticBranch('solve', state.pendingProblem, msgLang);
         return;
       }
-      if (
+      if (followUp && (
         lower.includes('more') || lower.includes('similar') || lower.includes('arekta') || lower.includes('notun') ||
         lower.includes('আরও') || lower.includes('নতুন প্রবলেম')
-      ) {
+      )) {
         triggerSocraticBranch('practice', state.pendingProblem, msgLang);
         return;
       }
@@ -2323,11 +2535,26 @@
     }
 
     if (
-      forcedKind === 'plan' || lower.includes('plan') || lower.includes('প্ল্যান') ||
+      forcedKind === 'plan' || /\bplans?\b/.test(lower) || lower.includes('প্ল্যান') ||
       lower.includes('পড়া উচিত') || lower.includes('pora uchit') || lower.includes('ki porbo')
     ) {
       proj.messages.push({ role: 'user', via, lang: msgLang, text });
       appendAiMessage({ role: 'ai', mode: 'plan', lang: msgLang });
+      return;
+    }
+
+    // Local backend running (served from 127.0.0.1)? Let the real engine answer typed questions:
+    // SymPy solvers, NCTB book passages, creative-question parts and drawn graphs.
+    const eng = window.BondhuEngine;
+    if (eng && eng.on && !forcedKind) {
+      proj.messages.push({ role: 'user', via, lang: msgLang, text });
+      state.pendingProblem = null;
+      state.awaitingAttempt = false;
+      state.wrongAttempts = 0;
+      render();
+      eng.ask(text, msgLang === 'banglish' ? null : msgLang)
+        .then((data) => appendAiMessage({ role: 'ai', mode: 'engine', data, lang: msgLang, reported: false }, 'ask_choice'))
+        .catch((err) => appendAiMessage({ role: 'ai', mode: 'engine', data: { kind: 'error', answer: String(err.message || err) }, lang: msgLang }, 'ask_choice'));
       return;
     }
 
@@ -2338,8 +2565,10 @@
     state.wrongAttempts = 0;
 
     if (analyzed.isLowConfidence) {
+      state.pendingProblem = null; // nothing to follow up on
       appendAiMessage({ role: 'ai', mode: 'ask_choice', problem: analyzed, lang: msgLang }, 'ask_choice');
-    } else if (proj.style === 'step_by_step' || proj.style === 'board_exam') {
+    } else if (proj.style === 'step_by_step' || proj.style === 'board_exam' || (analyzed.kind === 'biology' && proj.style !== 'practice_first')) {
+      // Photosynthesis is an explanation, not a sum: answer it straight away instead of asking "concept or 4-step solution?".
       const miniCheck = generatePracticeVariant(analyzed.kind);
       appendAiMessage({ role: 'ai', mode: 'solution', problem: analyzed, miniCheck, miniSolved: false, lang: msgLang, reported: false, activeWay: '' });
     } else if (proj.style === 'practice_first') {
@@ -2350,11 +2579,200 @@
     }
   }
 
+  // ---- Photo questions (local engine): paste (Ctrl+V), drag and drop, or upload -> read on this computer ->
+  // the student checks the text -> solved like a typed question.
+  let photoDraft = null; // { url, blob, name, status: 'reading' | 'ready' | 'error', text, note, error }
+
+  function photoTrayHtml() {
+    const d = photoDraft;
+    if (!d) return '';
+    const bn = state.lang === 'bn';
+    let body;
+    if (d.status === 'reading') {
+      body = `<div style="font-size:12.5px;font-weight:700;color:#1D4ED8;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
+    } else if (d.status === 'error') {
+      body = `<div style="font-size:12.5px;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
+    } else {
+      const unreadable = d.note === 'unreadable';
+      const noBangla = !unreadable && d.note === 'bangla_missing' && !/[ঀ-৿]/.test(d.text);
+      const many = (d.problems || []).length > 1;
+      body = `
+        ${unreadable ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়তে পারিনি। নিচে যা পেয়েছি তা সম্ভবত ভুল। প্রশ্নটা ঠিক করে লিখে দাও, অথবা কাছ থেকে, সোজা করে, ভালো আলোতে আবার ছবি তোলো।' : "I couldn't read this photo properly, so the text below is probably wrong. Type the question in, or retake the photo closer, straight on and in good light."}</div>` : ''}
+        ${!unreadable && d.check ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">🔎 ${bn ? 'ছবির কিছু অংশ অস্পষ্ট ছিল, তাই আমি অনুমান করে লেখাটা সাজিয়েছি। বইয়ের সাথে মিলিয়ে একবার দেখে নাও, বিশেষ করে x, + আর বন্ধনীগুলো।' : 'Parts of the photo were unclear, so I pieced the text together. Please check it against the book, especially x, + and the brackets.'}</div>` : ''}
+        ${many ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:4px;">📄 ${bn ? `এই পাতায় ${toBnDigits(d.problems.length)}টা প্রশ্ন পেয়েছি, প্রতিটা ক/খ/গ অংশ আলাদা করে। ভুল থাকলে ঠিক করে নাও, যেগুলো চাও না সেগুলোর টিক তুলে দাও, তারপর সমাধান চাপো:` : `I found ${d.problems.length} questions on this page, each part on its own. Fix anything wrong, untick any you don't want, then tap Solve:`}</div>
+          <div style="max-height:260px;overflow-y:auto;padding-right:2px;">${d.problems.map((p, i) => `
+            <label style="display:flex;gap:6px;align-items:flex-start;margin-bottom:5px;">
+              <input type="checkbox" class="photoProbOn" data-i="${i}" checked style="margin-top:8px;"/>
+              <span style="font-size:11px;font-weight:800;color:#1D4ED8;min-width:18px;margin-top:7px;">${bn ? toBnDigits(i + 1) : i + 1}.</span>
+              <textarea class="photoProbText" data-i="${i}" rows="2" style="flex:1;box-sizing:border-box;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #93C5FD;border-radius:8px;resize:vertical;">${esc(p)}</textarea>
+            </label>`).join('')}</div>` : `
+        <div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:4px;">✍️ ${bn ? 'ছবি থেকে যা পড়েছি। ভুল থাকলে ঠিক করে নাও, তারপর সমাধান চাপো:' : 'This is what I read. Fix anything that is wrong, then tap Solve:'}</div>
+        <textarea id="photoDraftText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid #93C5FD;border-radius:9px;resize:vertical;">${esc(d.text)}</textarea>`}
+        ${noBangla ? `<div style="font-size:11px;color:#B45309;margin-top:3px;">${bn ? 'এই কম্পিউটার এখন ছবির শুধু ইংরেজি অক্ষর আর অঙ্ক পড়তে পারে, বাংলা শব্দ বাদ পড়ে যায়। প্রশ্নে বাংলা কথা থাকলে উপরে লিখে দাও।' : 'This computer can only read English letters and numbers from photos right now, so Bangla words are left out. If the question has Bangla words, type them above.'}</div>` : ''}
+        <div class="socratic-choice-row" style="margin-top:6px;">
+          <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoSolve">✅ ${many ? (bn ? 'বাছাই করা সবগুলো সমাধান করো' : 'Solve the ticked ones') : (bn ? 'সমাধান করো' : 'Solve')}</button>
+          <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${bn ? 'বাতিল' : 'Cancel'}</button>
+        </div>`;
+    }
+    return `
+      <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;">
+        <img src="${d.url}" alt="" style="width:84px;max-height:84px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #DBEAFE;"/>
+        <div style="flex:1;min-width:0;">${body}</div>
+        ${d.status !== 'ready' ? `<button type="button" id="btnPhotoCancel" class="ai-act-btn" title="Cancel">✕</button>` : ''}
+      </div>`;
+  }
+
+  function renderPhotoTray() {
+    const composer = document.querySelector('.gemini-composer');
+    if (!composer) return;
+    let tray = document.getElementById('photoTray');
+    if (!tray) {
+      tray = document.createElement('div');
+      tray.id = 'photoTray';
+      composer.parentNode.insertBefore(tray, composer);
+    }
+    tray.innerHTML = photoTrayHtml();
+    const cancel = document.getElementById('btnPhotoCancel');
+    if (cancel) cancel.onclick = () => { photoDraft = null; renderPhotoTray(); };
+    const solve = document.getElementById('btnPhotoSolve');
+    if (solve) solve.onclick = () => {
+      const one = document.getElementById('photoDraftText');
+      const list = one
+        ? [(one.value || '').trim()]
+        : Array.from(document.querySelectorAll('.photoProbText'))
+          .filter((t) => { const on = document.querySelector(`.photoProbOn[data-i="${t.dataset.i}"]`); return !on || on.checked; })
+          .map((t) => (t.value || '').trim());
+      const todo = list.filter(Boolean);
+      if (!todo.length) return;
+      const d = photoDraft; photoDraft = null; renderPhotoTray();
+      // one after another, so the answers come in the page's order
+      // (each answer has a short "thinking" animation; the next question waits until that answer is shown)
+      const shown = () => new Promise((ok) => { const t = setInterval(() => { if (!state.isTyping) { clearInterval(t); ok(); } }, 150); });
+      todo.reduce((p, txt) => p.then(() => sendPhotoQuestion(txt, d.url, d.name)).then(shown), Promise.resolve());
+    };
+    const ta = document.getElementById('photoDraftText');
+    if (ta) ta.focus();
+  }
+
+  function startPhotoQuestion(blob) {
+    const eng = window.BondhuEngine;
+    if (!eng || !eng.on || !blob || !/^image\//.test(blob.type)) return false;
+    const reader = new FileReader();
+    reader.onload = () => {
+      photoDraft = { url: reader.result, blob, name: blob.name || 'pasted photo', status: 'reading' };
+      const mine = photoDraft;
+      renderPhotoTray();
+      eng.readPhoto(blob)
+        .then((r) => {
+          if (photoDraft !== mine) return;
+          if (!r.read_text) Object.assign(mine, { status: 'error', error: state.lang === 'bn' ? 'ছবিতে কোনো লেখা খুঁজে পাইনি। আলো ঠিক রেখে আবার তোলো, অথবা প্রশ্নটা টাইপ করো।' : "I couldn't find any writing in the photo. Try a clearer photo, or type the question." });
+          else Object.assign(mine, { status: 'ready', text: r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [] });
+          renderPhotoTray();
+        })
+        .catch((e) => { if (photoDraft === mine) { Object.assign(mine, { status: 'error', error: String(e.message || e) }); renderPhotoTray(); } });
+    };
+    reader.readAsDataURL(blob);
+    return true;
+  }
+
+  function sendPhotoQuestion(text, photoUrl, name) {
+    const proj = activeProj();
+    const msgLang = detectMessageLang(text, state.lang);
+    state.activePillar = 'ask';
+    proj.messages.push({ role: 'user', via: 'photo', lang: msgLang, photoUrl, photoSource: name, text });
+    state.pendingProblem = null; state.awaitingAttempt = false; state.wrongAttempts = 0;
+    render();
+    return window.BondhuEngine.ask(text, msgLang === 'banglish' ? null : msgLang)
+      .then((data) => appendAiMessage({ role: 'ai', mode: 'engine', data, lang: msgLang, reported: false }, 'photo'))
+      .catch((err) => appendAiMessage({ role: 'ai', mode: 'engine', data: { kind: 'error', answer: String(err.message || err) }, lang: msgLang }, 'photo'));
+  }
+
+  function imageFrom(dataTransfer) {
+    if (!dataTransfer) return null;
+    const items = Array.from(dataTransfer.items || []);
+    const it = items.find((i) => i.kind === 'file' && /^image\//.test(i.type));
+    if (it) return it.getAsFile();
+    return Array.from(dataTransfer.files || []).find((f) => /^image\//.test(f.type)) || null;
+  }
+
+  function bindPhotoInputs() {
+    // Paste anywhere while the chat is on screen (the input does not need focus).
+    document.addEventListener('paste', (e) => {
+      const composer = document.querySelector('.gemini-composer');
+      if (!composer || !composer.offsetParent) return;
+      const img = imageFrom(e.clipboardData);
+      if (img && startPhotoQuestion(img)) e.preventDefault();
+    });
+    const zone = document.getElementById('chatThread') && document.getElementById('chatThread').parentNode;
+    if (!zone) return;
+    zone.addEventListener('dragover', (e) => {
+      if (!window.BondhuEngine || !window.BondhuEngine.on) return;
+      if (Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); zone.style.outline = '2px dashed #2563EB'; }
+    });
+    zone.addEventListener('dragleave', () => { zone.style.outline = ''; });
+    zone.addEventListener('drop', (e) => {
+      zone.style.outline = '';
+      const img = imageFrom(e.dataTransfer);
+      if (img && startPhotoQuestion(img)) e.preventDefault();
+    });
+  }
+
+  let voiceTimers = [];
   function stopVoice() {
     state.voiceListening = false;
     state.dictating = false;
     if (simTimer) { clearTimeout(simTimer); simTimer = null; }
+    voiceTimers.forEach(clearTimeout); voiceTimers = [];
     if (activeRec) { try { activeRec.stop(); } catch (_) {} activeRec = null; }
+  }
+
+  // Words of what the student says appear one by one under the orb (same look as the intro).
+  function renderVoiceTranscript() {
+    const box = document.getElementById('voiceTranscript');
+    if (!box) return;
+    const words = String(state.voiceTranscript || '').trim().split(/\s+/).filter(Boolean);
+    const spans = Array.from(box.children);
+    words.forEach((w, i) => {
+      if (spans[i]) { if (spans[i].textContent !== w) spans[i].textContent = w; return; }
+      const sp = document.createElement('span');
+      sp.className = 'vt-w';
+      sp.textContent = w;
+      box.appendChild(sp);
+      box.appendChild(document.createTextNode(' '));
+    });
+    Array.from(box.querySelectorAll('.vt-w')).slice(words.length).forEach((n) => { if (n.nextSibling) n.nextSibling.remove(); n.remove(); });
+  }
+  function resetVoiceTranscript() {
+    state.voiceTranscript = '';
+    state.voiceThinking = false;
+    const box = document.getElementById('voiceTranscript');
+    if (box) box.innerHTML = '';
+  }
+  // After the question is heard: the orb "thinks" for a moment, then the question goes to the chat.
+  function finishVoiceQuestion(text, kind = null) {
+    state.voiceListening = false;
+    state.voiceThinking = true;
+    state.voiceStatusOverride = state.lang === 'bn' ? 'বুঝে নিয়েছি, পাঠাচ্ছি…' : 'Got it, sending…';
+    renderVoiceOverlay();
+    voiceTimers.push(setTimeout(() => {
+      state.liveVoiceOpen = false;
+      state.voiceStatusOverride = '';
+      resetVoiceTranscript();
+      renderVoiceOverlay();
+      sendChatMessage(text, 'voice', kind);
+    }, 900));
+  }
+  function voiceErrorText(code) {
+    const bn = state.lang === 'bn';
+    const msgs = {
+      unsupported: bn ? 'এই ব্রাউজার কথা শুনে লিখতে পারে না। Chrome বা Edge-এ খোলো, অথবা নিচের নমুনা প্রশ্ন চাপো।' : 'This browser cannot turn speech into text. Open Bondhu in Chrome or Edge, or tap a sample below.',
+      'not-allowed': bn ? 'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ঠিকানা বারের 🔒 থেকে Microphone চালু করে আবার চাপো।' : 'Microphone permission was blocked. Allow it from the 🔒 in the address bar and tap again.',
+      'service-not-allowed': bn ? 'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ঠিকানা বারের 🔒 থেকে Microphone চালু করে আবার চাপো।' : 'Microphone permission was blocked. Allow it from the 🔒 in the address bar and tap again.',
+      'no-speech': bn ? 'কিছু শুনতে পাইনি। অর্বটা চেপে আবার বলো।' : "I didn't hear anything. Tap the orb and try again.",
+      'audio-capture': bn ? 'কোনো মাইক্রোফোন পাওয়া যায়নি।' : 'No microphone was found.',
+      network: bn ? 'কথা চিনতে ইন্টারনেট লাগে। সংযোগ দেখে আবার চেষ্টা করো।' : 'Speech recognition needs the internet. Check the connection and try again.'
+    };
+    return msgs[code] || (bn ? 'শুনতে সমস্যা হলো। আবার চেষ্টা করো।' : 'Something went wrong while listening. Try again.');
   }
 
   function speakText(str) {
@@ -2368,6 +2786,7 @@
     } catch (_) {}
   }
 
+  // A labelled sample question: its words appear like speech, then it is sent.
   function runVoiceSample(kind) {
     stopVoice();
     const samples = {
@@ -2375,22 +2794,17 @@
       accounting: { bn: 'সম্পদ ১,৫০,০০০ টাকা এবং দায় ৬০,০০০ টাকা হলে মালিকানাস্বত্ব কত?', en: 'Assets are Tk 150,000 and Liabilities are Tk 60,000. Find Owner Equity.' },
       force: { bn: '৬ কেজি বস্তুতে ৩৬ N বল আর ৬ N ঘর্ষণ থাকলে ত্বরণ কত?', en: 'A 6 kg block has 36 N push and 6 N friction. Find acceleration.' }
     };
-    const spokenQ = (samples[kind] || samples.trig)[state.lang];
+    const spokenQ = (samples[kind] || EXAMPLE_Q[kind] || samples.trig)[state.lang];
+    resetVoiceTranscript();
     state.voiceListening = true;
-    state.voiceStatusOverride = t().voiceListening;
+    state.voiceStatusOverride = state.lang === 'bn' ? 'নমুনা প্রশ্ন' : 'Sample question';
     renderVoiceOverlay();
-
-    simTimer = setTimeout(() => {
-      state.voiceListening = false;
-      state.voiceStatusOverride = t().voiceHeard(spokenQ.slice(0, 48) + '…');
-      renderVoiceOverlay();
-      setTimeout(() => {
-        state.liveVoiceOpen = false;
-        state.voiceStatusOverride = '';
-        renderVoiceOverlay();
-        sendChatMessage(spokenQ, 'voice', kind);
-      }, 600);
-    }, 1050);
+    const words = spokenQ.split(/\s+/);
+    words.forEach((_, i) => voiceTimers.push(setTimeout(() => {
+      state.voiceTranscript = words.slice(0, i + 1).join(' ');
+      renderVoiceTranscript();
+      if (i === words.length - 1) voiceTimers.push(setTimeout(() => finishVoiceQuestion(spokenQ, kind), 450));
+    }, 250 + i * 170)));
   }
 
   function startMic(mode) {
@@ -2399,10 +2813,11 @@
     }
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      if (mode === 'live') runVoiceSample('trig');
+      if (mode === 'live') { state.voiceStatusOverride = voiceErrorText('unsupported'); renderVoiceOverlay(); }
       else {
         const inp = document.getElementById('inpTextDoubt');
-        inp.value = state.lang === 'bn' ? 'সম্পদ ২,০০,০০০ টাকা আর দায় ৭৫,০০০ টাকা হলে মালিকানাস্বত্ব কত?' : 'Assets 200000 and Liabilities 75000 find Owner Equity';
+        inp.value = '';
+        inp.placeholder = voiceErrorText('unsupported');
         inp.focus();
       }
       return;
@@ -2412,31 +2827,44 @@
       activeRec = rec;
       rec.lang = state.lang === 'bn' ? 'bn-BD' : 'en-US';
       rec.interimResults = true;
-      if (mode === 'live') { state.voiceListening = true; state.voiceStatusOverride = t().voiceListening; renderVoiceOverlay(); }
+      if (mode === 'live') { resetVoiceTranscript(); state.voiceListening = true; state.voiceStatusOverride = t().voiceListening; renderVoiceOverlay(); }
       else { state.dictating = true; renderChat(); }
 
       let finalTxt = '';
       rec.onresult = (ev) => {
         finalTxt = Array.from(ev.results).map((r) => r[0].transcript).join(' ');
-        if (mode === 'live') { state.voiceStatusOverride = t().voiceHeard(finalTxt); renderVoiceOverlay(); }
+        if (mode === 'live') { state.voiceTranscript = finalTxt; renderVoiceTranscript(); }
         else { const inp = document.getElementById('inpTextDoubt'); if (inp) inp.value = finalTxt; }
       };
-      rec.onerror = () => {
+      rec.onerror = (ev) => {
+        const code = ev && ev.error;
+        finalTxt = code === 'aborted' ? finalTxt : '';
         stopVoice();
-        if (mode === 'live') runVoiceSample('trig');
-        else renderChat();
+        if (mode === 'live') { state.voiceStatusOverride = voiceErrorText(code); renderVoiceOverlay(); }
+        else {
+          renderChat();
+          const inp = document.getElementById('inpTextDoubt');
+          if (inp && code !== 'aborted') inp.placeholder = voiceErrorText(code);
+        }
       };
       rec.onend = () => {
         stopVoice();
         if (mode === 'live') {
-          if (finalTxt.trim()) { state.liveVoiceOpen = false; state.voiceStatusOverride = ''; renderVoiceOverlay(); sendChatMessage(finalTxt.trim(), 'voice'); }
+          if (finalTxt.trim()) finishVoiceQuestion(finalTxt.trim());
           else renderVoiceOverlay();
         } else renderChat();
       };
       rec.start();
     } catch (_) {
-      if (mode === 'live') runVoiceSample('trig');
+      stopVoice();
+      if (mode === 'live') { state.voiceStatusOverride = voiceErrorText(''); renderVoiceOverlay(); }
     }
+  }
+
+  function classLabel(l) {
+    const g = GROUP_OPTIONS.find((x) => x.id === state.track) || GROUP_OPTIONS[0];
+    const gradeTxt = l === 'bn' ? `${{ 9: '৯ম', 10: '১০ম', 11: '১১শ', 12: '১২শ' }[state.grade]} শ্রেণি` : `Class ${state.grade}`;
+    return `${levelOf(state.grade)} ${g.label[l]} (${gradeTxt})`;
   }
 
   function renderTopAndNav() {
@@ -2446,47 +2874,52 @@
     document.body.classList.toggle('lang-en', l === 'en');
     document.documentElement.lang = l;
 
-    const clsObj = CLASS_OPTIONS.find((c) => c.id === state.selectedClass) || CLASS_OPTIONS[0];
     const subLabels = state.selectedSubjects.map((sid) => (SUBJECT_OPTIONS.find((s) => s.id === sid) || SUBJECT_OPTIONS[0]).label[l]);
 
     document.getElementById('brandTitle').textContent = tr.brandName;
     document.getElementById('brandTag').textContent = tr.brandTag;
-    document.getElementById('streakVal').textContent = p.streak;
+    document.getElementById('streakVal').textContent = nf(p.streak);
 
     document.getElementById('sbBrandTitle').textContent = tr.brandName;
     document.getElementById('sbBrandTag').textContent = tr.brandTag;
     document.getElementById('sbNewProjLabel').textContent = l === 'bn' ? '+ নতুন অধ্যায় / প্রজেক্ট' : '+ New Chapter / Project';
     document.getElementById('sbWorkspaceHeader').textContent = l === 'bn' ? 'ওয়ার্কস্পেস' : 'Workspace';
     document.getElementById('sbNavHome').textContent = l === 'bn' ? 'হোম ও ডেইলি প্ল্যান' : 'Home & Daily Plan';
-    document.getElementById('sbNavChat').textContent = l === 'bn' ? 'অ্যাডাপ্টিভ চ্যাট ও ভয়েস' : 'Adaptive Chat & Voice';
-    document.getElementById('sbNavReports').textContent = l === 'bn' ? 'ফ্যামিলি, কোচিং ও Org' : 'Family, Coaching & Org';
+    document.getElementById('sbNavChat').textContent = l === 'bn' ? 'চ্যাট ও ভয়েস' : 'Chat & Voice';
+    document.getElementById('sbNavMistakes').textContent = l === 'bn' ? 'ভুল থেকে শিখি' : 'Learn from Mistakes';
+    document.getElementById('sbNavCheckin').textContent = l === 'bn' ? 'সন্ধ্যার চেক-ইন' : 'Evening Check-in';
+    document.getElementById('sbNavReports').textContent = l === 'bn' ? 'ফ্যামিলি ও কোচিং' : 'Family & Coaching';
     document.getElementById('sbNavMore').textContent = l === 'bn' ? 'ট্রায়াল, প্ল্যান ও AI' : 'Trial, Plans & AI';
     document.getElementById('sbProjHeader').textContent = l === 'bn' ? 'আমার স্টাডি প্রজেক্টসমূহ' : 'Study Projects';
     document.getElementById('sbUserName').textContent = p.fullName[l];
-    document.getElementById('sbUserSub').textContent = l === 'bn' ? `${clsObj.label.bn}, প্রাইভেট স্পেস` : `${clsObj.label.en}, Private Space`;
-    document.getElementById('sbStreakVal').textContent = p.streak;
+    document.getElementById('sbUserSub').textContent = `${classLabel(l)}, ${l === 'bn' ? 'প্রাইভেট স্পেস' : 'Private Space'}`;
+    document.getElementById('sbStreakVal').textContent = nf(p.streak);
     document.getElementById('sbAvatarChar').textContent = p.name[l].slice(0, 1);
+    const openMistakes = state.mistakes.filter((m) => !m.resolved).length;
+    const mc = document.getElementById('sbMistakeCount');
+    mc.textContent = nf(openMistakes);
+    mc.classList.toggle('hidden', openMistakes === 0);
 
     const webClassPill = document.getElementById('webClassPill');
-    if (webClassPill) webClassPill.textContent = `${clsObj.label[l]}, ${subLabels.join(', ')}`;
+    if (webClassPill) webClassPill.textContent = `${classLabel(l)}: ${subLabels.join(', ')}`;
 
     document.querySelectorAll('#sbMainNav .sb-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.view === state.view);
+      btn.classList.toggle('active', btn.dataset.view === state.view || (btn.dataset.view === 'home' && state.view === 'diagres'));
     });
 
     const sbProjList = document.getElementById('sbProjectList');
     const canDel = state.projects.length > 1;
     sbProjList.innerHTML = state.projects.map((pr) => `
       <div class="sb-proj-row">
-        <button type="button" class="sb-item sb-item--proj ${state.view === 'voice' && pr.id === state.activeProjectId ? 'active' : ''}" data-sb-proj="${pr.id}">
-          <span class="sb-item-left"><span>${pr.icon}</span><span>${esc(pr.name)}</span></span>
-          <span class="sb-count">${pr.messages.length}</span>
+        <button type="button" class="sb-item sb-item--proj ${state.view === 'voice' && pr.id === state.activeProjectId ? 'active' : ''}" data-sb-proj="${pr.id}" title="${esc(loc(pr.name))}">
+          <span class="sb-item-left"><span>${pr.icon}</span><span class="sb-proj-name">${esc(loc(pr.name))}</span></span>
+          <span class="sb-count">${nf(pr.messages.length)}</span>
         </button>
         ${canDel ? `<button type="button" class="sb-del-btn" data-del-proj="${pr.id}" title="${l === 'bn' ? 'প্রজেক্ট মুছো' : 'Delete project'}" aria-label="Delete project">✕</button>` : ''}
       </div>
     `).join('');
     sbProjList.querySelectorAll('[data-sb-proj]').forEach((btn) => {
-      btn.addEventListener('click', () => { state.activeProjectId = btn.dataset.sbProj; go('voice'); });
+      btn.addEventListener('click', () => { state.activeProjectId = btn.dataset.sbProj; state.activePillar = pillarOfMessages(activeProj()); go('voice'); });
     });
     sbProjList.querySelectorAll('[data-del-proj]').forEach((btn) => {
       btn.addEventListener('click', (e) => { e.stopPropagation(); deleteProject(btn.dataset.delProj); });
@@ -2494,9 +2927,12 @@
 
     const viewTitles = {
       welcome: l === 'bn' ? 'বন্ধু, স্বাগতম' : 'Bondhu, Welcome',
-      diag: l === 'bn' ? '৩ প্রশ্নের কুইক ডায়াগনস্টিক' : '3 Question Quick Check',
+      diag: l === 'bn' ? '৩ প্রশ্নের কুইক চেক' : '3 Question Quick Check',
+      diagres: l === 'bn' ? 'বন্ধু যা খুঁজে পেল' : 'What Bondhu Found',
       home: l === 'bn' ? 'হোম ও ডেইলি প্ল্যান' : 'Home & Daily Plan',
-      voice: `${activeProj().icon} ${activeProj().name}`,
+      checkin: l === 'bn' ? 'সন্ধ্যার চেক-ইন' : 'Evening Check-in',
+      mistakes: l === 'bn' ? 'ভুল থেকে শিখি' : 'Learn from Mistakes',
+      voice: `${activeProj().icon} ${loc(activeProj().name)}`,
       reports: l === 'bn' ? 'ফ্যামিলি ও কোচিং পোর্টাল' : 'Family & Coaching Portals',
       more: l === 'bn' ? '৭ দিনের ট্রায়াল, প্ল্যান ও AI' : '7 Day Trial, Plans & AI'
     };
@@ -2505,53 +2941,78 @@
     document.getElementById('btnLangBn').classList.toggle('active', l === 'bn');
     document.getElementById('btnLangEn').classList.toggle('active', l === 'en');
 
-    const showNav = !['welcome', 'diag'].includes(state.view);
+    const showNav = !['welcome', 'diag', 'diagres'].includes(state.view);
     document.getElementById('bottomNav').classList.toggle('hidden', !showNav);
 
     document.getElementById('lblTabHome').textContent = tr.tabHome;
     document.getElementById('lblTabVoice').textContent = tr.tabVoice;
+    document.getElementById('lblTabMistakes').textContent = l === 'bn' ? 'ভুলগুলো' : 'Mistakes';
     document.getElementById('lblTabReports').textContent = tr.tabReports;
     document.getElementById('lblTabMore').textContent = tr.tabMore;
 
-    document.querySelectorAll('.bnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
+    document.querySelectorAll('.bnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view || (b.dataset.view === 'home' && state.view === 'checkin')));
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + state.view));
   }
 
   function renderWelcome() {
     const tr = t();
     const l = state.lang;
-    document.getElementById('wTaglinePill').textContent = l === 'bn' ? '✦ বন্ধু বোঝে তোমাকে' : '✦ Bondhu understands you';
-    document.getElementById('wTitle').textContent = tr.welcomeTitle;
-    document.getElementById('wSub').textContent = tr.welcomeSub;
+    document.querySelectorAll('[data-copy-bn]').forEach((el) => {
+      el.textContent = l === 'bn' ? el.dataset.copyBn : el.dataset.copyEn;
+    });
+    document.querySelectorAll('[data-html-bn]').forEach((el) => {
+      el.innerHTML = l === 'bn' ? el.dataset.htmlBn : el.dataset.htmlEn;
+    });
+    document.getElementById('wTaglinePill').textContent = '✦ বন্ধু বোঝে তোমাকে';
+    document.getElementById('wTitle').textContent = l === 'bn' ? 'পড়ার পথে, পাশে বন্ধু।' : 'A clearer path. A friend beside you.';
+    document.getElementById('wSub').textContent = l === 'bn' ? 'কোথায় আটকে আছো বুঝে নাও, আজকের পড়া গুছিয়ে নাও। না বুঝলে প্রশ্ন করো, বন্ধু আছে তোমার পাশে।' : 'Find what’s holding you back. Know what to study today. And when you get stuck, work it out with Bondhu.';
     document.getElementById('wChooseLang').textContent = tr.chooseLang;
-    document.getElementById('wClassLabel').textContent = l === 'bn' ? 'শ্রেণি ও বিভাগ নির্বাচন করো' : 'Select Your Class & Group';
-    document.getElementById('wFocusLabel').textContent = l === 'bn' ? 'ফোকাস বিষয় বেছে নাও (জেনারেল, বিজ্ঞান বা ব্যবসায় শিক্ষা)' : 'Choose Focus Subjects (General, Science or Business Studies)';
-    document.getElementById('wPrivateNote').textContent = tr.privateNote;
-    document.getElementById('btnStartApp').textContent = tr.startBtn;
-    document.getElementById('btnSkipHome').textContent = tr.skipBtn;
+    document.getElementById('wClassLabel').textContent = l === 'bn' ? 'কোন শ্রেণিতে পড়ো?' : 'Which class are you in?';
+    document.getElementById('wGroupLabel').textContent = l === 'bn' ? 'বিভাগ' : 'Group';
+    document.getElementById('wExamLabel').textContent = l === 'bn' ? 'পরীক্ষার তারিখ (ঐচ্ছিক)' : 'Exam date (optional)';
+    document.getElementById('wExamNote').textContent = state.examDate
+      ? (l === 'bn' ? `${toBnDigits(examInfo().days)} দিন বাকি, প্ল্যান এই হিসাবে সাজবে` : `${examInfo().days} days left, your plan will pace to it`)
+      : (l === 'bn' ? 'না দিলে ডেমো তারিখ (১৮ দিন পরে) ধরা হবে' : 'If empty, a demo date 18 days out is used');
+    const dateInp = document.getElementById('inpExamDate');
+    if (document.activeElement !== dateInp) dateInp.value = state.examDate || '';
+    document.getElementById('wFocusLabel').textContent = l === 'bn' ? 'কোন বিষয়ে সাহায্য চাও?' : 'What would you like help with?';
+    document.getElementById('wPrivateNote').textContent = l === 'bn' ? 'প্রশ্ন করো নির্ভয়ে। তোমার ব্যক্তিগত প্রশ্ন তোমারই থাকে।' : 'A safe space to ask. Your private questions stay yours.';
+    document.getElementById('btnStartApp').textContent = l === 'bn' ? '৩ প্রশ্নের কুইক চেক দিই →' : 'Take the 3-question quick check →';
+    document.getElementById('btnSkipHome').textContent = l === 'bn' ? 'বন্ধু ঘুরে দেখি →' : 'Explore Bondhu →';
     document.getElementById('btnJumpChat').textContent = tr.jumpChat;
     document.getElementById('cardLangBn').classList.toggle('selected', l === 'bn');
     document.getElementById('cardLangEn').classList.toggle('selected', l === 'en');
+    document.getElementById('cardLangBn').setAttribute('aria-pressed', String(l === 'bn'));
+    document.getElementById('cardLangEn').setAttribute('aria-pressed', String(l === 'en'));
 
+    const gradeName = (g) => (l === 'bn' ? ({ 9: '৯ম', 10: '১০ম', 11: '১১শ', 12: '১২শ' }[g] + ' শ্রেণি') : `Class ${g}`);
     const classWrap = document.getElementById('wClassChips');
-    classWrap.innerHTML = CLASS_OPTIONS.map((c) => {
-      const active = c.id === state.selectedClass;
-      return `<button type="button" class="mini-pill mini-pill--btn ${active ? 'mini-pill--active' : ''}" data-pick-class="${c.id}"><span>${active ? '●' : '○'}</span><span>${c.label[l]}</span></button>`;
+    classWrap.innerHTML = GRADE_OPTIONS.map((g) => {
+      const active = g === state.grade;
+      return `<button type="button" aria-pressed="${active}" class="mini-pill mini-pill--btn ${active ? 'mini-pill--active' : ''}" data-pick-grade="${g}"><span>${active ? '●' : '○'}</span><span>${gradeName(g)} <small>(${levelOf(g)})</small></span></button>`;
     }).join('');
-    classWrap.querySelectorAll('[data-pick-class]').forEach((b) => {
+    classWrap.querySelectorAll('[data-pick-grade]').forEach((b) => {
+      b.addEventListener('click', () => { applyTrack(state.track, parseInt(b.dataset.pickGrade, 10)); render(); });
+    });
+
+    const groupWrap = document.getElementById('wGroupChips');
+    groupWrap.innerHTML = GROUP_OPTIONS.map((g) => {
+      const active = g.id === state.track;
+      if (g.soon) return `<button type="button" class="mini-pill mini-pill--btn mini-pill--soon" disabled aria-disabled="true" title="${l === 'bn' ? 'শীঘ্রই আসছে' : 'Coming soon'}"><span>${g.label[l]}</span><small>${l === 'bn' ? 'শীঘ্রই' : 'soon'}</small></button>`;
+      return `<button type="button" aria-pressed="${active}" class="mini-pill mini-pill--btn ${active ? 'mini-pill--active' : ''}" data-pick-group="${g.id}"><span>${active ? '●' : '○'}</span><span>${g.label[l]}</span></button>`;
+    }).join('');
+    groupWrap.querySelectorAll('[data-pick-group]').forEach((b) => {
       b.addEventListener('click', () => {
-        state.selectedClass = b.dataset.pickClass;
-        if (state.selectedClass.includes('com')) state.selectedSubjects = ['accounting', 'finance', 'math'];
-        else if (state.selectedClass.includes('hum')) state.selectedSubjects = ['english', 'math'];
-        else state.selectedSubjects = ['math', 'physics'];
-        render();
+        const tk = b.dataset.pickGroup;
+        if (tk !== state.track) { state.profileKey = tk === 'business' ? 'nusrat' : 'arad'; document.getElementById('selSharedProfile').value = state.profileKey; }
+        applyTrack(tk, state.grade); render();
       });
     });
 
     const subWrap = document.getElementById('wFocusChips');
-    subWrap.innerHTML = SUBJECT_OPTIONS.map((s) => {
+    subWrap.innerHTML = SUBJECT_OPTIONS.filter((s) => s.tracks.includes(state.track)).map((s) => {
       const picked = state.selectedSubjects.includes(s.id);
-      return `<button type="button" class="mini-pill mini-pill--btn ${picked ? 'mini-pill--sub-active' : ''}" data-toggle-sub="${s.id}"><span>${picked ? '✓' : '+'}</span><span>${s.label[l]}</span></button>`;
+      return `<button type="button" aria-pressed="${picked}" class="mini-pill mini-pill--btn ${picked ? 'mini-pill--sub-active' : ''}" data-toggle-sub="${s.id}"><span>${picked ? '✓' : '+'}</span><span>${s.label[l]}</span></button>`;
     }).join('');
     subWrap.querySelectorAll('[data-toggle-sub]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -2566,12 +3027,14 @@
 
   function renderDiag() {
     const tr = t();
-    const q = DIAG_QS[state.diagIdx];
+    const qs = diagQs();
+    if (state.diagIdx >= qs.length) state.diagIdx = 0;
+    const q = qs[state.diagIdx];
     if (state.view === 'diag' && !state.diagLangs[state.diagIdx]) state.diagLangs[state.diagIdx] = state.lang;
     const l = state.diagLangs[state.diagIdx] || state.lang;
-    document.getElementById('diagBarFill').style.width = `${((state.diagIdx + 1) / DIAG_QS.length) * 100}%`;
-    document.getElementById('diagCounter').textContent = `${state.diagIdx + 1} / ${DIAG_QS.length}`;
-    document.getElementById('btnDiagDemo').textContent = tr.diagDemoFill;
+    document.getElementById('diagBarFill').style.width = `${((state.diagIdx + 1) / qs.length) * 100}%`;
+    document.getElementById('diagCounter').textContent = `${nf(state.diagIdx + 1)} / ${nf(qs.length)}`;
+    document.getElementById('btnDiagDemo').textContent = l === 'bn' ? '⚡ ডেমো উত্তর বসাও' : '⚡ Fill demo answers';
 
     const picked = state.diagPicks[state.diagIdx];
     const opts = q.options[l].map((label, idx) => `
@@ -2579,7 +3042,7 @@
         <span>${label}</span><span style="opacity:0.55;">${picked === idx ? '●' : '○'}</span>
       </button>`).join('');
 
-    const idkLbl = l === 'bn' ? '🤷 জানি না (অনুমান না করে দুর্বল টপিক হিসেবে মার্ক করো)' : '🤷 I don’t know yet (mark honestly as weak topic for BKT)';
+    const idkLbl = l === 'bn' ? '🤷 জানি না (অনুমান না করে সৎভাবে বলো)' : '🤷 I don’t know yet (better than guessing)';
     const idkBtn = `
       <button type="button" class="choice-btn choice-btn--idk ${picked === -1 ? 'selected' : ''}" data-pick="-1">
         <span>${idkLbl}</span><span>${picked === -1 ? '●' : '○'}</span>
@@ -2594,71 +3057,326 @@
     document.querySelectorAll('#diagCardBody .choice-btn').forEach((btn) => {
       btn.addEventListener('click', () => { state.diagPicks[state.diagIdx] = parseInt(btn.dataset.pick, 10); renderDiag(); });
     });
-    document.getElementById('btnDiagNext').textContent = state.diagIdx === DIAG_QS.length - 1 ? tr.diagFinish : tr.diagNext;
+    const next = document.getElementById('btnDiagNext');
+    next.textContent = state.diagIdx === qs.length - 1 ? (l === 'bn' ? 'ফলাফল দেখি →' : 'See what Bondhu found →') : tr.diagNext;
+    next.disabled = picked === undefined;
+    next.title = picked === undefined ? (l === 'bn' ? 'একটা উত্তর বা “জানি না” বেছে নাও' : 'Pick an answer or “I don’t know”') : '';
   }
 
   function finishDiagnostic() {
-    DIAG_QS.forEach((q, idx) => {
+    state.diagnosticComplete = true;
+    state.diagResults = [];
+    state.mistakes = state.mistakes.filter((m) => m.from !== 'diag');
+    diagQs().forEach((q, idx) => {
       const ch = state.chapters.find((c) => c.id === q.chapterId);
       if (!ch) return;
       const pick = state.diagPicks[idx] !== undefined ? state.diagPicks[idx] : q.demoPick;
-      ch.mastery = pick === q.correct ? Math.max(ch.mastery, 78) : (pick === -1 ? 36 : (q.chapterId === 'trig' ? 38 : 48));
+      const status = pick === q.correct ? 'right' : (pick === -1 ? 'idk' : 'wrong');
+      const before = ch.mastery;
+      if (status === 'right') ch.mastery = Math.max(ch.mastery, 75);
+      else if (status === 'wrong') ch.mastery = Math.min(ch.mastery, 45);
+      else ch.mastery = Math.min(ch.mastery, 35);
+      state.diagResults.push({ chapterId: ch.id, status, before, after: ch.mastery, pick });
+      if (status !== 'right') addMistake(ch.id, ch.kind, 'diag', status === 'idk');
     });
-    go('home');
+    go('diagres');
+  }
+
+  function renderDiagResult() {
+    const l = state.lang;
+    const order = { idk: 0, wrong: 1, right: 2 };
+    const rows = [...state.diagResults].sort((a, b) => order[a.status] - order[b.status] || a.after - b.after);
+    const idkCount = rows.filter((r) => r.status === 'idk').length;
+    const wrongCount = rows.filter((r) => r.status === 'wrong').length;
+    document.getElementById('drKicker').textContent = l === 'bn' ? 'কুইক চেক শেষ' : 'Quick check done';
+    document.getElementById('drTitle').textContent = l === 'bn' ? 'বন্ধু যা খুঁজে পেল' : 'What Bondhu found';
+    document.getElementById('drSub').textContent = l === 'bn'
+      ? `${toBnDigits(rows.length)}টি প্রশ্ন থেকে বোঝা গেল কোথা থেকে শুরু করলে তোমার লাভ বেশি। সবচেয়ে দুর্বল অধ্যায় সবার আগে।`
+      : `From ${rows.length} questions, here is where starting pays off most. Weakest chapter first.`;
+    const statusTxt = {
+      idk: { bn: '🤷 “জানি না” বলেছ', en: '🤷 You said “I don’t know”' },
+      wrong: { bn: '✗ এবার মেলেনি', en: '✗ Not this time' },
+      right: { bn: '✓ ঠিক হয়েছে', en: '✓ Correct' }
+    };
+    const meaning = (r) => {
+      if (r.status === 'idk') return l === 'bn' ? 'গোড়া থেকে কনসেপ্ট দিয়ে শুরু করব, তারপর সহজ প্র্যাকটিস।' : 'We start from the concept, then easy practice.';
+      if (r.status === 'wrong') return l === 'bn' ? 'কনসেপ্ট আছে, হিসাবে একটু গোলমাল। হিন্ট দিয়ে প্র্যাকটিস করব।' : 'The idea is there, the working slipped. Practice with hints.';
+      return l === 'bn' ? 'ভালো দখল। শুধু ছোট্ট রিভিশন, যাতে ভুলে না যাও।' : 'Solid. Just a short revision so it sticks.';
+    };
+    document.getElementById('drList').innerHTML = rows.map((r, i) => {
+      const ch = state.chapters.find((c) => c.id === r.chapterId);
+      return `
+        <div class="dr-row dr-row--${r.status}">
+          <span class="dr-rank">${nf(i + 1)}</span>
+          <div class="dr-body">
+            <strong>${ch.name[l]}</strong>
+            <span class="dr-status">${statusTxt[r.status][l]}</span>
+            <span class="dr-mean">${meaning(r)}</span>
+          </div>
+          <span class="dr-pct" style="color:${tone(r.after)};">${nf(r.after)}%</span>
+        </div>`;
+    }).join('');
+    document.getElementById('drIdk').innerHTML = idkCount
+      ? (l === 'bn'
+        ? `<strong>“জানি না” বন্ধুকে কী বলল?</strong> তুমি ${toBnDigits(idkCount)}টি প্রশ্নে অনুমান না করে সৎভাবে “জানি না” বলেছ। তাই বন্ধু জানে এগুলো সত্যিই নতুন করে শেখা দরকার, ভাগ্যে মিলে যাওয়া উত্তর দিয়ে ফাঁকটা ঢাকা পড়েনি। এগুলো প্ল্যানের শুরুতে থাকবে, কনসেপ্ট দিয়ে। কোনো নম্বর কাটা হয়নি।`
+        : `<strong>What “I don’t know” told Bondhu:</strong> on ${idkCount} question${idkCount > 1 ? 's' : ''} you were honest instead of guessing. So Bondhu knows these really need learning from scratch, with no lucky guess hiding the gap. They go first in your plan, starting with the concept. Nothing was marked against you.`)
+      : (l === 'bn'
+        ? `<strong>“জানি না” কেন কাজের?</strong> এবার কোথাও বলোনি। পরের বার নিশ্চিত না হলে “জানি না” চাপো: অনুমানে মিলে যাওয়া উত্তরের চেয়ে এতে বন্ধু তোমাকে ঠিকঠাক বোঝে। ${wrongCount ? 'ভুলগুলো সন্ধ্যার চেক-ইনে নতুন সংখ্যায় ফিরে আসবে।' : ''}`
+        : `<strong>Why “I don’t know” helps:</strong> you didn’t use it this time. Next time you’re unsure, tap it: an honest gap teaches Bondhu more than a lucky guess. ${wrongCount ? 'Your misses come back with fresh numbers in the evening check-in.' : ''}`);
+    document.getElementById('btnDrPlan').textContent = l === 'bn' ? 'আমার ডেইলি প্ল্যান দেখি →' : 'Show my Daily Plan →';
+    document.getElementById('drPrivate').textContent = l === 'bn'
+      ? '🔒 এই ফলাফল শুধু তোমার। অভিভাবক কেবল মোট অগ্রগতি দেখেন, কোন প্রশ্নে কী বলেছ তা নয়।'
+      : '🔒 These results are yours. Parents only see overall progress, never your answers.';
+  }
+
+  // Today's Daily Plan: up to 3 weakest chapters. Minutes adapt to mastery (weaker → longer) and to how
+  // close the exam is, so the total changes with the student; each item says why it was picked.
+  function todaysPlan() {
+    const sorted = [...state.chapters].sort((a, b) => a.mastery - b.mastery);
+    // Weak chapters first; if fewer than 3 are weak, the next one joins as a short revision.
+    const picks = sorted.slice(0, 3);
+    const days = examInfo().days;
+    return picks.map((ch) => {
+      const d = state.diagResults.find((r) => r.chapterId === ch.id);
+      let mins = ch.mastery < 45 ? 15 : ch.mastery < 60 ? 12 : ch.mastery < 75 ? 8 : 5;
+      if (days <= 7) mins += 3;
+      const openMist = state.mistakes.find((m) => !m.resolved && m.chapterId === ch.id && m.from !== 'diag');
+      let why;
+      if (d && d.status === 'idk') why = { bn: 'কুইক চেকে “জানি না” বলেছ, তাই গোড়া থেকে ধরব', en: 'You said “I don’t know” in the quick check, so we start from the basics' };
+      else if (d && d.status === 'wrong') why = { bn: 'কুইক চেকে এই প্রশ্নে ভুল হয়েছিল', en: 'You missed this one in the quick check' };
+      else if (openMist) why = { bn: 'আজ এখানে একটা ভুল হয়েছে, নতুন সংখ্যায় আবার দেখব', en: 'You slipped here today; we retry with fresh numbers' };
+      else if (d && d.status === 'right') why = { bn: 'কুইক চেকে ঠিক করেছ, ছোট্ট রিভিশনে পাকা করো', en: 'Right in the quick check; a short revision locks it in' };
+      else if (ch.boardWeight === 'high') why = { bn: `দক্ষতা ${toBnDigits(ch.mastery)}%, আর বোর্ডে এই অধ্যায় থেকে প্রায় প্রতি বছর প্রশ্ন আসে`, en: `Mastery ${ch.mastery}%, and the board asks from this chapter almost every year` };
+      else why = { bn: `দক্ষতা ${toBnDigits(ch.mastery)}%, একটু অনুশীলনেই ৭৫% ছোঁয়া যায়`, en: `Mastery ${ch.mastery}%; a little practice reaches 75%` };
+      const task = ch.mastery < 45
+        ? { bn: 'কনসেপ্ট + ২টি প্র্যাকটিস', en: 'Concept + 2 practice questions' }
+        : ch.mastery < 75 ? { bn: '৩টি প্র্যাকটিস প্রশ্ন', en: '3 practice questions' } : { bn: '১টি রিভিশন প্রশ্ন', en: '1 revision question' };
+      return { ch, mins, why, task, done: !!state.planDone[ch.id] };
+    });
+  }
+
+  function startPlanItem(chId) {
+    const ch = state.chapters.find((c) => c.id === chId);
+    if (!ch) return;
+    state.activeProjectId = state.projects.some((p) => p.id === ch.projectId) ? ch.projectId : state.projects[0].id;
+    go('voice');
+    activatePillar('practice', null, ch.kind);
   }
 
   function renderHome() {
     const tr = t();
+    const l = state.lang;
+    const isBn = l === 'bn';
+    document.getElementById('personalizeBanner').classList.toggle('hidden', state.diagnosticComplete);
     const p = prof();
     const score = readiness();
-    const clsObj = CLASS_OPTIONS.find((c) => c.id === state.selectedClass) || CLASS_OPTIONS[0];
 
-    document.getElementById('homeHeroBadge').textContent = `${clsObj.label.en.toUpperCase()}, ADAPTIVE MASTERY`;
-    document.getElementById('homeGreeting').textContent = tr.homeHello(p.name[state.lang]);
-    document.getElementById('homeSub').textContent = tr.homeSub;
-    document.getElementById('homeRingVal').textContent = `${score}%`;
-    document.getElementById('homeRingLbl').textContent = tr.readinessLabel;
+    document.getElementById('homeHeroBadge').textContent = classLabel(l);
+    document.getElementById('homeReadyTitle').textContent = isBn ? 'তোমার প্রস্তুতি' : 'Your readiness';
+    document.getElementById('homeGreeting').textContent = tr.homeHello(p.name[l]);
+    document.getElementById('homeSub').textContent = isBn
+      ? `সব অধ্যায়ের গড় দক্ষতা ${toBnDigits(score)}%। প্ল্যানের প্রশ্নগুলো ঠিক করলে এটা বাড়বে।`
+      : `Average mastery across your chapters is ${score}%. It rises as you solve your plan.`;
+    document.getElementById('homeRingVal').textContent = `${nf(score)}%`;
+    document.getElementById('homeRingLbl').textContent = isBn ? `${levelOf(state.grade)} প্রস্তুতি` : `${levelOf(state.grade)} READY`;
     const circ = 2 * Math.PI * 36;
     const ring = document.getElementById('homeRingCircle');
     ring.style.strokeDasharray = `${circ}`;
     ring.style.strokeDashoffset = `${circ * (1 - score / 100)}`;
 
-    const gpaNow = predictedGpa(score);
-    const gpaGoal = targetGpa(gpaNow);
-    const isBnHome = state.lang === 'bn';
-    document.getElementById('lblExamCount').textContent = isBnHome ? '📅 পরীক্ষার কাউন্টডাউন' : '📅 Exam Countdown';
-    document.getElementById('valExamCount').textContent = isBnHome ? '১৮ দিন বাকি (প্রি-টেস্ট)' : '18 Days to Pre-Test';
-    document.getElementById('lblPredGpa').textContent = isBnHome ? '📈 সম্ভাব্য বোর্ড GPA' : '📈 Predicted Board GPA';
-    document.getElementById('valPredGpa').textContent = `${gpaNow.toFixed(2)} → ${gpaGoal.toFixed(2)}`;
-    document.getElementById('subPredGpa').textContent = isBnHome ? 'প্রতিটি অধ্যায় আয়ত্ত করলে লাইভ আপডেট হয়' : 'Updates live as you master weak topics';
-    document.getElementById('lblMockCta').textContent = isBnHome ? '৩ মিনিটের স্মার্ট মক টেস্ট দাও →' : 'Take 3 Min Weak-Spot Sprint →';
-    document.getElementById('subMockCta').textContent = isBnHome ? 'ভুল ট্যাপ বদলানো যায়, ভুলে নতুন সংখ্যায় রি-টেস্ট' : 'Change taps freely, Re-test mistakes with fresh numbers';
+    const ex = examInfo();
+    document.getElementById('lblExamCount').textContent = isBn ? '📅 পরীক্ষার কাউন্টডাউন' : '📅 Exam countdown';
+    document.getElementById('valExamCount').textContent = isBn ? `${toBnDigits(ex.days)} দিন বাকি` : `${ex.days} days left`;
+    document.getElementById('lblExamDate').textContent = ex.demo ? (isBn ? 'ডেমো তারিখ, বদলাও:' : 'Demo date, change:') : (isBn ? 'তোমার পরীক্ষা:' : 'Your exam:');
+    const hd = document.getElementById('inpHomeExamDate');
+    if (document.activeElement !== hd) hd.value = ex.iso;
+    document.getElementById('lblPredGpa').textContent = isBn ? '📈 সম্ভাব্য GPA (আনুমানিক)' : '📈 Predicted GPA (estimate)';
+    const gpaTxt = `${predictedGpa().toFixed(2)} → ${targetGpa().toFixed(2)}`;
+    document.getElementById('valPredGpa').textContent = isBn ? toBnDigits(gpaTxt) : gpaTxt;
+    document.getElementById('subPredGpa').textContent = isBn
+      ? `বাঁয়ে: আজকের গড় দক্ষতা ${toBnDigits(score)}% থেকে। ডানে: ৭৫%-এর নিচের অধ্যায়গুলো ৭৫%-এ তুললে (ডেমো হিসাব)`
+      : `Left: from today’s ${score}% average. Right: if every chapter under 75% reaches 75% (demo formula)`;
+    document.getElementById('lblMockTile').textContent = isBn ? '⚡ মক টেস্ট ও প্র্যাকটিস' : '⚡ Mock test & practice';
+    document.getElementById('lblMockCta').textContent = isBn ? 'বিষয় ও অধ্যায় বেছে শুরু করো →' : 'Pick subject & chapters →';
+    document.getElementById('subMockCta').textContent = isBn ? 'অধ্যায়ভিত্তিক প্রশ্ন, টাইমার বা শান্ত মোড, ভুলে নতুন সংখ্যায় রি-টেস্ট' : 'Chapter-wise questions, timer or calm mode, retest mistakes with fresh numbers';
 
     document.getElementById('vbTitle').textContent = tr.voiceBannerTitle;
     document.getElementById('vbSub').textContent = tr.voiceBannerSub;
-    document.getElementById('planHeading').textContent = tr.planTitle;
+    document.getElementById('planHeading').textContent = isBn ? 'আজকের ডেইলি প্ল্যান' : 'Today’s Daily Plan';
     document.getElementById('weakHeading').textContent = tr.weakTitle;
     document.getElementById('weakHint').textContent = tr.weakHint;
 
-    const sorted = [...state.chapters].sort((a, b) => a.mastery - b.mastery);
-
-    document.getElementById('homePlanList').innerHTML = sorted.slice(0, 3).map((ch, i) => `
-      <div class="plan-row ${i === 0 ? 'plan-row--hot' : ''}" data-open-proj="${ch.projectId}">
-        <div>
-          <strong style="font-size:13.5px;display:block;color:#071429;">${i + 1}. ${ch.name[state.lang]}</strong>
-          <span style="font-size:12px;color:#334E6F;">${ch.skill[state.lang]}, <strong class="en" style="color:${tone(ch.mastery)};">${ch.mastery}%</strong></span>
+    const plan = todaysPlan();
+    const total = plan.reduce((a, it) => a + it.mins, 0);
+    const doneCnt = plan.filter((it) => it.done).length;
+    document.getElementById('planTotal').textContent = isBn ? `মোট ~${toBnDigits(total)} মিনিট` : `~${total} min total`;
+    document.getElementById('planProgress').textContent = isBn ? `${toBnDigits(doneCnt)} / ${toBnDigits(plan.length)} শেষ` : `${doneCnt} / ${plan.length} done`;
+    document.getElementById('planBarFill').style.width = `${plan.length ? (doneCnt / plan.length) * 100 : 0}%`;
+    document.getElementById('planSub').textContent = state.diagnosticComplete
+      ? (isBn ? 'কুইক চেক আর তোমার দক্ষতা দেখে সাজানো। দুর্বল অধ্যায়ে সময় বেশি, শক্তিশালীতে কম।' : 'Built from your quick check and mastery. More time on weak chapters, less on strong ones.')
+      : (isBn ? 'নমুনা প্ল্যান। কুইক চেক দিলে তোমার মতো করে সাজাব।' : 'Sample plan. Take the quick check and it becomes yours.');
+    document.getElementById('homePlanList').innerHTML = plan.map((it, i) => `
+      <div class="plan-item ${it.done ? 'plan-item--done' : ''} ${i === 0 && !it.done ? 'plan-item--hot' : ''}">
+        <span class="plan-num">${it.done ? '✓' : nf(i + 1)}</span>
+        <div class="plan-body">
+          <div class="plan-line"><strong>${it.ch.name[l]}</strong><span class="plan-mins">${isBn ? `${toBnDigits(it.mins)} মিনিট` : `${it.mins} min`}</span></div>
+          <span class="plan-task">${it.task[l]} · <span style="color:${tone(it.ch.mastery)};font-weight:800;">${nf(it.ch.mastery)}%</span></span>
+          <span class="plan-why"><b>${isBn ? 'কেন:' : 'Why:'}</b> ${it.why[l]}</span>
+        </div>
+        <div class="plan-acts">
+          <button type="button" class="btn-primary plan-go" data-plan-start="${it.ch.id}">${it.done ? (isBn ? 'আবার' : 'Again') : (isBn ? 'শুরু করো →' : 'Start →')}</button>
+          <button type="button" class="plan-tick" data-plan-done="${it.ch.id}" aria-pressed="${it.done}" title="${isBn ? 'শেষ হিসেবে চিহ্নিত করো' : 'Mark done'}" aria-label="${isBn ? 'শেষ হিসেবে চিহ্নিত করো' : 'Mark done'}">${it.done ? '✓' : '○'}</button>
         </div>
       </div>`).join('');
+    const openM = state.mistakes.filter((m) => !m.resolved).length;
+    document.getElementById('btnOpenCheckin').textContent = isBn ? '🌙 সন্ধ্যার চেক-ইন →' : '🌙 Evening check-in →';
+    document.getElementById('planNote').textContent = openM
+      ? (isBn ? `${toBnDigits(openM)}টি ভুল নতুন সংখ্যায় আবার চেষ্টার জন্য রাখা আছে` : `${openM} mistake${openM > 1 ? 's' : ''} saved to retry with fresh numbers`)
+      : (isBn ? 'দিনের শেষে ২ মিনিটে দেখে নাও কী হলো' : 'Two minutes at day’s end to see how it went');
 
+    const sorted = [...state.chapters].sort((a, b) => a.mastery - b.mastery);
     document.getElementById('homeHeatList').innerHTML = sorted.map((ch) => `
-      <div class="heat-row" data-open-proj="${ch.projectId}">
-        <div class="heat-label-line"><span>${ch.name[state.lang]}</span><span class="en" style="color:${tone(ch.mastery)};">${ch.mastery}%</span></div>
+      <div class="heat-row" data-open-proj="${ch.projectId}" role="button" tabindex="0">
+        <div class="heat-label-line"><span>${ch.name[l]}</span><span style="color:${tone(ch.mastery)};">${nf(ch.mastery)}%</span></div>
         <div class="meter"><div class="meter-fill" style="width:${ch.mastery}%;background:${tone(ch.mastery)};"></div></div>
       </div>`).join('');
 
-    document.querySelectorAll('[data-open-proj]').forEach((el) => {
-      el.addEventListener('click', () => { state.activeProjectId = el.dataset.openProj || 'proj-math'; go('voice'); });
+    document.querySelectorAll('#homeHeatList [data-open-proj]').forEach((el) => {
+      el.addEventListener('click', () => { state.activeProjectId = state.projects.some((p) => p.id === el.dataset.openProj) ? el.dataset.openProj : state.projects[0].id; state.activePillar = pillarOfMessages(activeProj()); go('voice'); });
     });
+    document.querySelectorAll('#homePlanList [data-plan-start]').forEach((b) => b.addEventListener('click', () => startPlanItem(b.dataset.planStart)));
+    document.querySelectorAll('#homePlanList [data-plan-done]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.planDone; state.planDone[id] = !state.planDone[id]; renderHome();
+    }));
+  }
+
+  // ---------- Mistakes (retry with fresh numbers) ----------
+  const MISTAKE_FROM = {
+    diag: { bn: 'কুইক চেক', en: 'Quick check' },
+    practice: { bn: 'প্র্যাকটিস', en: 'Practice' },
+    mock: { bn: 'মক টেস্ট', en: 'Mock test' },
+    chat: { bn: 'চ্যাট', en: 'Chat' }
+  };
+  function mistakesHtml(scope) {
+    const l = state.lang;
+    const isBn = l === 'bn';
+    const open = state.mistakes.filter((m) => !m.resolved);
+    const fixed = state.mistakes.filter((m) => m.resolved);
+    if (!state.mistakes.length) {
+      return `<div class="mk-empty"><strong>${isBn ? 'এখনো কোনো ভুল জমা নেই 🎉' : 'No mistakes saved yet 🎉'}</strong><span>${isBn ? 'কুইক চেক, প্র্যাকটিস বা মক টেস্টে ভুল হলে বা “জানি না” বললে সেটা এখানে আসবে, নতুন সংখ্যায় আবার চেষ্টার জন্য।' : 'When you miss a question or tap “I don’t know”, it lands here to retry with fresh numbers.'}</span></div>`;
+    }
+    const row = (m) => {
+      const ch = state.chapters.find((c) => c.id === m.chapterId);
+      const name = ch ? ch.name[l] : (m.label ? (m.label[l] || m.label.en) : m.chapterId);
+      const v = m.retry;
+      let body = '';
+      if (v && !m.resolved) {
+        const opts = v.opts.map((o) => {
+          const cls = m.pick === o ? 'wrong' : '';
+          return `<button type="button" class="choice-btn ${cls}" data-mk-pick="${m.id}" data-mk-opt="${esc(o)}"><span>${dg(esc(o), l)}</span><span>${m.pick === o ? '✗' : ''}</span></button>`;
+        }).join('');
+        body = `
+          <div class="mk-q">${dg(v.stem[l] || v.stem.en, l)}</div>
+          <div class="mk-opts">${opts}</div>
+          <button type="button" class="choice-btn choice-btn--idk" data-mk-pick="${m.id}" data-mk-opt="__IDK__"><span>${isBn ? '🤷 জানি না, হিন্ট দাও' : '🤷 I don’t know, show a hint'}</span><span></span></button>
+          ${m.pick ? `<div class="verdict verdict--bad">${m.pick === '__IDK__' ? (isBn ? 'ঠিক আছে, এই হিন্টটা দেখো:' : 'That’s fine, here is a hint:') : (isBn ? `✗ ভুল হয়েছে: “${dg(esc(m.pick), 'bn')}” সঠিক নয়।` : `✗ Not right: “${esc(m.pick)}” is incorrect.`)} 💡 ${dg(v.hint[l] || v.hint.en, l)}</div>` : ''}`;
+      }
+      return `
+        <div class="mk-row ${m.resolved ? 'mk-row--fixed' : ''}">
+          <div class="mk-head">
+            <div><strong>${name}</strong><span class="mk-from">${MISTAKE_FROM[m.from] ? MISTAKE_FROM[m.from][l] : ''}${m.idk ? (isBn ? ' · “জানি না”' : ' · “I don’t know”') : ''}${m.count > 1 ? (isBn ? ` · ${toBnDigits(m.count)} বার` : ` · ${m.count}×`) : ''}</span></div>
+            ${m.resolved
+              ? `<span class="verdict verdict--good">${isBn ? '✓ নতুন সংখ্যায় ঠিক করেছ' : '✓ Fixed with fresh numbers'}</span>`
+              : `<button type="button" class="btn-ghost mk-retry" data-mk-retry="${m.id}">${v ? (isBn ? '↻ আরেকটা নতুন প্রশ্ন' : '↻ Another fresh one') : (isBn ? '↻ নতুন সংখ্যায় আবার চেষ্টা' : '↻ Retry with fresh numbers')}</button>`}
+          </div>
+          ${body}
+        </div>`;
+    };
+    return `
+      <div class="mk-list">${open.map(row).join('')}</div>
+      ${fixed.length ? `<details class="mk-fixed" ${scope === 'mistakes' ? 'open' : ''}><summary>${isBn ? `ঠিক হয়ে গেছে (${toBnDigits(fixed.length)})` : `Fixed (${fixed.length})`}</summary>${fixed.map(row).join('')}</details>` : ''}`;
+  }
+
+  function handleMistakeClick(e) {
+    const retry = e.target.closest('[data-mk-retry]');
+    const pick = e.target.closest('[data-mk-pick]');
+    if (!retry && !pick) return;
+    const id = retry ? retry.dataset.mkRetry : pick.dataset.mkPick;
+    const m = state.mistakes.find((x) => x.id === id);
+    if (!m) return;
+    if (retry) {
+      const fromBank = m.bankChapter && window.BondhuTopicPractice ? window.BondhuTopicPractice.freshFor(m.bankChapter) : null;
+      m.retry = fromBank || generatePracticeVariant(m.kind); m.pick = ''; render(); return;
+    }
+    if (!m.retry || m.resolved) return;
+    const opt = pick.dataset.mkOpt;
+    if (opt === m.retry.correctLabel) {
+      m.resolved = true; m.pick = '';
+      const ch = state.chapters.find((c) => c.id === m.chapterId);
+      if (ch) ch.mastery = Math.min(96, ch.mastery + Math.round((m.retry.boost || 16) / 2));
+      markPlanProgress(m.chapterId);
+    } else {
+      m.pick = opt;
+    }
+    render();
+  }
+
+  function renderMistakes() {
+    const l = state.lang;
+    const open = state.mistakes.filter((m) => !m.resolved).length;
+    document.getElementById('mkKicker').textContent = l === 'bn' ? 'ভুল থেকে শিখি' : 'Learn from mistakes';
+    document.getElementById('mkTitle').textContent = l === 'bn' ? (open ? `${toBnDigits(open)}টি ভুল, নতুন সংখ্যায় আবার` : 'ভুলের তালিকা') : (open ? `${open} to retry with fresh numbers` : 'Your mistakes');
+    document.getElementById('mkSub').textContent = l === 'bn'
+      ? 'একই প্রশ্ন মুখস্থ নয়: প্রতিবার নতুন সংখ্যা, একই নিয়ম। ঠিক হলে দক্ষতা বাড়ে। এই তালিকা শুধু তুমি দেখো।'
+      : 'Not the same question to memorise: new numbers, same rule. Fixing one raises mastery. Only you see this list.';
+    document.getElementById('mkCard').innerHTML = mistakesHtml('mistakes');
+  }
+
+  function renderCheckin() {
+    const l = state.lang;
+    const isBn = l === 'bn';
+    const p = prof();
+    const plan = todaysPlan();
+    const doneItems = plan.filter((it) => it.done);
+    const minsDone = doneItems.reduce((a, it) => a + it.mins, 0);
+    const minsTotal = plan.reduce((a, it) => a + it.mins, 0);
+    const fixedToday = state.mistakes.filter((m) => m.resolved).length;
+    const openM = state.mistakes.filter((m) => !m.resolved).length;
+    const counted = doneItems.length > 0 || fixedToday > 0;
+    const streak = p.streak + (counted ? 1 : 0);
+    const pct = Math.round(plan.length ? (doneItems.length / plan.length) * 100 : 0);
+    document.getElementById('ciKicker').textContent = isBn ? '🌙 সন্ধ্যার চেক-ইন' : '🌙 Evening check-in';
+    document.getElementById('ciTitle').textContent = isBn ? `আজ কেমন গেল, ${p.name.bn}?` : `How did today go, ${p.name.en}?`;
+    document.getElementById('ciSub').textContent = isBn ? 'দুই মিনিটে আজকের হিসাব, আর কাল কোথা থেকে শুরু।' : 'Two minutes: today in short, and where tomorrow starts.';
+    document.getElementById('ciStats').innerHTML = `
+      <div class="ci-stat"><span>${isBn ? 'প্ল্যান' : 'Plan'}</span><strong>${nf(doneItems.length)} / ${nf(plan.length)}</strong><small>${isBn ? `${toBnDigits(minsDone)} / ${toBnDigits(minsTotal)} মিনিট` : `${minsDone} / ${minsTotal} min`}</small></div>
+      <div class="ci-stat"><span>${isBn ? 'ভুল ঠিক করেছ' : 'Mistakes fixed'}</span><strong>${nf(fixedToday)}</strong><small>${isBn ? `${toBnDigits(openM)}টি বাকি` : `${openM} left`}</small></div>
+      <div class="ci-stat ci-stat--streak"><span>${isBn ? 'স্ট্রিক' : 'Streak'}</span><strong>🔥 ${nf(streak)}</strong><small>${counted ? (isBn ? 'আজকের দিনটা গুনলাম!' : 'Today counts!') : (isBn ? 'একটা কাজ করলেই আজ গুনব' : 'Finish one task to count today')}</small></div>`;
+    document.getElementById('ciPlanCard').innerHTML = `
+      <div class="section-head"><h3>${isBn ? 'আজকের ডেইলি প্ল্যান' : 'Today’s Daily Plan'}</h3><span>${isBn ? `${toBnDigits(pct)}% শেষ` : `${pct}% done`}</span></div>
+      ${plan.map((it) => `<div class="ci-plan-row ${it.done ? 'is-done' : ''}"><span class="ci-tick">${it.done ? '✓' : '○'}</span><span class="ci-name">${it.ch.name[l]}</span><span class="ci-mins">${isBn ? `${toBnDigits(it.mins)} মি.` : `${it.mins} min`}</span>${it.done ? '' : `<button type="button" class="btn-ghost ci-mini" data-plan-start="${it.ch.id}">${isBn ? 'এখন করি' : 'Do it now'}</button>`}</div>`).join('')}`;
+    document.getElementById('ciPlanCard').querySelectorAll('[data-plan-start]').forEach((b) => b.addEventListener('click', () => startPlanItem(b.dataset.planStart)));
+    document.getElementById('ciMistakesCard').innerHTML = `
+      <div class="section-head"><h3>${isBn ? 'ভুলগুলো, নতুন প্রশ্নে আবার' : 'Mistakes to retry, with fresh questions'}</h3></div>
+      ${mistakesHtml('checkin')}`;
+    const weakest = [...state.chapters].sort((a, b) => a.mastery - b.mastery)[0];
+    const summary = isBn
+      ? `আজ ${toBnDigits(doneItems.length)}টি প্ল্যান-কাজ শেষ করেছ${fixedToday ? `, ${toBnDigits(fixedToday)}টি ভুল নতুন সংখ্যায় ঠিক করেছ` : ''}। সবচেয়ে বেশি মনোযোগ দরকার <b>${weakest.name.bn}</b> (${toBnDigits(weakest.mastery)}%)। কাল প্ল্যান ওখান থেকেই শুরু হবে।`
+      : `You finished ${doneItems.length} plan task${doneItems.length === 1 ? '' : 's'} today${fixedToday ? ` and fixed ${fixedToday} mistake${fixedToday > 1 ? 's' : ''} with fresh numbers` : ''}. <b>${weakest.name.en}</b> (${weakest.mastery}%) needs the most care, so tomorrow’s plan starts there.`;
+    document.getElementById('ciSummary').innerHTML = `<div class="section-head"><h3>${isBn ? 'ছোট্ট সারাংশ' : 'Short summary'}</h3></div><p>${summary}</p>`;
+    document.getElementById('ciParents').innerHTML = `
+      <div class="section-head"><h3>${isBn ? '🔒 অভিভাবক কী দেখবেন, কী দেখবেন না' : '🔒 What parents will and won’t see'}</h3></div>
+      <div class="ci-two">
+        <div class="ci-will"><strong>${isBn ? 'দেখবেন (শুধু Family প্ল্যানে)' : 'Will see (Family plan only)'}</strong><ul>
+          <li>${isBn ? `আজ মোট পড়ার সময় (${toBnDigits(minsDone)} মিনিট)` : `Total study time today (${minsDone} min)`}</li>
+          <li>${isBn ? `প্ল্যান কতটা শেষ (${toBnDigits(doneItems.length)}/${toBnDigits(plan.length)})` : `Plan completion (${doneItems.length}/${plan.length})`}</li>
+          <li>${isBn ? 'অধ্যায়ভিত্তিক অগ্রগতির শতাংশ ও স্ট্রিক' : 'Chapter progress percentages and streak'}</li></ul></div>
+        <div class="ci-wont"><strong>${isBn ? 'দেখবেন না' : 'Won’t see'}</strong><ul>
+          <li>${isBn ? 'তোমার প্রশ্ন ও চ্যাট' : 'Your questions and chats'}</li>
+          <li>${isBn ? 'কোন প্রশ্নে ভুল হয়েছে বা কী উত্তর দিয়েছ' : 'Which questions you missed or what you answered'}</li>
+          <li>${isBn ? 'কোথায় “জানি না” বলেছ' : 'Where you tapped “I don’t know”'}</li></ul></div>
+      </div>`;
+    document.getElementById('btnCiDone').textContent = isBn ? 'আজকের মতো শেষ, কাল দেখা হবে 👋' : 'Done for today, see you tomorrow 👋';
   }
 
   function explainWayHtml(prob, msg, msgIdx, l) {
@@ -2702,6 +3420,124 @@
       </details>`;
   }
 
+  // Answers from the local Bondhu backend (bondhu-engine.js). Text is escaped; the SVG drawing comes from our own server.
+  function engineSourceHtml(src, isBn) {
+    if (!src || !src.book) return '';
+    const ch = isBn ? (src.chapter || src.chapter_en) : (src.chapter_en || src.chapter);
+    const parts = [src.book, src.class ? (isBn ? `শ্রেণি ${src.class}` : `Class ${src.class}`) : '',
+      src.chapter_no ? `${isBn ? 'অধ্যায়' : 'Ch.'} ${src.chapter_no}${ch ? `: ${ch}` : ''}` : (ch || ''),
+      src.page ? `${isBn ? 'পৃষ্ঠা' : 'p.'} ${src.page}` : ''].filter(Boolean);
+    return `<div class="mini-pill" style="font-size:11px;display:inline-block;margin-top:4px;">📖 NCTB: ${esc(parts.join(', '))}</div>`;
+  }
+
+  function engineAnswerHtml(d, isBn) {
+    if (!d) return '';
+    if (d.kind === 'error') {
+      return `<div class="eval-verdict eval-verdict--fix">⚠️ ${isBn ? 'লোকাল সার্ভারে সমস্যা হয়েছে:' : 'The local server had a problem:'} ${esc(d.answer)}</div>`;
+    }
+    if (d.kind === 'fallback') {
+      const ex = (d.examples || []).map((t) => `<button type="button" class="socratic-btn" data-engine-example="${esc(t)}">${esc(t)}</button>`).join('');
+      return `<div class="eval-verdict eval-verdict--fix">🙂 ${esc(d.answer)}</div>
+        ${ex ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-top:6px;">${isBn ? 'এগুলো চেষ্টা করে দেখো:' : 'Try one of these:'}</div><div class="socratic-choice-row">${ex}</div>` : ''}`;
+    }
+    if (d.book_question && (d.kind === 'math' || d.kind === 'numerical')) {
+      const bq = d.book_question;
+      const { book_question: _omit, ...rest } = d;
+      return `
+        <p style="margin:0 0 6px;font-size:13px;">📚 ${esc(d.intro || '')}</p>
+        <div class="cq-stem-box"><strong>${isBn ? 'প্রশ্ন' : 'Question'}:</strong> ${esc(bq.text)}</div>
+        ${engineAnswerHtml(rest, isBn)}`;
+    }
+    if (d.kind === 'math' || d.kind === 'numerical') {
+      // The formula a solution uses is what students look for: show it as a highlighted box.
+      // "সূত্র:", "হেরনের সূত্র:", "Formula:", "Heron's formula:", "Identity:", "Rules:"
+      const formulaRe = /^\s*([^:：]{0,25}?(?:সূত্র|formula|identity|rules|dilution))\s*[:：]\s*/i;
+      const steps = (d.steps || []).map((s, idx) => {
+        const txt = String(s);
+        const m = txt.match(formulaRe);
+        if (m) {
+          const label = esc(m[1].trim());
+          return `<div class="ans-step ans-formula" style="--i:${idx};margin:6px 0;padding:8px 11px;background:#FEF3C7;border:1.5px solid #F59E0B;border-left:5px solid #D97706;border-radius:9px;">
+            <div style="font-size:11px;font-weight:800;color:#92400E;letter-spacing:.3px;margin-bottom:2px;">📐 ${label}</div>
+            <div style="font-size:14.5px;font-weight:700;color:#78350F;">${esc(txt.replace(formulaRe, ''))}</div></div>`;
+        }
+        return `<div class="ans-step" style="--i:${idx};margin-bottom:4px;">${esc(txt)}</div>`;
+      }).join('');
+      const nSteps = (d.steps || []).length;
+      const fig = d.figure && d.figure.svg ? `<div class="deco-visual" style="margin:6px 0;overflow-x:auto;">${d.figure.svg}</div>` : '';
+      return `
+        <div class="step-card">
+          <div class="step-card-head">🧩 ${esc(d.problem_type_name || d.problem_type || '')}</div>
+          ${d.hint ? `<div><strong>💡 ${isBn ? 'হিন্ট' : 'Hint'}:</strong> ${esc(d.hint)}</div>` : ''}
+        </div>
+        <details class="step-card ans-steps">
+          <summary style="cursor:pointer;font-weight:700;">🪜 ${isBn ? 'ধাপে ধাপে সমাধান ও উত্তর দেখো' : 'Show steps and answer'}</summary>
+          <div style="margin-top:6px;">${steps}</div>
+          ${fig}
+          <div class="eval-verdict eval-verdict--ok ans-step" style="--i:${nSteps};margin-top:6px;"><strong>✅ ${esc(d.answer)}</strong></div>
+          <div class="verified-code ans-step" style="--i:${nSteps + 1};margin-top:6px;">${isBn ? 'যাচাই করেছে' : 'Verified by'}: ${esc(d.verified_by || 'SymPy')}</div>
+          ${window.BondhuSims ? window.BondhuSims.slot(d, isBn) : ''}
+        </details>
+        ${d.friendly ? `<p style="margin:0;font-size:13px;">${esc(d.friendly)}</p>` : ''}
+        ${engineSourceHtml(d.source, isBn)}`;
+    }
+    if (d.kind === 'passage') {
+      return `
+        ${d.from_book_scan ? `<div style="font-size:11px;color:#B45309;font-weight:700;">${isBn ? 'বইয়ের স্ক্যান থেকে (OCR, ছোটখাটো ভুল থাকতে পারে)' : 'From the book scan (OCR, may have small errors)'}</div>` : ''}
+        <p style="margin:0;font-size:13.4px;line-height:1.6;white-space:pre-line;">${esc(d.answer)}</p>
+        ${engineSourceHtml(d.source, isBn)}`;
+    }
+    if (d.kind === 'creative') {
+      const parts = (d.parts || []).map((pt) => `
+        <div class="cq-part-card">
+          <strong>${esc(pt.part)}.</strong> <span style="font-size:12.5px;">${esc(pt.question)}</span>
+          <div style="margin-top:6px;">${engineAnswerHtml(pt, isBn)}</div>
+        </div>`).join('');
+      return `
+        <span class="mini-pill mini-pill--sub-active" style="font-size:11px;">📝 ${isBn ? 'সৃজনশীল প্রশ্ন, অংশ ধরে সমাধান' : 'Creative question, solved part by part'}</span>
+        <div class="cq-stem-box">${esc(d.stem)}</div>
+        <div class="cq-parts-grid">${parts}</div>`;
+    }
+    return `<p style="margin:0;">${esc(d.answer || '')}</p>`;
+  }
+
+  // ---------- Related YouTube videos (related-videos.js + videos.js) ----------
+  // Built-in demo problems -> NCTB chapters (keys as in videos.js).
+  const DEMO_VIDEO_TOPICS = {
+    trig: ['math-10', 'math-9'], algebra: ['math-3'], ohm: ['physics-11'], force: ['physics-3'], chemistry: ['chemistry-5']
+  };
+  function relatedVideosHtml(keys, isBn, scope) {
+    if (!window.BondhuVideos || !keys || !keys.length) return '';
+    return window.BondhuVideos.sectionHtml(keys, isBn, scope);
+  }
+  function engineVideosHtml(d, isBn, msgIdx) {
+    if (!window.BondhuVideos || !d || d.kind === 'fallback' || d.kind === 'error') return '';
+    const first = (d.parts && d.parts[0]) || {};
+    const subject = d.subject || first.subject;
+    const src = d.source || first.source || {};
+    const chapterNo = src.chapter_no || (d.book_question && d.book_question.chapter_no);
+    const key = window.BondhuVideos.keyOf(subject, chapterNo);
+    return key ? relatedVideosHtml([key], isBn, `m${msgIdx}`) : '';
+  }
+  function demoVideosHtml(p, isBn, msgIdx) {
+    return p && p.chapterId ? relatedVideosHtml(DEMO_VIDEO_TOPICS[p.chapterId], isBn, `m${msgIdx}`) : '';
+  }
+
+  function engineBubbleHtml(msg, msgIdx, uiLang) {
+    const d = msg.data || {};
+    const isBn = (d.reply_language || (d.parts && d.parts[0] && d.parts[0].reply_language) || uiLang) === 'bn';
+    const canReport = d.kind !== 'error';
+    return `
+      <div style="font-size:11px;font-weight:700;color:#1D4ED8;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
+      ${d.switch_note ? `<div class="boost-pill" style="margin-bottom:6px;">🌐 ${esc(d.switch_note)}</div>` : ''}
+      ${engineAnswerHtml(d, isBn)}
+      ${canReport ? engineVideosHtml(d, isBn, msgIdx) : ''}
+      ${canReport ? `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
+        <button type="button" class="report-flag-btn" data-report-idx="${msgIdx}" ${msg.reported ? 'disabled' : ''}>🚩 ${isBn ? 'ভুল রিপোর্ট' : 'Report'}</button>
+      </div>` : ''}
+      ${msg.reported ? `<div class="report-escalation-box">🛡️ ${isBn ? 'ধন্যবাদ! একজন শিক্ষক এটা দেখবেন।' : 'Thanks! A teacher will look at this.'}</div>` : ''}`;
+  }
+
   function buildAiBubbleHtml(msg, msgIdx) {
     const l = msg.lang || 'bn';
     const uiLang = l === 'bn' ? 'bn' : 'en';
@@ -2715,34 +3551,38 @@
       const sorted = [...state.chapters].sort((a, b) => a.mastery - b.mastery);
       const top = sorted[0], second = sorted[1];
       const body = isBanglish
-        ? `<p style="margin:0;font-size:13.5px;">Tomar live BKT profile dekhe ajke ei 2 ta weak topic age pora best hobe:</p>
+        ? `<p style="margin:0;font-size:13.5px;">Tomar weak topic dekhe ajke ei 2 ta chapter age pora best hobe:</p>
            <p style="margin:0;font-size:13px;"><strong>1. ${top.name.en} (${top.mastery}%)</strong>, 10 min (${top.skill.en})<br/><strong>2. ${second.name.en} (${second.mastery}%)</strong>, 10 min (${second.skill.en})</p>`
         : (uiLang === 'bn'
-          ? `<p style="margin:0;font-size:13.5px;">তোমার লাইভ BKT প্রোফাইল অনুযায়ী আজ এই ২টি দুর্বল অধ্যায় আগে পড়া উচিত:</p>
-             <p style="margin:0;font-size:13px;"><strong>১. ${top.name.bn} (${top.mastery}%)</strong>, ১০ মি. (${top.skill.bn})<br/><strong>২. ${second.name.bn} (${second.mastery}%)</strong>, ১০ মি. (${second.skill.bn})</p>`
-          : `<p style="margin:0;font-size:13.5px;">Based on your live BKT mastery map, prioritize these 2 weak topics today:</p>
+          ? `<p style="margin:0;font-size:13.5px;">তোমার দুর্বলতার হিসাব অনুযায়ী আজ এই ২টি অধ্যায় আগে পড়া উচিত:</p>
+             <p style="margin:0;font-size:13px;"><strong>১. ${top.name.bn} (${toBnDigits(top.mastery)}%)</strong>, ${top.skill.bn}<br/><strong>২. ${second.name.bn} (${toBnDigits(second.mastery)}%)</strong>, ${second.skill.bn}</p>`
+          : `<p style="margin:0;font-size:13.5px;">Based on your weak-topic map, study these 2 chapters first today:</p>
              <p style="margin:0;font-size:13px;"><strong>1. ${top.name.en} (${top.mastery}%)</strong>, 10 min (${top.skill.en})<br/><strong>2. ${second.name.en} (${second.mastery}%)</strong>, 10 min (${second.skill.en})</p>`);
-      return `${body}<div class="verified-code">BKT PRIORITY QUEUE → #1 ${top.name.en} (${top.mastery}%), #2 ${second.name.en} (${second.mastery}%)</div><div>${sourceBtnHtml(top.id, l)}</div>`;
+      const queueTxt = uiLang === 'bn'
+        ? `আগে যেগুলোতে মন দিলে লাভ বেশি → ১. ${top.name.bn} (${toBnDigits(top.mastery)}%), ২. ${second.name.bn} (${toBnDigits(second.mastery)}%)`
+        : `Where focusing first pays off most → 1. ${top.name.en} (${top.mastery}%), 2. ${second.name.en} (${second.mastery}%)`;
+      return `${body}<div class="priority-note">${queueTxt}</div><div>${sourceBtnHtml(top.id, l)}</div>`;
     }
 
     if (msg.mode === 'ask_choice') {
       const p = msg.problem;
       if (p.isLowConfidence) {
-        const guardTitle = isBanglish
-          ? 'Ami ei question tar exact boi er page sure na (Confidence Guardrail)'
-          : (uiLang === 'bn' ? 'আমি এই প্রশ্নটির বইয়ের নির্ভুল পৃষ্ঠা নিশ্চিত নই (Confidence Guardrail)' : 'I am not 100% sure of the exact textbook source yet (Confidence Guardrail)');
-        const guardDesc = isBanglish
-          ? 'Bhul answer ba fake book citation na diye Bondhu eta Teacher Review Queue te pathanor option rakhse. Tumi chhaile niche tap kore teacher er kache pathao, ba Physics (Ohm’s Law V=IR, Force F=ma), Chemistry (Bonding), Biology (Photosynthesis), Math, English ba Accounting er question jiggesh koro!'
-          : (uiLang === 'bn' ? 'ভুল বা অনুমাননির্ভর উত্তর না দিয়ে বন্ধু এটি শিক্ষক রিভিউ কিউতে পাঠানোর অপশন রাখছে। তুমি চাইলে নিচের বাটনে চাপ দিয়ে শিক্ষকের কাছে পাঠাও, অথবা পদার্থবিজ্ঞান (ওহমের সূত্র, বল, গতি, আলো), রসায়ন, জীববিজ্ঞান, গণিত, ইংরেজি বা হিসাববিজ্ঞানের যেকোনো প্রশ্ন করো!' : 'Rather than guessing or showing a fake citation, Bondhu refuses to invent an answer and queues it for a Teacher Reviewer within 24h. Try verified Science (Ohm’s Law, Force, Optics, Chemistry Bonding, Biology Photosynthesis), Math, English Grammar, or Commerce Accounting!');
+        // Honest fallback: no subject label, no source chip, no guessed answer.
+        const guardTxt = isBanglish
+          ? 'Ei proshno ta amar demo boier talikay ekhono nei, tai bhul uttor debo na. Tomar shikkhok ke jiggesh koro, othoba proshno ta Report koro, amra add kore debo.'
+          : (uiLang === 'bn'
+            ? 'এই প্রশ্নটা আমার ডেমো বইয়ের তালিকায় এখনো নেই, তাই ভুল উত্তর দেব না। তোমার শিক্ষককে জিজ্ঞেস করো, অথবা প্রশ্নটা Report করো, আমরা যোগ করে দেব।'
+            : 'This one isn’t in my demo textbook set yet, so I won’t guess. Please ask your teacher, or tap Report so we can add it.');
+        const reportLbl = uiLang === 'bn' && !isBanglish ? 'রিপোর্ট / শিক্ষকের কাছে পাঠাও' : 'Report / Escalate';
+        const doneTxt = isBanglish
+          ? 'Dhonnobad! Proshno ta report kora hoyeche, amra eta demo set e add korbo.'
+          : (uiLang === 'bn' ? 'ধন্যবাদ! প্রশ্নটা রিপোর্ট করা হয়েছে, আমরা এটা ডেমো সেটে যোগ করব।' : 'Thanks! Reported, we will add this question to the demo set.');
         return `
-          <div class="eval-verdict eval-verdict--fix">
-            <strong>🛡️ ${guardTitle}</strong><br/>
-            ${guardDesc}
-          </div>
+          <div class="eval-verdict eval-verdict--fix">🛡️ ${guardTxt}</div>
           <div class="socratic-choice-row">
-            <button type="button" class="socratic-btn socratic-btn--solid" data-report-idx="${msgIdx}">🚩 ${uiLang === 'bn' ? 'শিক্ষক রিভিউ কিউতে পাঠাও (২৪ ঘণ্টা)' : 'Send to Teacher Review Queue (<24h)'}</button>
+            <button type="button" class="socratic-btn socratic-btn--solid" data-report-idx="${msgIdx}" ${msg.reported ? 'disabled' : ''}>🚩 ${reportLbl}</button>
           </div>
-          ${msg.reported ? `<div class="report-escalation-box">🛡️ ${uiLang === 'bn' ? 'ধন্যবাদ! প্রশ্নটি টিচার ভেরিফিকেশন কিউতে পাঠানো হয়েছে (২৪ ঘণ্টার মধ্যে যাচাই হবে)।' : 'Queued for Teacher Verification (reviewed within 24h).'}</div>` : ''}`;
+          ${msg.reported ? `<div class="report-escalation-box">✓ ${doneTxt}</div>` : ''}`;
       }
       const askTxt = isBanglish
         ? `Pattern ta dhore felsi. Eta <strong>${p.archetype.banglish}</strong> er problem. ${p.isUnseen ? '(Boi e exact eta na thakleo amar AI concept theke niyom ta chine nise.)' : ''}<br/><br/>Age bolo ${prof().name.en}, tumi ki <strong>prothome concept ar korar niyom</strong> bujhe nije try korba, naki ami <strong>4 step e puro answer</strong> solve kore dibo?`
@@ -2775,7 +3615,8 @@
             <button type="button" class="socratic-btn socratic-btn--solid" data-soc-act="solve" data-msg-idx="${msgIdx}">${sBtnTxt}</button>
           </div>
         </div>
-        <div>${sourceBtnHtml(p.sourceKey, l, p.nctbRef[l] || p.nctbRef.en)}</div>`;
+        <div>${sourceBtnHtml(p.sourceKey, l, p.nctbRef[l] || p.nctbRef.en)}</div>
+        ${demoVideosHtml(p, uiLang === 'bn', msgIdx)}`;
     }
 
     if (msg.mode === 'hint_nudge') {
@@ -2801,21 +3642,30 @@
         wrongDemo = `F/m = ${p.params.F}/${p.params.m} = ${fmt(+(p.params.F / p.params.m).toFixed(2))}`;
         rightDemo = `F_net = ${p.params.F}-${p.params.f}, a = ${fmt(p.answer)}`;
         stemTxt = uiLang === 'bn' ? `${p.params.m} kg বস্তুতে ${p.params.F} N বল ও ${p.params.f} N ঘর্ষণ থাকলে ত্বরণ (a) কত?` : `A ${p.params.m} kg block has ${p.params.F} N push and ${p.params.f} N friction. Find a:`;
+      } else if (p.kind === 'ohm' && p.params && p.params.V !== undefined) {
+        wrongDemo = `I = V × R = ${p.params.V} × ${p.params.R} = ${p.params.V * p.params.R}`;
+        rightDemo = `I = V / R = ${fmt(p.answer)}`;
+        stemTxt = uiLang === 'bn' ? `${p.params.V} V বিভব পার্থক্যে ${p.params.R} Ω রোধে তড়িৎ প্রবাহ (I) কত?` : `${p.params.V} V across ${p.params.R} Ω. Find the current (I):`;
+      } else if (p.kind === 'ict' && p.params && p.params.nDec !== undefined) {
+        wrongDemo = `${p.params.nDec} → ${p.params.binAns.split('').reverse().join('')}`;
+        rightDemo = `${p.params.nDec} → ${p.params.binAns}`;
+        stemTxt = uiLang === 'bn' ? `দশমিক ${p.params.nDec} কে বাইনারিতে রূপান্তর করো।` : `Convert decimal ${p.params.nDec} to binary.`;
       } else {
         wrongDemo = `h = ${p.params.base}/2 = ${fmt(p.params.base / 2)}`;
         rightDemo = `tan ${p.params.angle}° = h/${p.params.base}, h = ${fmt(p.answer)}`;
         stemTxt = uiLang === 'bn' ? `ছায়া ${p.params.base} মিটার ও উন্নতি কোণ ${p.params.angle}° হলে উচ্চতা (h) কত?` : `Shadow = ${p.params.base} m and angle of elevation = ${p.params.angle}°. Find height (h):`;
       }
       const titleTxt = uiLang === 'bn'
-        ? `✍️ <strong>Check My Answer (উত্তর যাচাই):</strong> নিচে তোমার হিসাব বা উত্তর লেখো। ভুল হলে উত্তর না বলে বন্ধু আগে তোমাকে হিন্ট দেবে:`
-        : `✍️ <strong>Check My Answer:</strong> Submit your steps or answer below. If something is wrong, Bondhu gives a targeted hint first:`;
+        ? `✍️ <strong>উত্তর যাচাই:</strong> নিচে তোমার হিসাব বা উত্তর লেখো। ভুল হলে উত্তর না বলে বন্ধু আগে তোমাকে হিন্ট দেবে:`
+        : `✍️ <strong>Check My Answer:</strong> Type your working or answer below. If something is off, Bondhu gives a hint first:`;
+      // The sample buttons never print the answer on their label (that would give it away).
       return `
         <p style="margin:0;font-size:13.3px;color:#071429;">${titleTxt}</p>
-        <div class="step-card"><strong>${stemTxt}</strong></div>
-        <div style="font-size:11.5px;font-weight:700;color:#334E6F;">${uiLang === 'bn' ? 'দ্রুত ডেমো চেষ্টা করো (বা নিচে নিজের উত্তর লেখো):' : 'Try a quick sample submission (or type your own answer below):'}</div>
+        <div class="step-card"><strong>${dg(stemTxt, uiLang)}</strong></div>
+        <div style="font-size:12px;font-weight:700;color:#334E6F;">${uiLang === 'bn' ? 'কেমন কাজ করে দেখতে চাইলে একটা নমুনা চেষ্টা পাঠাও:' : 'Want to see how checking works? Send a sample try:'}</div>
         <div class="socratic-choice-row">
-          <button type="button" class="socratic-btn" data-eval-demo="${esc(wrongDemo)}" data-msg-idx="${msgIdx}">💡 ${uiLang === 'bn' ? 'ভুল চেষ্টা (হিন্ট দেখো)' : 'Wrong Try (See Guided Hints)'}: ${esc(wrongDemo)}</button>
-          <button type="button" class="socratic-btn socratic-btn--solid" data-eval-demo="${esc(rightDemo)}" data-msg-idx="${msgIdx}">✓ ${uiLang === 'bn' ? 'সঠিক চেষ্টা টেস্ট' : 'Test Correct Try'}: ${esc(rightDemo)}</button>
+          <button type="button" class="socratic-btn" data-eval-demo="${esc(wrongDemo)}" data-msg-idx="${msgIdx}">💡 ${uiLang === 'bn' ? 'একটা ভুল নমুনা পাঠাও' : 'Send a sample wrong try'}</button>
+          <button type="button" class="socratic-btn" data-eval-demo="${esc(rightDemo)}" data-msg-idx="${msgIdx}">✓ ${uiLang === 'bn' ? 'একটা সঠিক নমুনা পাঠাও' : 'Send a sample correct try'}</button>
         </div>
         <div>${sourceBtnHtml(p.sourceKey, l, p.nctbRef[l] || p.nctbRef.en)}</div>`;
     }
@@ -2831,7 +3681,7 @@
           : (uiLang === 'bn' ? 'তুমি নিজেই সঠিকভাবে সলভ করেছো! এই টপিক ১০০% পাকা করতে আরও একটি নতুন প্রবলেম দেবো?' : 'You solved it yourself! Ready for the next adaptive variant?');
         return `
           <div class="eval-verdict eval-verdict--ok"><strong>🎉 ${headline}</strong><br/>${uiLang === 'bn' ? 'তোমার সূত্র প্রয়োগ ও হিসাব একদম নির্ভুল ছিল।' : 'Your formula and calculation are 100% verified.'}</div>
-          ${msg.boost ? `<div class="boost-pill">📈 BKT Progress: ${msg.boost.name[uiLang]} ${msg.boost.oldV}% → ${msg.boost.newV}% (+${msg.boost.newV - msg.boost.oldV}%)</div>` : ''}
+          ${msg.boost ? `<div class="boost-pill">📈 ${uiLang === 'bn' ? 'দক্ষতা বাড়ল' : 'Mastery up'}: ${msg.boost.name[uiLang]} ${nf(msg.boost.oldV)}% → ${nf(msg.boost.newV)}%</div>` : ''}
           <div class="proactive-box">
             <div style="font-size:12.5px;font-weight:700;color:#122c56;">${nextPrompt}</div>
             <div class="socratic-choice-row">
@@ -2860,8 +3710,13 @@
       const p = msg.problem;
       const mc = msg.miniCheck;
       const h1 = isBanglish ? '1. Sohoj Dharona (Concept)' : (uiLang === 'bn' ? '১. সহজ ধারণা (Concept)' : '1. Simple Concept');
-      const h2 = isBanglish ? '2. Sutra o Ekok (Formula)' : (uiLang === 'bn' ? '২. সূত্র ও একক (Formula)' : '2. Formula & Units');
-      const h3 = isBanglish ? '3. Step by Step Somadhan' : (uiLang === 'bn' ? '৩. উদাহরণ ও ধাপে ধাপে সমাধান' : '3. Worked Step by Step Example');
+      const isConceptTopic = p.answer === null; // e.g. photosynthesis: an explanation, not a calculation
+      const h2 = isConceptTopic
+        ? (isBanglish ? '2. Mul Somikoron' : (uiLang === 'bn' ? '২. মূল সমীকরণ' : '2. Key Equation'))
+        : (isBanglish ? '2. Sutra o Ekok (Formula)' : (uiLang === 'bn' ? '২. সূত্র ও একক (Formula)' : '2. Formula & Units'));
+      const h3 = isConceptTopic
+        ? (isBanglish ? '3. Step by Step Bakkha' : (uiLang === 'bn' ? '৩. ধাপে ধাপে ব্যাখ্যা' : '3. Explained Step by Step'))
+        : (isBanglish ? '3. Step by Step Somadhan' : (uiLang === 'bn' ? '৩. উদাহরণ ও ধাপে ধাপে সমাধান' : '3. Worked Step by Step Example'));
       const h4 = isBanglish ? '4. Ebar Tumi Cheshta Koro! (Check)' : (uiLang === 'bn' ? '৪. এবার তুমি চেষ্টা করো! (Check)' : '4. Now You Try! (Quick Check)');
 
       const miniOptsHtml = mc ? mc.opts.map((opt) => {
@@ -2897,8 +3752,9 @@
             <div class="step-card-head" style="margin-bottom:5px;">✍️ ${h4}</div>
             <div style="font-size:13px;font-weight:700;color:#071429;margin-bottom:8px;">${mc.stem[l] || mc.stem.en}</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${miniOptsHtml}</div>
-            ${msg.miniWrong && !msg.miniSolved ? `<div style="margin-top:7px;font-size:12px;font-weight:700;color:#B45309;">💡 ${mc.hint[l] || mc.hint.en}</div>` : ''}
-            ${msg.boost ? `<div class="boost-pill">📈 ${uiLang === 'bn' ? 'সঠিক!' : 'Correct!'} ${msg.boost.name[uiLang]}: ${msg.boost.oldV}% → ${msg.boost.newV}% (+${msg.boost.newV - msg.boost.oldV}%)</div>` : ''}
+            ${msg.miniWrong && !msg.miniSolved ? `<div class="verdict verdict--bad">✗ ${uiLang === 'bn' ? `ভুল হয়েছে: “${dg(esc(msg.miniWrong), 'bn')}” সঠিক নয়।` : `Incorrect: “${esc(msg.miniWrong)}” is not right.`} 💡 ${mc.hint[l] || mc.hint.en}</div>` : ''}
+            ${msg.miniSolved ? `<div class="verdict verdict--good">✓ ${uiLang === 'bn' ? 'সঠিক!' : 'Correct!'}</div>` : ''}
+            ${msg.boost ? `<div class="boost-pill">📈 ${msg.boost.name[uiLang]}: ${nf(msg.boost.oldV)}% → ${nf(msg.boost.newV)}%</div>` : ''}
             ${msg.miniSolved ? `<div class="socratic-choice-row" style="margin-top:8px;"><button type="button" class="socratic-btn" data-soc-act="practice" data-msg-idx="${msgIdx}">${moreBtnTxt}</button></div>` : ''}
           </div>` : ''}
         </div>
@@ -2910,36 +3766,63 @@
             <button type="button" class="report-flag-btn" data-report-idx="${msgIdx}">🚩 ${uiLang === 'bn' ? 'ভুল রিপোর্ট' : 'Report / Escalate'}</button>
           </div>
         </div>
-        ${msg.reported ? `<div class="report-escalation-box">🛡️ ${uiLang === 'bn' ? 'ধন্যবাদ! প্রশ্নটি টিচার ভেরিফিকেশন কিউতে পাঠানো হয়েছে (২৪ ঘণ্টার মধ্যে রিভিউ)।' : 'Flagged for Teacher Verification Queue (reviewed within 24h).'}</div>` : ''}`;
+        ${msg.reported ? `<div class="report-escalation-box">🛡️ ${uiLang === 'bn' ? 'ধন্যবাদ! প্রশ্নটি টিচার ভেরিফিকেশন কিউতে পাঠানো হয়েছে (২৪ ঘণ্টার মধ্যে রিভিউ)।' : 'Flagged for Teacher Verification Queue (reviewed within 24h).'}</div>` : ''}
+        ${window.BondhuSims ? window.BondhuSims.demoSlot(p, uiLang === 'bn', msgIdx) : ''}
+        ${demoVideosHtml(p, uiLang === 'bn', msgIdx)}`;
+    }
+
+    if (msg.mode === 'ask_prompt') {
+      return `<p style="margin:0;font-size:13.5px;color:#071429;">${uiLang === 'bn' ? '💬 কী বুঝতে চাও? নিচে প্রশ্ন লেখো, 📷 বইয়ের ছবি দাও, বা 🎙 মুখে বলো। আগে হিন্ট দেব, তারপর দরকার হলে পুরো সমাধান।' : '💬 What would you like to understand? Type below, share a 📷 textbook photo, or 🎙 say it. Hints first, the full solution only if you need it.'}</p>`;
     }
 
     if (msg.mode === 'practice') {
       const v = msg.variant;
+      const locked = msg.solved || msg.revealed;
       const optsHtml = v.opts.map((opt) => {
-        const cls = msg.solved && opt === v.correctLabel ? 'correct' : (msg.wrongPick === opt ? 'wrong' : '');
-        return `<button type="button" class="choice-btn ${cls}" style="padding:8px 11px;font-size:12.5px;" data-prac-idx="${msgIdx}" data-prac-opt="${esc(opt)}"><span>${esc(opt)}</span><span>${msg.solved && opt === v.correctLabel ? '✓' : ''}</span></button>`;
+        const isRight = opt === v.correctLabel;
+        const cls = (locked && isRight) ? 'correct' : ((msg.wrongPicks || []).includes(opt) || msg.wrongPick === opt ? 'wrong' : '');
+        const mark = (locked && isRight) ? '✓' : (cls === 'wrong' ? '✗' : '');
+        return `<button type="button" class="choice-btn ${cls}" style="padding:8px 11px;font-size:12.5px;" data-prac-idx="${msgIdx}" data-prac-opt="${esc(opt)}" ${locked ? 'disabled' : ''}><span>${dg(esc(opt), l)}</span><span>${mark}</span></button>`;
       }).join('');
-      const adaptiveNote = msg.adaptiveBanner
-        ? `<div style="font-size:11.5px;color:#B45309;font-weight:700;margin-bottom:5px;">🎯 ${uiLang === 'bn' ? `BKT দুর্বল টপিক টার্গেট: ${msg.adaptiveBanner.name.bn} (${msg.adaptiveBanner.mastery}%)` : `BKT Weak Topic Targeted: ${msg.adaptiveBanner.name.en} (${msg.adaptiveBanner.mastery}%)`}</div>`
-        : `<div style="font-size:11.5px;font-weight:700;color:#1D4ED8;margin-bottom:4px;">✦ ${isBanglish ? 'Adaptive Generated Practice' : (uiLang === 'bn' ? 'অ্যাডাপ্টিভ প্র্যাকটিস (নতুন সংখ্যা)' : 'Adaptive Practice Variant (Fresh Numbers)')}</div>`;
+      const idkTxt = isBanglish ? '🤷 Jani na, hint dao' : (uiLang === 'bn' ? '🤷 জানি না, হিন্ট দাও' : '🤷 I don’t know, show me a hint');
+      const idkBtn = locked ? '' : `<button type="button" class="choice-btn choice-btn--idk ${msg.idk ? 'selected' : ''}" style="margin-top:6px;padding:8px 11px;font-size:12.5px;width:100%;" data-prac-idx="${msgIdx}" data-prac-opt="__IDK__"><span>${idkTxt}</span><span>${msg.idk ? '●' : ''}</span></button>`;
+      const ch = msg.adaptiveBanner;
+      const adaptiveNote = ch
+        ? `<div style="font-size:11.5px;color:#B45309;font-weight:700;margin-bottom:5px;">🎯 ${uiLang === 'bn' ? `দুর্বল অধ্যায়ের প্র্যাকটিস: ${ch.name.bn} (${toBnDigits(ch.mastery)}%)` : `Practice for a weak chapter: ${ch.name.en} (${ch.mastery}%)`}</div>`
+        : `<div style="font-size:11.5px;font-weight:700;color:#1D4ED8;margin-bottom:4px;">✦ ${isBanglish ? 'Notun number e practice' : (uiLang === 'bn' ? 'নতুন সংখ্যায় প্র্যাকটিস' : 'Practice with fresh numbers')}</div>`;
+      let verdict = '';
+      if (msg.solved) {
+        verdict = `<div class="verdict verdict--good">✓ ${isBanglish ? 'Ekdom thik!' : (uiLang === 'bn' ? `সঠিক! উত্তর ${dg(esc(v.correctLabel), 'bn')}।` : `Correct! The answer is ${esc(v.correctLabel)}.`)}</div>`;
+      } else if (msg.revealed) {
+        verdict = `<div class="verdict verdict--info">${uiLang === 'bn' ? `সঠিক উত্তর: <b>${dg(esc(v.correctLabel), 'bn')}</b>। এটা তোমার “ভুল থেকে শিখি” তালিকায় রাখলাম, পরে নতুন সংখ্যায় আবার দেবো।` : `The correct answer is <b>${esc(v.correctLabel)}</b>. Saved to “Learn from Mistakes” to retry later with fresh numbers.`}</div>`;
+      } else if (msg.wrongPick) {
+        verdict = `<div class="verdict verdict--bad">✗ ${uiLang === 'bn' ? `ভুল হয়েছে: “${dg(esc(msg.wrongPick), 'bn')}” সঠিক নয়। আবার চেষ্টা করো।` : `Incorrect: “${esc(msg.wrongPick)}” is not right. Try again.`}<br/>💡 ${dg(v.hint[l] || v.hint.en, l)}</div>`;
+      } else if (msg.idk) {
+        verdict = `<div class="verdict verdict--info">${uiLang === 'bn' ? 'সৎ উত্তরের জন্য ধন্যবাদ! কোনো নম্বর কাটা হয়নি। এই হিন্টটা দেখে আবার চেষ্টা করো:' : 'Thanks for being honest, nothing is marked against you. Try again with this hint:'}<br/>💡 ${dg(v.hint[l] || v.hint.en, l)}</div>`;
+      }
+      const revealBtn = (!locked && (msg.idk || msg.wrongPick))
+        ? `<button type="button" class="socratic-btn" data-prac-reveal="${msgIdx}">${uiLang === 'bn' ? '👀 সঠিক উত্তর দেখাও' : '👀 Show the correct answer'}</button>` : '';
       return `
         <div class="check-box">
           ${adaptiveNote}
-          <div style="font-size:13.5px;font-weight:700;color:#071429;margin-bottom:9px;">${v.stem[l] || v.stem.en}</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${optsHtml}</div>
-          ${msg.wrongPick && !msg.solved ? `<div style="margin-top:8px;padding:7px 10px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:9px;font-size:12px;font-weight:700;color:#78350F;">💡 ${v.hint[l] || v.hint.en}</div>` : ''}
-          ${msg.boost ? `<div class="boost-pill">📈 ${isBanglish ? 'Ekdom Thik!' : (uiLang === 'bn' ? 'সঠিক!' : 'Correct!')} ${msg.boost.name[uiLang]}: ${msg.boost.oldV}% → ${msg.boost.newV}% (+${msg.boost.newV - msg.boost.oldV}%)</div>` : ''}
-          ${msg.solved ? `<div class="socratic-choice-row" style="margin-top:8px;"><button type="button" class="socratic-btn" data-soc-act="practice" data-msg-idx="${msgIdx}">${moreBtnTxt}</button></div>` : ''}
+          <div style="font-size:13.5px;font-weight:700;color:#071429;margin-bottom:9px;">${dg(v.stem[l] || v.stem.en, l)}</div>
+          <div class="prac-opt-grid">${optsHtml}</div>
+          ${idkBtn}
+          ${verdict}
+          ${msg.boost ? `<div class="boost-pill">📈 ${msg.boost.name[uiLang]}: ${nf(msg.boost.oldV)}% → ${nf(msg.boost.newV)}%</div>` : ''}
+          <div class="socratic-choice-row" style="margin-top:8px;">${revealBtn}${locked ? `<button type="button" class="socratic-btn ${msg.solved ? '' : 'socratic-btn--solid'}" data-soc-act="practice" data-msg-idx="${msgIdx}">${moreBtnTxt}</button>` : ''}</div>
         </div>
         <div>${sourceBtnHtml(v.sourceKey || v.chapterId, l)}</div>`;
     }
+
+    if (msg.mode === 'engine') return engineBubbleHtml(msg, msgIdx, uiLang);
 
     if (msg.mode === 'cq') {
       const cq = msg.cq;
       const partsHtml = (cq.parts[uiLang] || cq.parts.en).map((pt) => `
         <div class="cq-part-card">
           <strong>${pt.key}.</strong> <span class="cq-marks-tag">${pt.marks} ${uiLang === 'bn' ? 'নম্বর' : 'mk'}</span>
-          <div style="margin-top:3px;">${pt.q}</div>
+          <div style="margin-top:3px;">${dg(pt.q, uiLang)}</div>
         </div>`).join('');
 
       let gradeBox = '';
@@ -2955,15 +3838,15 @@
             <strong>🎉 ${uiLang === 'bn' ? 'অসাধারণ! সৃজনশীল বোর্ড রুব্রিক স্কোর: ১০ / ১০' : 'Outstanding! Board CQ Rubric Score: 10 / 10'}</strong><br/>
             ${uiLang === 'bn' ? '• ক (১/১) ✓, খ (২/২) ✓, গ (৩/৩) ✓, ঘ (৪/৪) ✓' : '• a (1/1) ✓, b (2/2) ✓, c (3/3) ✓, d (4/4) ✓'}
           </div>
-          ${msg.boost ? `<div class="boost-pill">📈 BKT Progress: ${msg.boost.name[uiLang]} ${msg.boost.oldV}% → ${msg.boost.newV}% (+${msg.boost.newV - msg.boost.oldV}%)</div>` : ''}`;
+          ${msg.boost ? `<div class="boost-pill">📈 ${uiLang === 'bn' ? 'দক্ষতা বাড়ল' : 'Mastery up'}: ${msg.boost.name[uiLang]} ${nf(msg.boost.oldV)}% → ${nf(msg.boost.newV)}%</div>` : ''}`;
       }
 
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="mini-pill mini-pill--sub-active" style="font-size:11px;">📝 ${uiLang === 'bn' ? 'বোর্ড সৃজনশীল (CQ) প্র্যাকটিস, ১০ নম্বর' : 'Board Creative Question (CQ), 10 Marks'}</span>
-          <button type="button" class="ai-act-btn" data-cq-next="${msgIdx}">↻ ${uiLang === 'bn' ? 'পরের সৃজনশীল (Science/Commerce)' : 'Next CQ (Commerce/Science)'}</button>
+          <button type="button" class="ai-act-btn" data-cq-next="${msgIdx}">↻ ${uiLang === 'bn' ? 'পরের সৃজনশীল' : 'Next CQ'}</button>
         </div>
-        <div class="cq-stem-box">${cq.stem[uiLang]}</div>
+        <div class="cq-stem-box">${dg(cq.stem[uiLang], uiLang)}</div>
         <div class="cq-parts-grid">${partsHtml}</div>
         <div class="socratic-choice-row">
           <button type="button" class="socratic-btn" data-cq-act="hint" data-msg-idx="${msgIdx}">💡 ${uiLang === 'bn' ? 'আগে হিন্ট দাও' : 'Show Guided Hints'}</button>
@@ -2984,7 +3867,9 @@
     const l = state.lang;
     const proj = activeProj();
 
-    document.getElementById('chatModelLabel').textContent = tr.chatModel;
+    document.getElementById('chatModelLabel').textContent = loc(proj.name);
+    document.getElementById('btnSnapSampleAcc').classList.toggle('hidden', state.track !== 'business');
+    document.getElementById('btnSnapSampleForce').classList.toggle('hidden', state.track === 'business');
     document.getElementById('btnNewProjectTop').textContent = tr.newProjBtn;
     document.getElementById('inpTextDoubt').placeholder = tr.composerPh;
     document.getElementById('lblLiveBtn').textContent = tr.liveBtn;
@@ -2994,20 +3879,24 @@
     document.getElementById('pillarPractice').textContent = tr.pillarPractice;
     document.getElementById('pillarCq').textContent = tr.pillarCq;
     document.getElementById('pillarCheck').textContent = tr.pillarCheck;
+    const shownPillar = pillarOfMessages(proj);
+    state.activePillar = shownPillar;
     document.querySelectorAll('.pillar-tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.pillar === state.activePillar);
+      const on = btn.dataset.pillar === shownPillar;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
     });
 
     const strip = document.getElementById('projectStrip');
     const canDelProj = state.projects.length > 1;
     strip.innerHTML = state.projects.map((p) => `
       <button type="button" class="proj-pill ${p.id === proj.id ? 'active' : ''}" data-select-proj="${p.id}">
-        <span>${p.icon}</span><span>${esc(p.name)}</span>${p.id === proj.id && canDelProj ? `<span class="proj-del-x" role="button" tabindex="0" data-del-proj="${p.id}" title="${l === 'bn' ? 'প্রজেক্ট মুছো' : 'Delete project'}" aria-label="Delete project">✕</span>` : ''}
+        <span>${p.icon}</span><span>${esc(loc(p.name))}</span>${p.id === proj.id && canDelProj ? `<span class="proj-del-x" role="button" tabindex="0" data-del-proj="${p.id}" title="${l === 'bn' ? 'প্রজেক্ট মুছো' : 'Delete project'}" aria-label="Delete project">✕</span>` : ''}
       </button>
     `).join('') + `<button type="button" class="proj-pill proj-pill--add" id="btnAddProjInline">${tr.newProjBtn}</button>`;
 
     strip.querySelectorAll('[data-select-proj]').forEach((b) => {
-      b.addEventListener('click', () => { state.activeProjectId = b.dataset.selectProj; renderChat(); });
+      b.addEventListener('click', () => { state.activeProjectId = b.dataset.selectProj; state.activePillar = 'ask'; render(); });
     });
     strip.querySelectorAll('[data-del-proj]').forEach((el) => {
       el.addEventListener('click', (e) => { e.stopPropagation(); deleteProject(el.dataset.delProj); });
@@ -3020,9 +3909,9 @@
 
     const ctxBar = document.getElementById('projContextBar');
     ctxBar.innerHTML = `
-      <span><strong>${proj.icon} ${esc(proj.subject)}</strong>, ${esc(proj.goal)}${proj.examDate ? `, 📅 ${esc(proj.examDate)}` : ''}</span>
+      <span><strong>${proj.icon} ${esc(proj.subject)}</strong>, ${esc(loc(proj.goal))}${proj.examDate ? `, 📅 ${esc(proj.examDate)}` : ''}</span>
       <span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
-        <span class="en" style="font-weight:700;color:#46616A;">${proj.messages.length} msgs</span>
+        <span style="font-weight:700;color:#33525A;">${l === 'bn' ? `${toBnDigits(proj.messages.length)}টি মেসেজ` : `${proj.messages.length} msgs`}</span>
         ${canDelProj ? `<button type="button" class="proj-ctx-del" data-del-proj="${proj.id}">${l === 'bn' ? 'মুছো' : 'Delete'}</button>` : ''}
       </span>`;
     ctxBar.querySelectorAll('[data-del-proj]').forEach((btn) => {
@@ -3030,21 +3919,27 @@
     });
 
     const thread = document.getElementById('chatThread');
+    const changedProject = thread.dataset.project !== proj.id;
+    const previousCount = Number(thread.dataset.messageCount || 0);
+    thread.dataset.project = proj.id;
+    thread.dataset.messageCount = String(proj.messages.length);
     if (proj.messages.length === 0 && !state.isTyping) {
       thread.innerHTML = `
         <div class="chat-empty-hero">
-          <div style="font-size:28px;">${proj.icon}</div>
-          <h3>${tr.emptyTitle}</h3>
-          <p>${tr.emptySub}</p>
+          <div class="empty-emblem"><img src="bondhu-logo.png" alt="" /></div>
+          <span class="empty-eyebrow">${esc(proj.subject)}</span>
+          <h3>${l === 'bn' ? 'আজ কী বুঝতে চাও?' : 'What would you like to understand?'}</h3>
+          <p>${l === 'bn' ? 'প্রশ্ন লেখো বা বইয়ের ছবি দাও। একসাথে, ধাপে ধাপে বুঝে নিই।' : 'Ask a question or share a textbook photo. We’ll work through it together.'}</p>
           <div class="starter-grid">
-            <button type="button" class="starter-card" data-starter="accounting"><strong>📒 ${l === 'bn' ? 'ব্যবসায় শিক্ষা: হিসাব সমীকরণ' : 'Commerce: Accounting Equation'}</strong><span>${l === 'bn' ? 'সম্পদ 1,50,000 ও দায় 60,000 হলে E কত?' : 'Assets Tk 150,000 & Liabilities Tk 60,000'}</span></button>
-            <button type="button" class="starter-card" data-starter="trig"><strong>📐 ${l === 'bn' ? 'গণিত: ত্রিকোণমিতি (25m, 45°)' : 'Math: Trigonometry (25m, 45°)'}</strong><span>${l === 'bn' ? 'আগে কনসেপ্ট ও হিন্ট, উত্তর স্পয়েল নয়' : 'Concept and hints first'}</span></button>
-            <button type="button" class="starter-card" data-starter="cq"><strong>📝 ${l === 'bn' ? 'সৃজনশীল (CQ) প্র্যাকটিস' : 'Board Creative Question (CQ)'}</strong><span>${l === 'bn' ? 'হিসাববিজ্ঞান ও গণিত (১০ নম্বর)' : 'Commerce & Science (10 marks)'}</span></button>
-            <button type="button" class="starter-card" data-starter="snap"><strong>📷 ${l === 'bn' ? 'বইয়ের ছবি তুলে প্রশ্ন করো' : 'Snap a Photo Question'}</strong><span>${l === 'bn' ? 'টেস্ট পেপার OCR ডেমো' : 'Textbook & board paper OCR demo'}</span></button>
+            <button type="button" class="starter-card" data-starter="project-concept"><strong>${l === 'bn' ? 'কনসেপ্ট বুঝতে চাই' : 'Explain a concept'}</strong><span>${l === 'bn' ? 'নিজের প্রশ্ন দিয়ে শুরু করো' : 'Start with your own question'}</span></button>
+            <button type="button" class="starter-card" data-starter="snap"><strong>${l === 'bn' ? 'বইয়ের ছবি দিই' : 'Share a question photo'}</strong><span>${l === 'bn' ? 'ছবি থেকেই শুরু হোক' : 'Start from your textbook'}</span></button>
           </div>
         </div>`;
       thread.querySelectorAll('[data-starter]').forEach((b) => {
-        b.addEventListener('click', () => triggerQuickChip(b.dataset.starter));
+        b.addEventListener('click', () => {
+          if (b.dataset.starter === 'project-concept') { document.getElementById('inpTextDoubt').focus(); return; }
+          triggerQuickChip(b.dataset.starter);
+        });
       });
     } else {
       let html = proj.messages.map((m, idx) => {
@@ -3069,6 +3964,8 @@
         html += thinkBubbleHtml();
       }
       thread.innerHTML = html;
+      if (changedProject) animateEntrance(thread);
+      else if (proj.messages.length > previousCount) animateEntrance(thread.lastElementChild);
 
       thread.querySelectorAll('[data-open-source]').forEach((btn) => {
         btn.addEventListener('click', () => openSourceModal(btn.dataset.openSource, btn.dataset.sourceLang));
@@ -3109,6 +4006,7 @@
                 const oldV = ch.mastery;
                 ch.mastery = Math.min(96, ch.mastery + 18);
                 m.boost = { name: ch.name, oldV, newV: ch.mastery };
+                markPlanProgress(ch.id);
               }
             }
           }
@@ -3140,6 +4038,7 @@
           if (opt === m.miniCheck.correctLabel) {
             m.miniSolved = true;
             m.miniWrong = '';
+            markPlanProgress(m.miniCheck.chapterId);
             const ch = state.chapters.find((c) => c.id === m.miniCheck.chapterId);
             if (ch) {
               const oldV = ch.mastery;
@@ -3150,7 +4049,8 @@
             render();
           } else {
             m.miniWrong = opt;
-            renderChat();
+            addMistake(m.miniCheck.chapterId, m.miniCheck.kind, 'practice', false);
+            render();
           }
         });
       });
@@ -3160,22 +4060,41 @@
           const idx = parseInt(btn.dataset.pracIdx, 10);
           const opt = btn.dataset.pracOpt;
           const m = proj.messages[idx];
-          if (!m || !m.variant || m.solved) return;
+          if (!m || !m.variant || m.solved || m.revealed) return;
+          if (opt === '__IDK__') {
+            m.idk = true; m.wrongPick = '';
+            addMistake(m.variant.chapterId, m.variant.kind, 'practice', true);
+            render();
+            return;
+          }
           if (opt === m.variant.correctLabel) {
             m.solved = true;
             m.wrongPick = '';
             const ch = state.chapters.find((c) => c.id === m.variant.chapterId);
             if (ch) {
               const oldV = ch.mastery;
-              ch.mastery = Math.min(96, ch.mastery + m.variant.boost);
+              const gain = (m.idk || (m.wrongPicks || []).length) ? Math.round(m.variant.boost / 2) : m.variant.boost;
+              ch.mastery = Math.min(96, ch.mastery + gain);
               m.boost = { name: ch.name, oldV, newV: ch.mastery };
               state.lastBkt = { skill: `${ch.name.en} (Adaptive Practice)`, prior: +(oldV / 100).toFixed(2), next: +(ch.mastery / 100).toFixed(2) };
             }
+            markPlanProgress(m.variant.chapterId);
             render();
           } else {
             m.wrongPick = opt;
-            renderChat();
+            m.wrongPicks = [...(m.wrongPicks || []), opt];
+            addMistake(m.variant.chapterId, m.variant.kind, 'practice', false);
+            render();
           }
+        });
+      });
+      thread.querySelectorAll('[data-prac-reveal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = proj.messages[parseInt(btn.dataset.pracReveal, 10)];
+          if (!m || !m.variant) return;
+          m.revealed = true;
+          addMistake(m.variant.chapterId, m.variant.kind, 'practice', !!m.idk);
+          render();
         });
       });
 
@@ -3188,18 +4107,26 @@
       thread.querySelectorAll('[data-report-idx]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const m = proj.messages[parseInt(btn.dataset.reportIdx, 10)];
-          if (m) { m.reported = true; renderChat(); }
+          if (m) {
+            m.reported = true; renderChat();
+            if (m.mode === 'engine' && m.data && m.data.doubt_id && window.BondhuEngine) window.BondhuEngine.report(m.data.doubt_id).catch(() => {});
+          }
         });
+      });
+      thread.querySelectorAll('[data-engine-example]').forEach((btn) => {
+        btn.addEventListener('click', () => sendChatMessage(btn.dataset.engineExample));
       });
     }
 
     const chips = [
-      { k: 'accounting', label: l === 'bn' ? '📒 হিসাববিজ্ঞান: সম্পদ 150000, দায় 60000' : '📒 Accounting: Assets 150000, Liab 60000' },
-      { k: 'profit', label: l === 'bn' ? '💰 মোট মুনাফা: বিক্রয় 80000, ব্যয় 55000' : '💰 Gross Profit: Sales 80000, COGS 55000' },
-      { k: 'trig', label: l === 'bn' ? '📐 ত্রিকোণমিতি: ছায়া 30m, কোণ 60°' : '📐 Trig: shadow 30m, angle 60°' },
-      { k: 'cq', label: l === 'bn' ? '📝 সৃজনশীল (CQ)' : '📝 Creative CQ' },
-      { k: 'snap', label: l === 'bn' ? '📷 ছবি তুলে প্রশ্ন' : '📷 Snap Photo' }
-    ];
+      { k: 'accounting', tr: 'business', label: l === 'bn' ? '📒 হিসাববিজ্ঞান: সম্পদ ১,৫০,০০০, দায় ৬০,০০০' : '📒 Accounting: Assets 150000, Liab 60000' },
+      { k: 'profit', tr: 'business', label: l === 'bn' ? '💰 মোট মুনাফা: বিক্রয় ৮০,০০০, ব্যয় ৫৫,০০০' : '💰 Gross Profit: Sales 80000, COGS 55000' },
+      { k: 'trig', tr: 'all', label: l === 'bn' ? '📐 ত্রিকোণমিতি: ছায়া ৩০ মি., কোণ ৬০°' : '📐 Trig: shadow 30m, angle 60°' },
+      { k: 'force', tr: 'science', label: l === 'bn' ? '⚡ বল: ৬ কেজি, ৩৬ N, ঘর্ষণ ৬ N' : '⚡ Force: 6 kg, 36 N, friction 6 N' },
+      { k: 'ohm', tr: 'science', label: l === 'bn' ? '🔋 ওহমের সূত্র: ২৪ V, ৬ Ω' : '🔋 Ohm’s law: 24 V, 6 Ω' },
+      { k: 'cq', tr: 'all', label: l === 'bn' ? '📝 সৃজনশীল (CQ)' : '📝 Creative CQ' },
+      { k: 'snap', tr: 'all', label: l === 'bn' ? '📷 ছবি তুলে প্রশ্ন' : '📷 Snap Photo' }
+    ].filter((c) => c.tr === 'all' || c.tr === state.track);
     const quickBar = document.getElementById('quickChatChips');
     quickBar.innerHTML = chips.map((c) => `<button type="button" class="q-pill-chat" data-quick-q="${c.k}">${c.label}</button>`).join('');
     quickBar.querySelectorAll('[data-quick-q]').forEach((b) => {
@@ -3223,9 +4150,11 @@
       trig: { bn: 'ছায়া ৩০ মিটার আর উন্নতি কোণ ৬০° হলে উচ্চতা কত?', en: 'Shadow is 30m and elevation angle is 60°. Find height.' },
       force: { bn: '৬ কেজি বস্তুতে ৩৬ N বল ও ৬ N ঘর্ষণ থাকলে ত্বরণ কত?', en: 'Mass 6kg, force 36N, friction 6N. Find acceleration.' },
       algebra: { bn: 'a + 1/a = 5 হলে a² + 1/a² এর মান কত?', en: 'If a + 1/a = 5, find a² + 1/a².' },
-      plan: { bn: 'আজ পরীক্ষার জন্য আমার কোন অধ্যায়টা আগে পড়া উচিত?', en: 'Which weak chapter should I study first today?' }
+      plan: { bn: 'আজ পরীক্ষার জন্য আমার কোন অধ্যায়টা আগে পড়া উচিত?', en: 'Which weak chapter should I study first today?' },
+      ohm: EXAMPLE_Q.ohm,
+      ict: EXAMPLE_Q.ict
     };
-    sendChatMessage((prompts[k] || prompts.accounting)[l], 'text', k === 'profit' ? 'accounting' : k);
+    sendChatMessage((prompts[k] || prompts.trig)[l], 'text', k === 'profit' ? 'accounting' : k);
   }
 
   function renderVoiceOverlay() {
@@ -3238,14 +4167,17 @@
     document.getElementById('voiceHeading').textContent = tr.voiceTitle;
     document.getElementById('voiceStatusText').textContent = state.voiceStatusOverride || (state.voiceListening ? tr.voiceListening : tr.voiceIdle);
     document.getElementById('btnMicOrb').classList.toggle('listening', state.voiceListening);
+    const orb = document.getElementById('voiceOrb');
+    if (orb) { orb.classList.toggle('listening', !!state.voiceListening); orb.classList.toggle('thinking', !!state.voiceThinking); }
     document.getElementById('voiceWaves').classList.toggle('active', state.voiceListening);
 
     const chips = document.getElementById('voiceSampleChips');
     chips.innerHTML = [
-      { k: 'accounting', lbl: l === 'bn' ? '🎙️ “সম্পদ ১,৫০,০০০, দায় ৬০,০০০”' : '🎙️ “Assets 150000, Liabilities 60000”' },
-      { k: 'trig', lbl: l === 'bn' ? '🎙️ “ছায়া ২৫ মি. কোণ ৪৫°”' : '🎙️ “Shadow 25m, angle 45°”' },
-      { k: 'force', lbl: l === 'bn' ? '🎙️ “৬ কেজি, ৩৬ N, ঘর্ষণ ৬ N”' : '🎙️ “6 kg, 36 N, friction 6 N”' }
-    ].map((c) => `<button type="button" class="v-chip" data-live-sample="${c.k}">${c.lbl}</button>`).join('');
+      { k: 'accounting', tr: 'business', lbl: l === 'bn' ? '🎙️ “সম্পদ ১,৫০,০০০, দায় ৬০,০০০”' : '🎙️ “Assets 150000, Liabilities 60000”' },
+      { k: 'trig', tr: 'all', lbl: l === 'bn' ? '🎙️ “ছায়া ২৫ মি. কোণ ৪৫°”' : '🎙️ “Shadow 25m, angle 45°”' },
+      { k: 'force', tr: 'science', lbl: l === 'bn' ? '🎙️ “৬ কেজি, ৩৬ N, ঘর্ষণ ৬ N”' : '🎙️ “6 kg, 36 N, friction 6 N”' },
+      { k: 'ict', tr: 'business', lbl: l === 'bn' ? '🎙️ “দশমিক ২৫ বাইনারিতে”' : '🎙️ “Decimal 25 to binary”' }
+    ].filter((c) => c.tr === 'all' || c.tr === state.track).map((c) => `<button type="button" class="v-chip" data-live-sample="${c.k}">${c.lbl}</button>`).join('');
     chips.querySelectorAll('[data-live-sample]').forEach((b) => b.addEventListener('click', () => runVoiceSample(b.dataset.liveSample)));
   }
 
@@ -3279,7 +4211,15 @@
       <span>${esc(d.exam)} ${esc(d.group)}, ${esc(d.subject)}${chName ? ` (${esc(chName)})` : ''}, Style: ${esc(styleTxt)}${dt ? `, Exam: ${esc(dt)}` : ''}</span>`;
   }
 
+  let projectModalTrigger = null;
+  function closeProjectModal() {
+    document.getElementById('projectModal').classList.add('hidden');
+    if (projectModalTrigger && projectModalTrigger.isConnected) projectModalTrigger.focus();
+  }
+
   function openProjectModal() {
+    projectModalTrigger = document.activeElement;
+    document.getElementById('projectOptions').open = false;
     document.getElementById('inpProjName').value = '';
     document.getElementById('inpProjGoal').value = '';
     document.getElementById('inpProjDate').value = '';
@@ -3307,18 +4247,27 @@
 
     document.getElementById('repParentTitle').textContent = tr.parentTitle;
     document.getElementById('repParentSub').textContent = tr.parentSub;
-    document.getElementById('weeklyChartTitle').textContent = state.lang === 'bn' ? 'সাপ্তাহিক পড়াশোনার অগ্রগতি' : 'Weekly Study Progress';
+    document.getElementById('weeklyChartTitle').textContent = state.lang === 'bn' ? 'এই সপ্তাহে প্রতিদিন কত মিনিট পড়েছে' : 'Minutes studied each day this week';
     document.getElementById('btnChWa').classList.toggle('active', state.parentCh === 'whatsapp');
     document.getElementById('btnChSms').classList.toggle('active', state.parentCh === 'sms');
     document.getElementById('waPreview').classList.toggle('hidden', state.parentCh !== 'whatsapp');
     document.getElementById('smsPreview').classList.toggle('hidden', state.parentCh !== 'sms');
 
     const totalM = p.weeklyMins.reduce((a, b) => a + b, 0);
-    const liveGpa = predictedGpa(score).toFixed(2);
+    const liveGpa = predictedGpa().toFixed(2);
+    const isBnR = state.lang === 'bn';
+    document.getElementById('weeklyTotal').textContent = isBnR ? `মোট ${toBnDigits(totalM)} মিনিট` : `${totalM} min total`;
+    const trigM = (state.chapters.find((c) => c.id === 'trig') || {}).mastery;
+    const accM = (state.chapters.find((c) => c.id === 'accounting') || {}).mastery;
+    const aradTrig = state.profileKey === 'arad' && trigM != null ? trigM : 38;
+    const nusAcc = state.profileKey === 'nusrat' && accM != null ? accM : 48;
+    document.getElementById('coachAradRow').innerHTML = isBnR ? `ত্রিকোণমিতি অ. ১০, <strong style="color:#B45309;">${toBnDigits(aradTrig)}%</strong>` : `Trig Ch. 10, <strong style="color:#B45309;">${aradTrig}%</strong>`;
+    document.getElementById('coachNusratRow').innerHTML = isBnR ? `হিসাব সমীকরণ অ. ২, <strong style="color:#D97706;">${toBnDigits(nusAcc)}%</strong>` : `Accounting Eq. Ch. 2, <strong style="color:#D97706;">${nusAcc}%</strong>`;
     document.getElementById('waText').innerHTML = state.lang === 'bn'
       ? `<strong>${p.parent.bn}</strong>,<br/><strong>${p.fullName.bn}</strong> এই সপ্তাহে <strong>${totalM} মিনিট</strong> পড়েছে (প্রস্তুতি: <strong style="color:#15803D;">${score}%</strong>, সম্ভাব্য GPA: <strong style="color:#1D4ED8;">${liveGpa}</strong>)।<br/>• মনোযোগ প্রয়োজন: <strong style="color:#B45309;">${weak.name.bn} (${weak.mastery}%)</strong><br/>• ভালো দখল: <strong style="color:#15803D;">${strong.name.bn} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(শিক্ষার্থীর ব্যক্তিগত ডাউট চ্যাট গোপন রাখা হয়েছে)</span>`
       : `<strong>${p.parent.en}</strong>,<br/><strong>${p.fullName.en}</strong> studied <strong>${totalM} mins</strong> this week (Readiness: <strong style="color:#15803D;">${score}%</strong>, Predicted GPA: <strong style="color:#1D4ED8;">${liveGpa}</strong>).<br/>• Needs Focus: <strong style="color:#B45309;">${weak.name.en} (${weak.mastery}%)</strong><br/>• Mastered: <strong style="color:#15803D;">${strong.name.en} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(Private doubts and wrong attempts remain hidden)</span>`;
 
+    if (isBnR) { const wa = document.getElementById('waText'); wa.innerHTML = dg(wa.innerHTML, 'bn'); }
     document.getElementById('smsText').innerHTML =
       `<strong>[Bondhu Family SMS, No Internet]</strong><br/>${p.name.en} studied ${totalM}m this week. Readiness: ${score}% | Predicted GPA: ${liveGpa}. Focus: ${weak.name.en} (${weak.mastery}%). Strong: ${strong.name.en} (${strong.mastery}%).`;
 
@@ -3327,9 +4276,9 @@
       `<line x1="8" y1="88" x2="350" y2="88" stroke="#CBD5E1"/>` +
       p.weeklyMins.map((m, i) => {
         const x = 16 + i * 48;
-        const h = Math.round((m / 40) * 70);
-        return `<rect x="${x}" y="${88 - h}" width="26" height="${h}" rx="6" fill="${i === 5 ? '#1D4ED8' : '#16A34A'}"/>` +
-          `<text x="${x + 13}" y="${83 - h}" text-anchor="middle" font-size="10" font-weight="700" fill="#1E3354">${m}m</text>` +
+        const h = Math.round((m / Math.max(...p.weeklyMins)) * 66);
+        return `<rect x="${x}" y="${88 - h}" width="26" height="${h}" rx="6" fill="${i === 5 ? '#F5A623' : '#16A34A'}"/>` +
+          `<text x="${x + 13}" y="${83 - h}" text-anchor="middle" font-size="10" font-weight="700" fill="#1E3354">${isBnR ? toBnDigits(m) : m + 'm'}</text>` +
           `<text x="${x + 13}" y="104" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334E6F">${days[i]}</text>`;
       }).join('');
 
@@ -3377,10 +4326,18 @@
     renderWelcome();
     renderDiag();
     renderHome();
+    if (state.view === 'diagres') renderDiagResult();
+    if (state.view === 'checkin') renderCheckin();
+    if (state.view === 'mistakes') renderMistakes();
     renderChat();
     renderVoiceOverlay();
     renderReports();
     renderMore();
+    // Static labels marked data-i18n (roadmap badges, privacy line) follow the UI language.
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const v = t()[el.dataset.i18n];
+      if (typeof v === 'string') el.textContent = v;
+    });
   }
 
   function bind() {
@@ -3396,18 +4353,42 @@
     document.querySelectorAll('#sbMainNav .sb-item').forEach((btn) => btn.addEventListener('click', () => go(btn.dataset.view)));
 
     document.getElementById('motionSplash').addEventListener('click', hideSplash);
-    document.getElementById('btnReplaySplash').addEventListener('click', () => playSplash(true));
+    const replayIntro = () => { if (window.BondhuIntro) window.BondhuIntro.play(); else playSplash(true); };
+    // When the intro finishes or is skipped, land on a clean screen (Welcome, or Home once set up),
+    // never at the bottom of an old chat.
+    document.addEventListener('bondhu:intro-closed', () => {
+      state.liveVoiceOpen = false;
+      go(state.diagnosticComplete ? 'home' : 'welcome');
+    });
+    // One-tap demo reset: everything lives in memory, so a reload starts clean on Welcome.
+    document.getElementById('btnDemoReset').addEventListener('click', () => {
+      try { localStorage.removeItem('bondhu_reply_lang'); } catch (_) { /* ignore */ }
+      window.location.hash = '';
+      window.location.reload();
+    });
+    document.getElementById('btnReplaySplash').addEventListener('click', replayIntro);
+    document.getElementById('btnReplayIntroSettings').addEventListener('click', replayIntro);
 
-    document.getElementById('btnStartApp').addEventListener('click', () => { state.diagIdx = 0; state.diagLangs = { 0: state.lang }; go('diag'); });
+    document.getElementById('btnStartApp').addEventListener('click', () => { state.diagIdx = 0; state.diagPicks = {}; state.diagLangs = { 0: state.lang }; go('diag'); });
+    document.getElementById('btnHomeQuickCheck').addEventListener('click', () => { state.diagIdx = 0; state.diagPicks = {}; state.diagLangs = { 0: state.lang }; go('diag'); });
+    document.getElementById('btnDrPlan').addEventListener('click', () => go('home'));
+    document.getElementById('btnOpenCheckin').addEventListener('click', () => go('checkin'));
+    document.getElementById('btnCiDone').addEventListener('click', () => go('home'));
+    document.getElementById('screen-checkin').addEventListener('click', handleMistakeClick);
+    document.getElementById('screen-mistakes').addEventListener('click', handleMistakeClick);
+    document.getElementById('inpExamDate').addEventListener('change', (e) => { state.examDate = e.target.value || ''; render(); });
+    document.getElementById('inpHomeExamDate').addEventListener('change', (e) => { state.examDate = e.target.value || ''; render(); });
+    document.getElementById('btnDiagLater').addEventListener('click', () => go('home'));
     document.getElementById('btnSkipHome').addEventListener('click', () => go('home'));
     document.getElementById('btnJumpChat').addEventListener('click', () => go('voice'));
 
     document.getElementById('btnDiagDemo').addEventListener('click', () => {
-      DIAG_QS.forEach((q, i) => { state.diagPicks[i] = q.demoPick; });
+      diagQs().forEach((q, i) => { state.diagPicks[i] = q.demoPick; });
       finishDiagnostic();
     });
     document.getElementById('btnDiagNext').addEventListener('click', () => {
-      if (state.diagIdx < DIAG_QS.length - 1) { state.diagIdx++; renderDiag(); }
+      if (state.diagPicks[state.diagIdx] === undefined) return;
+      if (state.diagIdx < diagQs().length - 1) { state.diagIdx++; renderDiag(); }
       else finishDiagnostic();
     });
 
@@ -3436,9 +4417,15 @@
     document.getElementById('inpSnapFile').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (startPhotoQuestion(file)) { // local engine: read the real photo
+        document.getElementById('snapModal').classList.add('hidden');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
-        submitSnappedQuestion('সম্পদ ২,০০,০০০ টাকা এবং দায় ৭৫,০০০ টাকা হলে মালিকানাস্বত্ব কত? (OCR extracted)', file.name, reader.result, 'accounting');
+        if (state.track === 'business') submitSnappedQuestion('সম্পদ ২,০০,০০০ টাকা এবং দায় ৭৫,০০০ টাকা হলে মালিকানাস্বত্ব কত? (ডেমো: ছবির লেখা পড়া)', file.name, reader.result, 'accounting');
+        else submitSnappedQuestion('একটি মিনারের ছায়ার দৈর্ঘ্য ২০ মিটার এবং উন্নতি কোণ ৬০° হলে মিনারের উচ্চতা কত? (ডেমো: ছবির লেখা পড়া)', file.name, reader.result, 'trig');
       };
       reader.readAsDataURL(file);
       e.target.value = '';
@@ -3455,16 +4442,39 @@
       inp.value = '';
       sendChatMessage(val, 'text');
     };
+    bindPhotoInputs();
     document.getElementById('btnSendDoubt').addEventListener('click', submitChat);
+    // Opening "ধাপে ধাপে সমাধান" plays the step-by-step reveal and the shine on the সূত্র box.
+    document.addEventListener('toggle', (e) => {
+      const det = e.target;
+      if (!det || !det.classList || !det.classList.contains('ans-steps')) return;
+      det.classList.remove('ans-play');
+      if (det.open) {
+        void det.offsetWidth;
+        det.classList.add('ans-play');
+        setTimeout(() => det.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 250);
+      }
+    }, true);
     document.getElementById('inpTextDoubt').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitChat(); });
     document.getElementById('btnMicDictate').addEventListener('click', () => startMic('dictate'));
-    document.getElementById('btnOpenLiveVoice').addEventListener('click', () => { state.liveVoiceOpen = true; state.voiceStatusOverride = ''; renderVoiceOverlay(); });
-    document.getElementById('btnCloseLiveVoice').addEventListener('click', () => { stopVoice(); state.liveVoiceOpen = false; renderVoiceOverlay(); });
+    document.getElementById('btnOpenLiveVoice').addEventListener('click', () => { resetVoiceTranscript(); state.liveVoiceOpen = true; state.voiceStatusOverride = ''; renderVoiceOverlay(); });
+    document.getElementById('btnCloseLiveVoice').addEventListener('click', () => { stopVoice(); resetVoiceTranscript(); state.liveVoiceOpen = false; state.voiceStatusOverride = ''; renderVoiceOverlay(); });
     document.getElementById('btnMicOrb').addEventListener('click', () => startMic('live'));
     document.getElementById('btnNewChat').addEventListener('click', () => { activeProj().messages = []; state.pendingProblem = null; state.awaitingAttempt = false; state.wrongAttempts = 0; renderChat(); });
 
     document.getElementById('btnNewProjectTop').addEventListener('click', openProjectModal);
-    document.getElementById('btnCloseProjModal').addEventListener('click', () => document.getElementById('projectModal').classList.add('hidden'));
+    document.getElementById('btnCloseProjModal').addEventListener('click', closeProjectModal);
+    document.getElementById('projectModal').addEventListener('click', (e) => {
+      if (e.target.id === 'projectModal') closeProjectModal();
+    });
+    document.getElementById('projectModal').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeProjectModal(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(e.currentTarget.querySelectorAll('button, input, select, summary')).filter((el) => !el.disabled && el.getClientRects().length);
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     document.querySelectorAll('[data-proj-exam]').forEach((b) => {
       b.addEventListener('click', () => { state.projDraft.exam = b.dataset.projExam; syncProjectModalUi(); });
     });
@@ -3533,7 +4543,8 @@
 
     document.getElementById('selSharedProfile').addEventListener('change', (e) => {
       state.profileKey = e.target.value;
-      state.chapters = JSON.parse(JSON.stringify(PROFILES[state.profileKey].chapters));
+      applyTrack(PROFILES[state.profileKey].track, PROFILES[state.profileKey].grade);
+      state.chapters = chaptersFor(PROFILES[state.profileKey].track);
       render();
     });
 
@@ -3543,6 +4554,12 @@
       document.getElementById('btnWebMode').classList.toggle('active', !isPhone);
       document.getElementById('btnPhoneMode').classList.toggle('active', isPhone);
       if (isPhone && showIntro) playSplash(true);
+      // Switching preview size starts at the top of the current screen, not mid-scroll.
+      const body = document.querySelector('.screen-body');
+      if (body) body.scrollTop = 0;
+      const thread = document.getElementById('chatThread');
+      if (thread && state.view === 'voice') thread.scrollTop = thread.scrollHeight;
+      window.scrollTo(0, 0);
     };
     document.getElementById('btnWebMode').addEventListener('click', () => setPhoneMode(false, false));
     document.getElementById('btnPhoneMode').addEventListener('click', () => setPhoneMode(true, true));
@@ -3551,12 +4568,18 @@
     let mockState = {
       track: 'weak',
       paceSec: 180,
-      lang: 'en',
+      lang: 'bn',
       questions: [],
       picks: {},
+      cur: 0,
       missedKinds: [],
       timerInt: null,
       remSec: 180
+    };
+    const mBn = () => mockState.lang === 'bn';
+    const mClock = (sec) => {
+      const txt = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      return mBn() ? toBnDigits(txt) : txt;
     };
 
     function stopMockTimer() {
@@ -3567,75 +4590,101 @@
       document.getElementById('mockStageSetup').classList.toggle('hidden', stage !== 'setup');
       document.getElementById('mockStageRun').classList.toggle('hidden', stage !== 'run');
       document.getElementById('mockStageResult').classList.toggle('hidden', stage !== 'result');
+      const prStage = document.getElementById('mockStagePractice');
+      if (prStage) prStage.classList.toggle('hidden', stage !== 'practice');
     }
 
     function openMockSetup() {
       stopMockTimer();
       mockState.lang = state.lang;
       showMockStage('setup');
+      if (window.BondhuTopicPractice) window.BondhuTopicPractice.reset();
       mockModal.classList.remove('hidden');
     }
 
+    // Adaptive mock: one question on screen at a time; dots show which are answered; you can go back.
     function renderMockQuestions() {
       const l = mockState.lang;
+      const isBn = l === 'bn';
       const list = document.getElementById('mockQuestionsList');
-      const idkLabel = l === 'bn' ? '🤷 জানি না (দুর্বল হিসেবে চিহ্নিত করো)' : '🤷 I don’t know yet (mark weak)';
-      list.innerHTML = mockState.questions.map((q, qi) => {
-        const picked = mockState.picks[qi];
-        const optsHtml = q.opts.map((opt) => `
-          <button type="button" class="choice-btn ${picked === opt ? 'selected' : ''}" style="padding:8px 10px;font-size:12.2px;" data-mock-qi="${qi}" data-mock-opt="${esc(opt)}">
-            <span>${esc(opt)}</span><span>${picked === opt ? '●' : '○'}</span>
-          </button>`).join('');
-        return `
-          <div class="mock-q-card">
-            <div style="font-size:11px;font-weight:800;color:#1D4ED8;margin-bottom:4px;">Q${qi + 1}, ${q.kind.toUpperCase()}</div>
-            <div style="font-size:13px;font-weight:700;color:#071429;">${q.stem[l] || q.stem.en}</div>
-            <div class="mock-opt-grid">${optsHtml}</div>
-            <button type="button" class="choice-btn choice-btn--idk ${picked === '__IDK__' ? 'selected' : ''}" style="margin-top:6px;padding:7px 10px;font-size:11.8px;width:100%;" data-mock-qi="${qi}" data-mock-opt="__IDK__">
-              <span>${idkLabel}</span><span>${picked === '__IDK__' ? '●' : '○'}</span>
-            </button>
-          </div>`;
-      }).join('');
-
+      const qi = mockState.cur;
+      const q = mockState.questions[qi];
+      const picked = mockState.picks[qi];
+      const ch = state.chapters.find((c) => c.id === q.chapterId);
+      const idkLabel = isBn ? '🤷 জানি না (অনুমান না করে)' : '🤷 I don’t know (no guessing)';
+      const optsHtml = q.opts.map((opt) => `
+        <button type="button" class="choice-btn ${picked === opt ? 'selected' : ''}" data-mock-opt="${esc(opt)}">
+          <span>${dg(esc(opt), l)}</span><span>${picked === opt ? '●' : '○'}</span>
+        </button>`).join('');
+      list.innerHTML = `
+        <div class="mock-q-card">
+          <div class="mock-q-tag">${isBn ? `প্রশ্ন ${toBnDigits(qi + 1)}` : `Question ${qi + 1}`}${q.tag ? ` · ${esc(q.tag[l] || q.tag.en)}` : (ch ? ` · ${ch.name[l]}` : '')}</div>
+          ${q.diagram ? `<div class="mock-q-fig">${q.diagram}</div>` : ''}
+          <div class="mock-q-stem">${dg(q.stem[l] || q.stem.en, l)}</div>
+          <div class="mock-opt-grid">${optsHtml}</div>
+          <button type="button" class="choice-btn choice-btn--idk ${picked === '__IDK__' ? 'selected' : ''}" style="margin-top:6px;width:100%;" data-mock-opt="__IDK__">
+            <span>${idkLabel}</span><span>${picked === '__IDK__' ? '●' : '○'}</span>
+          </button>
+        </div>`;
+      const n = mockState.questions.length;
       const answered = Object.keys(mockState.picks).length;
-      document.getElementById('mockRunBadge').textContent = `${answered} / ${mockState.questions.length} Answered, Tap any option to change freely`;
+      document.getElementById('mockRunBadge').textContent = isBn
+        ? `প্রশ্ন ${toBnDigits(qi + 1)} / ${toBnDigits(n)} · ${toBnDigits(answered)}টির উত্তর দেওয়া`
+        : `Question ${qi + 1} / ${n} · ${answered} answered`;
+      document.getElementById('mockDots').innerHTML = mockState.questions.map((_, i) =>
+        `<button type="button" class="mock-dot ${i === qi ? 'is-cur' : ''} ${mockState.picks[i] !== undefined ? 'is-done' : ''}" data-mock-go="${i}" aria-label="${isBn ? `প্রশ্ন ${toBnDigits(i + 1)}` : `Question ${i + 1}`}">${isBn ? toBnDigits(i + 1) : i + 1}</button>`).join('');
+      document.getElementById('btnMockPrev').disabled = qi === 0;
+      document.getElementById('btnMockNext').disabled = qi === n - 1;
+      document.getElementById('btnSubmitMockExam').textContent = answered < n
+        ? (isBn ? `জমা দাও ✓ (${toBnDigits(n - answered)}টি বাকি)` : `Submit ✓ (${n - answered} left)`)
+        : (isBn ? 'জমা দাও ✓' : 'Submit ✓');
 
-      list.querySelectorAll('[data-mock-qi]').forEach((btn) => {
+      list.querySelectorAll('[data-mock-opt]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const qi = parseInt(btn.dataset.mockQi, 10);
           mockState.picks[qi] = btn.dataset.mockOpt;
+          // move on to the next unanswered question after a short beat
           renderMockQuestions();
+          if (qi < n - 1) setTimeout(() => { if (mockState.cur === qi) { mockState.cur = qi + 1; renderMockQuestions(); } }, 350);
         });
       });
+      document.querySelectorAll('#mockDots [data-mock-go]').forEach((b) => b.addEventListener('click', () => { mockState.cur = parseInt(b.dataset.mockGo, 10); renderMockQuestions(); }));
     }
 
-    function launchMockQuestions(kindsList) {
+    // kindsList: practice kinds (fresh numbers from generatePracticeVariant) or ready question objects from the
+    // topic-wise picker. runSec overrides the timer length (the picker gives 45 s per question).
+    function launchMockQuestions(kindsList, runSec) {
       stopMockTimer();
-      mockState.questions = kindsList.map((k) => generatePracticeVariant(k));
+      mockState.lang = state.lang;
+      mockState.questions = kindsList.map((k) => (k && typeof k === 'object' ? k : generatePracticeVariant(k))).filter(Boolean);
+      mockState.missedQs = [];
       mockState.picks = {};
+      mockState.cur = 0;
       mockState.missedKinds = [];
       showMockStage('run');
       renderMockQuestions();
 
       const tb = document.getElementById('mockTimerBadge');
-      if (mockState.paceSec > 0) {
-        mockState.remSec = mockState.paceSec;
-        tb.textContent = fmtRecClock(mockState.remSec);
+      const secs = runSec === undefined ? mockState.paceSec : runSec;
+      if (secs > 0) {
+        mockState.remSec = secs;
+        tb.textContent = `⏱ ${mClock(mockState.remSec)}`;
+        tb.classList.remove('is-low');
         mockState.timerInt = setInterval(() => {
           mockState.remSec = Math.max(0, mockState.remSec - 1);
-          tb.textContent = fmtRecClock(mockState.remSec);
+          tb.textContent = `⏱ ${mClock(mockState.remSec)}`;
+          tb.classList.toggle('is-low', mockState.remSec <= 30);
           if (mockState.remSec <= 0) submitMockExam();
         }, 1000);
       } else {
-        tb.textContent = '🌿 Calm Mode';
+        tb.textContent = mBn() ? '🌿 শান্ত মোড' : '🌿 Calm mode';
       }
     }
 
     function submitMockExam() {
       stopMockTimer();
       const l = mockState.lang;
-      const oldScore = readiness();
-      const oldGpa = predictedGpa(oldScore);
+      const isBn = l === 'bn';
+
       let correctCnt = 0;
       const missed = [];
 
@@ -3646,32 +4695,40 @@
         if (ok) {
           correctCnt++;
           if (ch) ch.mastery = Math.min(96, ch.mastery + 8);
+          markPlanProgress(q.chapterId);
         } else {
-          if (ch) ch.mastery = Math.max(32, ch.mastery - 3);
+          if (ch) ch.mastery = Math.max(30, ch.mastery - 3);
           missed.push({ qi, q, pick });
+          addMistake(q.chapterId, q.kind, 'mock', pick === '__IDK__' || pick === undefined, q.bank ? { bankChapter: q.chapterKey, label: q.label } : null);
         }
       });
 
       mockState.missedKinds = missed.map((m) => m.q.kind);
-      const newScore = readiness();
-      const newGpa = predictedGpa(newScore);
-      const deltaGpa = (newGpa - oldGpa).toFixed(2);
-      const pct = Math.round((correctCnt / Math.max(1, mockState.questions.length)) * 100);
+      mockState.missedQs = missed.map((m) => m.q);
+      const n = Math.max(1, mockState.questions.length);
+      const pct = Math.round((correctCnt / n) * 100);
 
-      document.getElementById('mockResScore').textContent = `${correctCnt} / ${mockState.questions.length} Correct (${pct}%)`;
-      document.getElementById('mockResGpa').textContent = `Predicted Board GPA: ${oldGpa.toFixed(2)} → ${newGpa.toFixed(2)} (${Number(deltaGpa) >= 0 ? '+' : ''}${deltaGpa})`;
+      document.getElementById('mockResKicker').textContent = isBn ? 'ফলাফল' : 'RESULT';
+      document.getElementById('mockResScore').textContent = isBn
+        ? `${toBnDigits(correctCnt)} / ${toBnDigits(mockState.questions.length)} সঠিক (${toBnDigits(pct)}%)`
+        : `${correctCnt} / ${mockState.questions.length} correct (${pct}%)`;
+      document.getElementById('mockResGpa').textContent = isBn
+        ? `সম্ভাব্য GPA এখন ${toBnDigits(predictedGpa().toFixed(2))} (ডেমো হিসাব: গড় দক্ষতা থেকে)`
+        : `Predicted GPA now ${predictedGpa().toFixed(2)} (demo estimate from average mastery)`;
 
       const sumEl = document.getElementById('mockMistakeSummary');
       if (missed.length === 0) {
-        sumEl.innerHTML = `<div class="eval-verdict eval-verdict--ok"><strong>🎉 Perfect Score!</strong> Every sub-skill verified in code and your live BKT Mastery Map climbed!</div>`;
+        sumEl.innerHTML = `<div class="eval-verdict eval-verdict--ok"><strong>🎉 ${isBn ? 'সব সঠিক!' : 'All correct!'}</strong> ${isBn ? 'দক্ষতার ম্যাপ আপডেট হয়েছে।' : 'Your mastery map is updated.'}</div>`;
       } else {
-        sumEl.innerHTML = `<div style="font-size:12px;font-weight:800;color:#B45309;margin-bottom:6px;">💡 Guided Hints Mistake Breakdown (No Spoilers Until You Re-Test!):</div>` +
+        sumEl.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:#B45309;margin-bottom:6px;">💡 ${isBn ? 'যেগুলো মেলেনি (উত্তর বলছি না, আগে হিন্ট; রি-টেস্টে নতুন সংখ্যা):' : 'What you missed (hints first, no spoilers; the retest uses new numbers):'}</div>` +
           missed.map((m) => `
             <div class="mock-mistake-row">
-              <strong>Q${m.qi + 1}:</strong> ${m.q.stem[l] || m.q.stem.en}<br/>
-              <span style="color:#92400E;font-weight:700;">💡 ${m.q.hint[l] || m.q.hint.en}</span>
-              <div style="margin-top:6px;">${sourceBtnHtml(m.q.sourceKey || m.q.chapterId, l)}</div>
-            </div>`).join('');
+              <strong>${isBn ? `প্রশ্ন ${toBnDigits(m.qi + 1)}` : `Q${m.qi + 1}`}:</strong> ${dg(m.q.stem[l] || m.q.stem.en, l)}<br/>
+              <span class="verdict verdict--bad" style="display:inline-block;margin:4px 0;">${m.pick === undefined ? (isBn ? 'উত্তর দেওয়া হয়নি' : 'Not answered') : m.pick === '__IDK__' ? (isBn ? '“জানি না” বলেছ' : 'You said “I don’t know”') : (isBn ? `✗ “${dg(esc(m.pick), 'bn')}” সঠিক নয়` : `✗ “${esc(m.pick)}” is not right`)}</span><br/>
+              <span style="color:#92400E;font-weight:700;">💡 ${dg(m.q.hint[l] || m.q.hint.en, l)}</span>
+              <div style="margin-top:6px;">${m.q.cite ? `<span class="mock-cite">📖 ${esc(m.q.cite[l] || m.q.cite.en)}</span>` : (m.q.bank && !m.q.sourceKey ? '' : sourceBtnHtml(m.q.sourceKey || m.q.chapterId, l))}</div>
+            </div>`).join('') +
+          `<div class="mk-saved-note">${isBn ? '🔁 এগুলো “ভুল থেকে শিখি” তালিকায় রাখা হলো।' : '🔁 Saved to “Learn from Mistakes”.'}</div>`;
         sumEl.querySelectorAll('[data-open-source]').forEach((b) => {
           b.addEventListener('click', () => openSourceModal(b.dataset.openSource, b.dataset.sourceLang));
         });
@@ -3687,8 +4744,17 @@
     document.getElementById('btnResetMockEarly').addEventListener('click', openMockSetup);
     document.getElementById('btnNewMockSetup').addEventListener('click', openMockSetup);
     document.getElementById('btnSubmitMockExam').addEventListener('click', submitMockExam);
+    document.getElementById('btnMockPrev').addEventListener('click', () => { if (mockState.cur > 0) { mockState.cur--; renderMockQuestions(); } });
+    document.getElementById('btnMockNext').addEventListener('click', () => { if (mockState.cur < mockState.questions.length - 1) { mockState.cur++; renderMockQuestions(); } });
     document.getElementById('btnRetestFresh').addEventListener('click', () => {
-      const retestKinds = mockState.missedKinds.length ? mockState.missedKinds : ['trig', 'accounting'];
+      const bankMissed = (mockState.missedQs || []).filter((q) => q.bank);
+      if (bankMissed.length && window.BondhuTopicPractice) {
+        const plain = mockState.missedQs.filter((q) => !q.bank).map((q) => q.kind);
+        const qs = window.BondhuTopicPractice.fresh(bankMissed).concat(plain);
+        launchMockQuestions(qs, mockState.paceSec > 0 ? 45 * qs.length : 0);
+        return;
+      }
+      const retestKinds = mockState.missedKinds.length ? mockState.missedKinds : state.chapters.slice(0, 2).map((c) => c.kind);
       launchMockQuestions(retestKinds);
     });
 
@@ -3704,10 +4770,29 @@
         document.querySelectorAll('[data-mock-pace]').forEach((x) => x.classList.toggle('mini-pill--sub-active', x === b));
       });
     });
+    // Topic-wise practice hooks (practice-picker.js): it owns the setup step and calls back in here.
+    window.BondhuMockHooks = {
+      lang: () => state.lang,
+      chapters: () => state.chapters,
+      trigSvg,
+      ohmSvg,
+      showStage: showMockStage,
+      launchMock: (qs, secs) => { mockModal.classList.remove('hidden'); launchMockQuestions(qs, secs); },
+      practiceResult: (q, ok, idk) => {
+        const ch = state.chapters.find((c) => c.id === q.chapterId);
+        if (ok) { if (ch) ch.mastery = Math.min(96, ch.mastery + 4); markPlanProgress(q.chapterId); }
+        else { if (ch) ch.mastery = Math.max(30, ch.mastery - 2); addMistake(q.chapterId, q.kind, 'practice', idk, q.bank ? { bankChapter: q.chapterKey, label: q.label } : null); }
+      },
+      refresh: () => render()
+    };
     document.getElementById('btnStartMockExam').addEventListener('click', () => {
-      if (mockState.track === 'commerce') launchMockQuestions(['accounting', 'accounting', 'algebra', 'accounting']);
-      else if (mockState.track === 'science') launchMockQuestions(['trig', 'force', 'algebra', 'trig']);
-      else launchMockQuestions(['trig', 'accounting', 'force', 'algebra']);
+      if (window.BondhuTopicPractice && document.getElementById('topicPicker')) { window.BondhuTopicPractice.start(); return; }
+      // Only chapters from the student's own group. "Weak" doubles up on the two weakest.
+      const sorted = [...state.chapters].sort((a, b) => a.mastery - b.mastery);
+      const kinds = mockState.track === 'all'
+        ? state.chapters.map((c) => c.kind)
+        : [sorted[0].kind, sorted[1].kind, sorted[0].kind, sorted[2].kind];
+      launchMockQuestions(kinds);
     });
 
     const modal = document.getElementById('bkashModal');
@@ -3732,7 +4817,7 @@
     document.addEventListener('keydown', (e) => {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
-      const map = { '1': 'welcome', '2': 'diag', '3': 'home', '4': 'voice', '5': 'reports', '6': 'more' };
+      const map = { '1': 'welcome', '2': 'diag', '3': 'home', '4': 'voice', '5': 'reports', '6': 'more', '7': 'checkin', '8': 'mistakes' };
       if (map[e.key]) go(map[e.key]);
     });
   }
@@ -3747,6 +4832,8 @@
     playSplash(false);
   } else if (h === 'thinking-demo') {
     state.lang = 'en';
+    state.profileKey = 'nusrat';
+    applyTrack('business', 10);
     state.activeProjectId = 'proj-acc';
     state.view = 'voice';
     document.getElementById('motionSplash').classList.add('hidden');
@@ -3770,12 +4857,15 @@
     if (h === 'cap-report') { state.view = 'reports'; state.reportSeg = 'parent'; }
   } else if (h === 'chat-commerce') {
     state.lang = 'bn';
+    state.profileKey = 'nusrat';
+    applyTrack('business', 10);
     state.activeProjectId = 'proj-acc';
     state.view = 'voice';
     document.getElementById('motionSplash').classList.add('hidden');
-    const pAcc = state.projects[1].messages[1].problem;
-    state.projects[1].messages.push({ role: 'user', via: 'text', lang: 'en', text: 'Walk through the full 4 step solution.' });
-    state.projects[1].messages.push({ role: 'ai', mode: 'solution', lang: 'en', problem: pAcc, miniCheck: generatePracticeVariant('accounting'), miniSolved: false, reported: false, activeWay: '' });
+    const accProj = state.projects.find((p) => p.id === 'proj-acc');
+    const pAcc = analyzeProblem('Assets 150000 and Liabilities 60000 find Owner Equity', 'accounting');
+    accProj.messages.push({ role: 'user', via: 'text', lang: 'bn', text: 'পুরো উত্তরটা ৪ ধাপে সলভ করে দাও।' });
+    accProj.messages.push({ role: 'ai', mode: 'solution', lang: 'bn', problem: pAcc, miniCheck: generatePracticeVariant('accounting'), miniSolved: false, reported: false, activeWay: '' });
   } else if (h === 'org-portal') {
     state.view = 'reports';
     state.reportSeg = 'coaching';
@@ -3784,7 +4874,9 @@
     state.view = h === 'chat' ? 'voice' : h;
     document.getElementById('motionSplash').classList.add('hidden');
   } else {
-    playSplash(true);
+    document.getElementById('motionSplash').classList.add('hidden');
   }
   render();
+  // First visit (no deep-link hash): play the Bondhu intro once. #intro forces it.
+  if (window.BondhuIntro && (h === 'intro' || (!h && !window.BondhuIntro.hasSeen()))) window.BondhuIntro.play();
 })();

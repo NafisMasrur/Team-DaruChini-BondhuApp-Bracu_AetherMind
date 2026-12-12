@@ -1,0 +1,43 @@
+subject,chapter,name,set_mcq,set_verified,set_generated,pool_mcq,set_cq
+math,1,"Real Numbers",30,30,0,59,5
+math,2,"Sets and Functions",30,30,0,49,5
+math,3,"Algebraic Expressions",30,30,0,69,5
+math,4,"Exponents and Logarithms",30,30,0,65,5
+math,5,"Equations in One Variable",30,30,0,52,5
+math,6,"Lines, Angles and Triangles",30,30,0,70,5
+math,7,"Practical Geometry",30,30,0,58,5
+math,8,"Circle",30,30,0,70,5
+math,9,"Trigonometric Ratio",30,30,0,63,5
+math,10,"Distance and Elevation",30,30,0,61,5
+math,11,"Algebraic Ratio and Proportion",30,30,0,61,5
+math,12,"Simple Simultaneous Equations in Two Variables",30,30,0,50,5
+math,13,"Finite Series",30,30,0,76,5
+math,14,"Ratio, Similarity and Symmetry",30,30,0,48,5
+math,15,"Area Related Theorems and Constructions",30,30,0,70,5
+math,16,"Mensuration",30,30,0,83,5
+math,17,"Statistics",30,30,0,70,5
+physics,1,"Physical Quantities and Their Measurements",30,20,10,66,5
+physics,2,"Motion",30,30,0,86,5
+physics,3,"Force",30,30,0,85,5
+physics,4,"Work, Power and Energy",30,30,0,60,5
+physics,5,"State of Matter and Pressure",30,30,0,50,5
+physics,6,"Effect of Heat on Matter",30,30,0,65,5
+physics,7,"Waves and Sound",30,30,0,65,5
+physics,8,"Reflection of Light",30,30,0,58,5
+physics,9,"Refraction of Light",30,30,0,51,5
+physics,10,"Static Electricity",30,24,6,42,5
+physics,11,"Current Electricity",30,30,0,72,5
+physics,12,"Magnetic Effects of Current",30,22,8,44,5
+physics,13,"Radioactivity and Electronics",30,22,8,53,5
+chemistry,1,"Concepts of Chemistry",30,0,30,32,5
+chemistry,2,"States of Matter",30,19,11,43,5
+chemistry,3,"Structure of Matter",30,25,5,59,5
+chemistry,4,"Periodic Table",30,21,9,65,5
+chemistry,5,"Chemical Bond",30,18,12,49,5
+chemistry,6,"Concept of Mole and Chemical Counting",30,30,0,75,5
+chemistry,7,"Chemical Reactions",30,18,12,46,5
+chemistry,8,"Chemistry and Energy",30,21,9,49,5
+chemistry,9,"Acid-Base Balance",30,22,8,60,5
+chemistry,10,"Mineral Resources: Metal-Nonmetal",30,16,14,44,5
+chemistry,11,"Mineral Resources: Fossils",30,24,6,56,5
+chemistry,12,"Chemistry in Our Lives",30,10,20,43,5

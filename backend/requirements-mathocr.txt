@@ -1,0 +1,6 @@
+﻿# Optional, local only: reads printed textbook math (fractions, powers, roots) from photos with pix2tex.
+# About 1 GB with PyTorch (CPU build). The app works without it; photos then use Tesseract and Windows OCR only.
+#   .venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   .venv\Scripts\python.exe -m pip install -r requirements-mathocr.txt
+# The model weights (about 120 MB) download on first use. Set BONDHU_MATH_OCR=off to switch it off.
+pix2tex==0.1.4

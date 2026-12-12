@@ -1,0 +1,20 @@
+[
+ {
+  "subject": "biology",
+  "book": "NCTB জীববিজ্ঞান (৯ম-১০ম)",
+  "klass": "9-10",
+  "chapter": "জীবনীশক্তি",
+  "page": null,
+  "text": "সালোকসংশ্লেষণ হলো যে প্রক্রিয়ায় সবুজ উদ্ভিদ ক্লোরোফিলের সাহায্যে সূর্যালোকের উপস্থিতিতে কার্বন ডাইঅক্সাইড ও পানি থেকে গ্লুকোজ তৈরি করে এবং অক্সিজেন ত্যাগ করে। সমীকরণ: 6CO₂ + 12H₂O → (আলো, ক্লোরোফিল) C₆H₁₂O₆ + 6O₂ + 6H₂O। এটি ক্লোরোপ্লাস্টে ঘটে এবং দুটি পর্যায়ে হয়: আলোক-নির্ভর পর্যায় ও আলোক-নিরপেক্ষ পর্যায় (কেলভিন চক্র)। Photosynthesis: green plants use sunlight and chlorophyll to make glucose from carbon dioxide and water, releasing oxygen. It happens in the chloroplast, in a light-dependent stage and a light-independent stage (Calvin cycle).",
+  "keywords": "photosynthesis chlorophyll chloroplast glucose oxygen calvin cycle সালোকসংশ্লেষণ ক্লোরোফিল ক্লোরোপ্লাস্ট গ্লুকোজ অক্সিজেন কেলভিন salokshongshleshon saloksongslesh salok songslesh salokshongshleshon"
+ },
+ {
+  "subject": "biology",
+  "book": "NCTB জীববিজ্ঞান (৯ম-১০ম)",
+  "klass": "9-10",
+  "chapter": "জীবনীশক্তি",
+  "page": null,
+  "text": "শ্বসন হলো যে প্রক্রিয়ায় জীবকোষে খাদ্য (যেমন গ্লুকোজ) জারিত হয়ে শক্তি (ATP) উৎপন্ন হয় এবং কার্বন ডাইঅক্সাইড ও পানি তৈরি হয়। সবাত শ্বসনের সমীকরণ: C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + শক্তি। এটি প্রধানত মাইটোকন্ড্রিয়ায় ঘটে। Respiration breaks down glucose in cells to release energy (ATP), producing carbon dioxide and water; aerobic respiration happens mainly in the mitochondria.",
+  "keywords": "respiration mitochondria ATP energy শ্বসন মাইটোকন্ড্রিয়া শক্তি shoshon"
+ }
+]

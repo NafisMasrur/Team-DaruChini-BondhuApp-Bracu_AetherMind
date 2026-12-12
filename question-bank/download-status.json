@@ -1,0 +1,6 @@
+{
+  "ssc-physics-2025": {
+    "status": "failed",
+    "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+  }
+}
