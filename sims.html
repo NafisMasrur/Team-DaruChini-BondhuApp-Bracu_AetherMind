@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>বন্ধু সিমুলেশন ল্যাব</title>
+  <link rel="icon" type="image/png" href="bondhu-logo.png" />
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="sims.css" />
+  <style>
+    body { margin: 0; background: #f6f1e4; font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif; color: #1f2a2e; }
+    header { position: relative; background: #0f3a3b; color: #fff; padding: 14px 96px 14px 16px; }
+    header h1 { margin: 0; font-size: 19px; }
+    header p { margin: 3px 0 0; font-size: 13px; opacity: .85; }
+    main { max-width: 800px; margin: 0 auto; padding: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 8px; }
+    .tabs button { border: 1.5px solid #b9d9d6; background: #fff; color: #0f3a3b; border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .tabs button[aria-pressed=true] { background: #174f50; color: #fff; border-color: #174f50; }
+    .lang { position: absolute; top: 14px; right: 14px; }
+    .lang button { border: 1px solid rgba(255,255,255,.5); background: transparent; color: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔬 বন্ধু সিমুলেশন ল্যাব</h1>
+    <p>স্লাইডার টানো, ছবি আর মান সাথে সাথে বদলাবে। ইন্টারনেট ছাড়াই চলে।</p>
+    <div class="lang"><button type="button" id="lang">English</button></div>
+  </header>
+  <main>
+    <div class="tabs" id="tabs" role="group" aria-label="সিমুলেশন"></div>
+    <div id="stage"></div>
+  </main>
+  <script src="sims.js"></script>
+  <script>
+    (function () {
+      const q = new URLSearchParams(location.search);
+      let lang = q.get('lang') === 'en' ? 'en' : 'bn';
+      const sims = BondhuSims.list();
+      let cur = sims.some((s) => s.id === q.get('sim')) ? q.get('sim') : sims[0].id;
+      function show() {
+        document.getElementById('tabs').innerHTML = sims.map((s) =>
+          `<button type="button" data-id="${s.id}" aria-pressed="${s.id === cur}">${s.icon} ${lang === 'bn' ? s.title.bn : s.title.en}</button>`).join('');
+        BondhuSims.mount(document.getElementById('stage'), cur, null, lang);
+        document.getElementById('lang').textContent = lang === 'bn' ? 'English' : 'বাংলা';
+        document.documentElement.lang = lang;
+      }
+      document.getElementById('tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return; cur = b.dataset.id; show();
+      });
+      document.getElementById('lang').addEventListener('click', () => { lang = lang === 'bn' ? 'en' : 'bn'; show(); });
+      show();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-12-12",
+  "status": "partial_source_catalog_not_complete_question_bank",
+  "scope": {
+    "levels": [
+      "SSC",
+      "HSC"
+    ],
+    "languages": [
+      "bn",
+      "en"
+    ],
+    "subjects": [
+      "physics",
+      "chemistry",
+      "general_math",
+      "higher_math"
+    ],
+    "note": "General Math applies to SSC. HSC science subjects use separate first/second papers."
+  },
+  "sources": [
+    {
+      "id": "ssc-physics-2025",
+      "level": "SSC",
+      "subject": "physics",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2025
+      ],
+      "pages": 52,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2025/07/12.-Physics-Board-Que.-Solution-2025-PDFCP.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-chemistry-2025",
+      "level": "SSC",
+      "subject": "chemistry",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2025
+      ],
+      "pages": 60,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2025/07/13.-Chemistry-Board-Que.-Solution-2025-PDFCP.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-higher_math-2025",
+      "level": "SSC",
+      "subject": "higher_math",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2025
+      ],
+      "pages": 66,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2025/07/15.-Higher-Math-Board-Question-Solution-Link-2025.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-general_math-2025",
+      "level": "SSC",
+      "subject": "general_math",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2025
+      ],
+      "pages": 69,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2025/07/03.-Math-Board-Question-Solution.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-general_math-2023-2024",
+      "level": "SSC",
+      "subject": "general_math",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2023,
+        2024
+      ],
+      "pages": 170,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2024/06/3.-Math-Link-Board-142-311_Compressed-1.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-higher_math-2023-2024",
+      "level": "SSC",
+      "subject": "higher_math",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2023,
+        2024
+      ],
+      "pages": 116,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2024/06/4.-Hmath-Link-Board-312-427.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-physics-2024",
+      "level": "SSC",
+      "subject": "physics",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2024
+      ],
+      "pages": 70,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2024/06/5.-Physics-Board-Que-Wi.Sol_.-2024115-184-F.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-physics-2023",
+      "level": "SSC",
+      "subject": "physics",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2023
+      ],
+      "pages": 70,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2024/06/6.-Physics-Board-Que-With-Sol.-2023185-254-F.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-chemistry-2024",
+      "level": "SSC",
+      "subject": "chemistry",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2024
+      ],
+      "pages": 74,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2024/06/7.-Chemistry-Board-Que-Wi.Sol_.-2024255-328-F.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-chemistry-2023",
+      "level": "SSC",
+      "subject": "chemistry",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2023
+      ],
+      "pages": 64,
+      "kind": "board",
+      "publisher": "Chancellor Publications",
+      "url": "https://chancellorpb.com/wp-content/uploads/2024/06/8.-Chemistry-Board-Que-Wi.Sol_.-2023329-392-F.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; individual board completeness not audited",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-higher-math-newton",
+      "level": "HSC",
+      "subject": "higher_math",
+      "papers": [
+        1,
+        2
+      ],
+      "language": "bn",
+      "years": [
+        2021,
+        2022
+      ],
+      "pages": 119,
+      "kind": "board_and_institute",
+      "publisher": "Newton Publications",
+      "url": "https://newtonpublications.com/ebook/hsc_tp_me/science/Higher_Mathematics.pdf",
+      "format": "pdf",
+      "verification": "PDF opened; first-paper contents list nine boards for 2021/2022 and institute tests. Second-paper coverage needs audit.",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-physics-1-en",
+      "level": "HSC",
+      "subject": "physics",
+      "papers": [
+        1
+      ],
+      "language": "en",
+      "years": [],
+      "pages": null,
+      "kind": "online_collection",
+      "publisher": "Chorcha",
+      "url": "https://chorcha.net/question-bank/hsc-physics-1st-english-version",
+      "format": "web",
+      "verification": "Publisher lists English-version collection; questions/year coverage not verified; registration may be required",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-physics-2-en",
+      "level": "HSC",
+      "subject": "physics",
+      "papers": [
+        2
+      ],
+      "language": "en",
+      "years": [],
+      "pages": null,
+      "kind": "online_collection",
+      "publisher": "Chorcha",
+      "url": "https://chorcha.net/question-bank/hsc-physics-2nd-english-version",
+      "format": "web",
+      "verification": "Publisher lists English-version collection; questions/year coverage not verified; registration may be required",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-chemistry-1-en",
+      "level": "HSC",
+      "subject": "chemistry",
+      "papers": [
+        1
+      ],
+      "language": "en",
+      "years": [],
+      "pages": null,
+      "kind": "online_collection",
+      "publisher": "Chorcha",
+      "url": "https://chorcha.net/question-bank/hsc-chemistry-1st-english-version",
+      "format": "web",
+      "verification": "Publisher lists English-version collection; questions/year coverage not verified; registration may be required",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-chemistry-2-en",
+      "level": "HSC",
+      "subject": "chemistry",
+      "papers": [
+        2
+      ],
+      "language": "en",
+      "years": [],
+      "pages": null,
+      "kind": "online_collection",
+      "publisher": "Chorcha",
+      "url": "https://chorcha.net/question-bank/hsc-chemistry-2nd-english-version",
+      "format": "web",
+      "verification": "Publisher lists English-version collection; questions/year coverage not verified; registration may be required",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-higher_math-1-en",
+      "level": "HSC",
+      "subject": "higher_math",
+      "papers": [
+        1
+      ],
+      "language": "en",
+      "years": [],
+      "pages": null,
+      "kind": "online_collection",
+      "publisher": "Chorcha",
+      "url": "https://chorcha.net/question-bank/hsc-higher-math-1st-english-version",
+      "format": "web",
+      "verification": "Publisher lists English-version collection; questions/year coverage not verified; registration may be required",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-higher_math-2-en",
+      "level": "HSC",
+      "subject": "higher_math",
+      "papers": [
+        2
+      ],
+      "language": "en",
+      "years": [],
+      "pages": null,
+      "kind": "online_collection",
+      "publisher": "Chorcha",
+      "url": "https://chorcha.net/question-bank/hsc-higher-math-2nd-english-version",
+      "format": "web",
+      "verification": "Publisher lists English-version collection; questions/year coverage not verified; registration may be required",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-physics-institutes",
+      "level": "SSC",
+      "subject": "physics",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2026
+      ],
+      "kind": "institute",
+      "publisher": "Satt Academy",
+      "url": "https://sattacademy.com/test-papers/নবম-দশম-শ্রেণি-মাধ্যমিক?subject=পদার্থবিজ্ঞান-পুরোনো-সংস্করণ",
+      "format": "web",
+      "verification": "Institute MCQ listings observed, including DRMC, Rajuk and cadet colleges; original paper authenticity and full CQ coverage not audited",
+      "downloaded": false
+    },
+    {
+      "id": "ssc-chemistry-institutes",
+      "level": "SSC",
+      "subject": "chemistry",
+      "papers": [],
+      "language": "bn",
+      "years": [
+        2026
+      ],
+      "kind": "institute",
+      "publisher": "Satt Academy",
+      "url": "https://sattacademy.com/test-papers/নবম-দশম-শ্রেণি-মাধ্যমিক?subject=রসায়ন-32512",
+      "format": "web",
+      "verification": "Institute MCQ listings observed, including DRMC, Rajuk and cadet colleges; original paper authenticity and full CQ coverage not audited",
+      "downloaded": false
+    },
+    {
+      "id": "hsc-cognify",
+      "level": "HSC",
+      "subject": "mixed",
+      "papers": [
+        1,
+        2
+      ],
+      "language": "unverified",
+      "years": [
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2026
+      ],
+      "kind": "online_collection",
+      "publisher": "Cognify",
+      "url": "https://cognify-quiz.com/exams/bangladesh-hsc",
+      "format": "web",
+      "verification": "Archive lists Physics, Chemistry and Higher Math; years are archive-wide, not every subject or board. Completeness/language unverified.",
+      "downloaded": false
+    }
+  ]
+}

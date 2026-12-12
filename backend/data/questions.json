@@ -1,0 +1,542 @@
+[
+ {
+  "id": "tr1",
+  "topic_id": "math.trig.ratio",
+  "qtype": "mcq",
+  "text_bn": "sin 30° এর মান কত?",
+  "text_en": "What is sin 30°?",
+  "options": [
+   "0",
+   "1/2",
+   "√3/2",
+   "1"
+  ],
+  "answer": "1/2",
+  "hint_bn": "একটি ৩০°-৬০°-৯০° ত্রিভুজ ভাবো।",
+  "hint_en": "Think of a 30-60-90 triangle.",
+  "template": null
+ },
+ {
+  "id": "tr2",
+  "topic_id": "math.trig.ratio",
+  "qtype": "mcq",
+  "text_bn": "tan θ = ?",
+  "text_en": "tan θ equals?",
+  "options": [
+   "লম্ব/অতিভুজ (opposite/hypotenuse)",
+   "ভূমি/অতিভুজ (adjacent/hypotenuse)",
+   "লম্ব/ভূমি (opposite/adjacent)",
+   "অতিভুজ/লম্ব (hypotenuse/opposite)"
+  ],
+  "answer": "লম্ব/ভূমি (opposite/adjacent)",
+  "hint_bn": "tan = sin ÷ cos",
+  "hint_en": "tan = sin ÷ cos",
+  "template": null
+ },
+ {
+  "id": "tr3",
+  "topic_id": "math.trig.ratio",
+  "qtype": "mcq",
+  "text_bn": "sin²θ + cos²θ = ?",
+  "text_en": "sin²θ + cos²θ = ?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "tan θ"
+  ],
+  "answer": "1",
+  "hint_bn": "পিথাগোরাসের উপপাদ্য মনে করো।",
+  "hint_en": "Remember Pythagoras.",
+  "template": null
+ },
+ {
+  "id": "tr4",
+  "topic_id": "math.trig.ratio",
+  "qtype": "mcq",
+  "text_bn": "cos 60° এর মান কত?",
+  "text_en": "What is cos 60°?",
+  "options": [
+   "1/2",
+   "√3/2",
+   "1",
+   "0"
+  ],
+  "answer": "1/2",
+  "hint_bn": "cos 60° = sin 30°",
+  "hint_en": "cos 60° = sin 30°",
+  "template": null
+ },
+ {
+  "id": "th1",
+  "topic_id": "math.trig.height",
+  "qtype": "numeric",
+  "text_bn": "একটি গাছের ছায়া ৩০ মিটার। সূর্যের উন্নতি কোণ ৬০° হলে গাছের উচ্চতা কত মিটার?",
+  "text_en": "A tree's shadow is 30 m when the sun's angle of elevation is 60°. How tall is the tree, in metres?",
+  "options": null,
+  "answer": "51.96",
+  "hint_bn": "উচ্চতা আর ছায়াকে কোন অনুপাত যুক্ত করে?",
+  "hint_en": "Which ratio links height and shadow?",
+  "template": {
+   "expr": "b*tan(a)",
+   "params": {
+    "b": [
+     12,
+     15,
+     18,
+     20,
+     24,
+     30,
+     36,
+     40
+    ],
+    "a": [
+     30,
+     60
+    ]
+   },
+   "unit": "m",
+   "text_bn": "একটি খুঁটির ছায়া {b} মিটার। সূর্যের উন্নতি কোণ {a}° হলে খুঁটির উচ্চতা কত মিটার?",
+   "text_en": "A pole's shadow is {b} m when the sun's angle of elevation is {a}°. How tall is the pole, in metres?"
+  }
+ },
+ {
+  "id": "th2",
+  "topic_id": "math.trig.height",
+  "qtype": "numeric",
+  "text_bn": "২০ মিটার লম্বা একটি মই মাটির সাথে ৩০° কোণ করে দেয়ালে হেলান দেওয়া। মইটি দেয়ালের কত উচ্চতায় পৌঁছায়?",
+  "text_en": "A 20 m ladder leans on a wall at 30° to the ground. How high up the wall does it reach, in metres?",
+  "options": null,
+  "answer": "10",
+  "hint_bn": "মই হলো অতিভুজ। উচ্চতা হলো লম্ব।",
+  "hint_en": "The ladder is the hypotenuse; the height is the opposite side.",
+  "template": {
+   "expr": "l*sin(a)",
+   "params": {
+    "l": [
+     8,
+     10,
+     12,
+     16,
+     20,
+     24
+    ],
+    "a": [
+     30,
+     45,
+     60
+    ]
+   },
+   "unit": "m",
+   "text_bn": "{l} মিটার লম্বা একটি মই মাটির সাথে {a}° কোণ করে দেয়ালে হেলান দেওয়া। মইটি দেয়ালের কত উচ্চতায় পৌঁছায়?",
+   "text_en": "A {l} m ladder leans on a wall at {a}° to the ground. How high up the wall does it reach, in metres?"
+  }
+ },
+ {
+  "id": "th3",
+  "topic_id": "math.trig.height",
+  "qtype": "numeric",
+  "text_bn": "একটি মিনারের পাদদেশ থেকে ৫০ মিটার দূরে একটি বিন্দুতে মিনারের শীর্ষের উন্নতি কোণ ৪৫°। মিনারের উচ্চতা কত?",
+  "text_en": "From a point 50 m from the foot of a tower, the angle of elevation of its top is 45°. How tall is the tower, in metres?",
+  "options": null,
+  "answer": "50",
+  "hint_bn": "tan 45° = ১",
+  "hint_en": "tan 45° = 1",
+  "template": {
+   "expr": "b*tan(a)",
+   "params": {
+    "b": [
+     20,
+     25,
+     40,
+     50,
+     60
+    ],
+    "a": [
+     30,
+     45,
+     60
+    ]
+   },
+   "unit": "m",
+   "text_bn": "একটি মিনারের পাদদেশ থেকে {b} মিটার দূরে একটি বিন্দুতে মিনারের শীর্ষের উন্নতি কোণ {a}°। মিনারের উচ্চতা কত মিটার?",
+   "text_en": "From a point {b} m from the foot of a tower, the angle of elevation of its top is {a}°. How tall is the tower, in metres?"
+  }
+ },
+ {
+  "id": "th4",
+  "topic_id": "math.trig.height",
+  "qtype": "numeric",
+  "text_bn": "১০ মিটার উঁচু একটি খুঁটির ছায়া ১০√৩ মিটার হলে সূর্যের উন্নতি কোণ কত ডিগ্রি?",
+  "text_en": "A 10 m pole casts a shadow of 10√3 m. What is the sun's angle of elevation, in degrees?",
+  "options": null,
+  "answer": "30",
+  "hint_bn": "tan θ = উচ্চতা ÷ ছায়া",
+  "hint_en": "tan θ = height ÷ shadow",
+  "template": null
+ },
+ {
+  "id": "al1",
+  "topic_id": "math.algebra.linear",
+  "qtype": "numeric",
+  "text_bn": "2x + 3 = 11 হলে x = ?",
+  "text_en": "If 2x + 3 = 11, x = ?",
+  "options": null,
+  "answer": "4",
+  "hint_bn": "দুই পাশ থেকে ৩ বিয়োগ করো।",
+  "hint_en": "Subtract 3 from both sides.",
+  "template": {
+   "expr": "(c-b)/a",
+   "params": {
+    "a": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "b": [
+     1,
+     3,
+     5,
+     7
+    ],
+    "c": [
+     13,
+     17,
+     21,
+     25
+    ]
+   },
+   "unit": "",
+   "text_bn": "{a}x + {b} = {c} হলে x = ?",
+   "text_en": "If {a}x + {b} = {c}, x = ?"
+  }
+ },
+ {
+  "id": "al2",
+  "topic_id": "math.algebra.linear",
+  "qtype": "numeric",
+  "text_bn": "5x - 7 = 3x + 9 হলে x = ?",
+  "text_en": "If 5x - 7 = 3x + 9, x = ?",
+  "options": null,
+  "answer": "8",
+  "hint_bn": "x এর পদগুলো এক পাশে আনো।",
+  "hint_en": "Bring the x terms to one side.",
+  "template": null
+ },
+ {
+  "id": "al3",
+  "topic_id": "math.algebra.linear",
+  "qtype": "mcq",
+  "text_bn": "কোন সংখ্যার তিনগুণ থেকে ৫ বিয়োগ করলে ১৬ হয়?",
+  "text_en": "Three times a number minus 5 is 16. The number is?",
+  "options": [
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "answer": "7",
+  "hint_bn": "3x − 5 = 16 লেখো।",
+  "hint_en": "Write 3x − 5 = 16.",
+  "template": null
+ },
+ {
+  "id": "me1",
+  "topic_id": "math.mensuration",
+  "qtype": "numeric",
+  "text_bn": "একটি আয়তক্ষেত্রের দৈর্ঘ্য ১২ মিটার, প্রস্থ ৮ মিটার। ক্ষেত্রফল কত বর্গমিটার?",
+  "text_en": "A rectangle is 12 m long and 8 m wide. What is its area in square metres?",
+  "options": null,
+  "answer": "96",
+  "hint_bn": "ক্ষেত্রফল = দৈর্ঘ্য × প্রস্থ",
+  "hint_en": "Area = length × width",
+  "template": {
+   "expr": "l*w",
+   "params": {
+    "l": [
+     9,
+     12,
+     15,
+     18
+    ],
+    "w": [
+     4,
+     6,
+     8,
+     10
+    ]
+   },
+   "unit": "m²",
+   "text_bn": "একটি আয়তক্ষেত্রের দৈর্ঘ্য {l} মিটার, প্রস্থ {w} মিটার। ক্ষেত্রফল কত বর্গমিটার?",
+   "text_en": "A rectangle is {l} m long and {w} m wide. What is its area in square metres?"
+  }
+ },
+ {
+  "id": "me2",
+  "topic_id": "math.mensuration",
+  "qtype": "numeric",
+  "text_bn": "একটি ত্রিভুজের ভূমি ১০ সেমি, উচ্চতা ৬ সেমি। ক্ষেত্রফল কত বর্গসেমি?",
+  "text_en": "A triangle has base 10 cm and height 6 cm. What is its area in cm²?",
+  "options": null,
+  "answer": "30",
+  "hint_bn": "ক্ষেত্রফল = ½ × ভূমি × উচ্চতা",
+  "hint_en": "Area = ½ × base × height",
+  "template": null
+ },
+ {
+  "id": "me3",
+  "topic_id": "math.mensuration",
+  "qtype": "mcq",
+  "text_bn": "r ব্যাসার্ধের বৃত্তের ক্ষেত্রফল কত?",
+  "text_en": "The area of a circle of radius r is?",
+  "options": [
+   "2πr",
+   "πr²",
+   "πd",
+   "2πr²"
+  ],
+  "answer": "πr²",
+  "hint_bn": "পরিধির সূত্রের সাথে গুলিয়ে ফেলো না।",
+  "hint_en": "Don't mix it up with circumference.",
+  "template": null
+ },
+ {
+  "id": "mo1",
+  "topic_id": "physics.motion",
+  "qtype": "numeric",
+  "text_bn": "একটি গাড়ি ৫ সেকেন্ডে ১০০ মিটার যায়। গড় দ্রুতি কত মি/সে?",
+  "text_en": "A car covers 100 m in 5 s. What is its average speed in m/s?",
+  "options": null,
+  "answer": "20",
+  "hint_bn": "দ্রুতি = দূরত্ব ÷ সময়",
+  "hint_en": "Speed = distance ÷ time",
+  "template": {
+   "expr": "d/t",
+   "params": {
+    "d": [
+     60,
+     100,
+     120,
+     150,
+     200
+    ],
+    "t": [
+     4,
+     5,
+     6,
+     10
+    ]
+   },
+   "unit": "m/s",
+   "text_bn": "একটি গাড়ি {t} সেকেন্ডে {d} মিটার যায়। গড় দ্রুতি কত মি/সে?",
+   "text_en": "A car covers {d} m in {t} s. What is its average speed in m/s?"
+  }
+ },
+ {
+  "id": "mo2",
+  "topic_id": "physics.motion",
+  "qtype": "numeric",
+  "text_bn": "স্থির অবস্থা থেকে একটি বস্তু ২ মি/সে² ত্বরণে ৫ সেকেন্ড চললে শেষ বেগ কত মি/সে?",
+  "text_en": "An object starts from rest with acceleration 2 m/s² for 5 s. What is its final velocity in m/s?",
+  "options": null,
+  "answer": "10",
+  "hint_bn": "v = u + at, এখানে u = ০",
+  "hint_en": "v = u + at, with u = 0",
+  "template": {
+   "expr": "a*t",
+   "params": {
+    "a": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "t": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "unit": "m/s",
+   "text_bn": "স্থির অবস্থা থেকে একটি বস্তু {a} মি/সে² ত্বরণে {t} সেকেন্ড চললে শেষ বেগ কত মি/সে?",
+   "text_en": "An object starts from rest with acceleration {a} m/s² for {t} s. What is its final velocity in m/s?"
+  }
+ },
+ {
+  "id": "mo3",
+  "topic_id": "physics.motion",
+  "qtype": "mcq",
+  "text_bn": "বেগের SI একক কোনটি?",
+  "text_en": "What is the SI unit of velocity?",
+  "options": [
+   "m/s",
+   "m/s²",
+   "N",
+   "J"
+  ],
+  "answer": "m/s",
+  "hint_bn": "বেগ = সরণ ÷ সময়",
+  "hint_en": "Velocity = displacement ÷ time",
+  "template": null
+ },
+ {
+  "id": "fo1",
+  "topic_id": "physics.force",
+  "qtype": "numeric",
+  "text_bn": "৫ কেজি ভরের বস্তুতে ৪ মি/সে² ত্বরণ তৈরি করতে কত নিউটন বল লাগবে?",
+  "text_en": "What force in newtons gives a 5 kg mass an acceleration of 4 m/s²?",
+  "options": null,
+  "answer": "20",
+  "hint_bn": "F = ma",
+  "hint_en": "F = ma",
+  "template": {
+   "expr": "m*a",
+   "params": {
+    "m": [
+     2,
+     4,
+     5,
+     8,
+     10
+    ],
+    "a": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "unit": "N",
+   "text_bn": "{m} কেজি ভরের বস্তুতে {a} মি/সে² ত্বরণ তৈরি করতে কত নিউটন বল লাগবে?",
+   "text_en": "What force in newtons gives a {m} kg mass an acceleration of {a} m/s²?"
+  }
+ },
+ {
+  "id": "fo2",
+  "topic_id": "physics.force",
+  "qtype": "mcq",
+  "text_bn": "নিউটনের প্রথম সূত্রকে আর কী বলা হয়?",
+  "text_en": "Newton's first law is also called the law of?",
+  "options": [
+   "জড়তা (inertia)",
+   "ত্বরণ (acceleration)",
+   "ক্রিয়া-প্রতিক্রিয়া (action-reaction)",
+   "মহাকর্ষ (gravitation)"
+  ],
+  "answer": "জড়তা (inertia)",
+  "hint_bn": "বস্তু নিজের অবস্থা বজায় রাখতে চায়।",
+  "hint_en": "Objects keep doing what they're doing.",
+  "template": null
+ },
+ {
+  "id": "fo3",
+  "topic_id": "physics.force",
+  "qtype": "mcq",
+  "text_bn": "প্রত্যেক ক্রিয়ার সমান ও বিপরীত প্রতিক্রিয়া আছে — এটি নিউটনের কোন সূত্র?",
+  "text_en": "'Every action has an equal and opposite reaction' is Newton's?",
+  "options": [
+   "প্রথম (first)",
+   "দ্বিতীয় (second)",
+   "তৃতীয় (third)",
+   "মহাকর্ষ (gravitation)"
+  ],
+  "answer": "তৃতীয় (third)",
+  "hint_bn": "রকেট কীভাবে ওড়ে ভাবো।",
+  "hint_en": "Think about how a rocket flies.",
+  "template": null
+ },
+ {
+  "id": "ch1",
+  "topic_id": "chem.mole",
+  "qtype": "mcq",
+  "text_bn": "১ মোল পদার্থে কতটি কণা থাকে?",
+  "text_en": "How many particles are in 1 mole?",
+  "options": [
+   "6.022 × 10²³",
+   "3.0 × 10⁸",
+   "1.6 × 10⁻¹⁹",
+   "6.67 × 10⁻¹¹"
+  ],
+  "answer": "6.022 × 10²³",
+  "hint_bn": "অ্যাভোগেড্রো সংখ্যা",
+  "hint_en": "Avogadro's number",
+  "template": null
+ },
+ {
+  "id": "ch2",
+  "topic_id": "chem.mole",
+  "qtype": "numeric",
+  "text_bn": "১৮ গ্রাম পানিতে (H₂O) কত মোল পানি আছে?",
+  "text_en": "How many moles are in 18 g of water (H₂O)?",
+  "options": null,
+  "answer": "1",
+  "hint_bn": "H₂O এর আণবিক ভর = ২ + ১৬",
+  "hint_en": "Molar mass of H₂O = 2 + 16",
+  "template": null
+ },
+ {
+  "id": "ch3",
+  "topic_id": "chem.mole",
+  "qtype": "numeric",
+  "text_bn": "৪৪ গ্রাম CO₂ তে কত মোল আছে?",
+  "text_en": "How many moles are in 44 g of CO₂?",
+  "options": null,
+  "answer": "1",
+  "hint_bn": "CO₂ এর আণবিক ভর = ১২ + ৩২",
+  "hint_en": "Molar mass of CO₂ = 12 + 32",
+  "template": null
+ },
+ {
+  "id": "bi1",
+  "topic_id": "bio.photosynthesis",
+  "qtype": "mcq",
+  "text_bn": "সালোকসংশ্লেষণে কোন গ্যাস বের হয়?",
+  "text_en": "Which gas is released in photosynthesis?",
+  "options": [
+   "অক্সিজেন (O₂)",
+   "কার্বন ডাইঅক্সাইড (CO₂)",
+   "নাইট্রোজেন (N₂)",
+   "হাইড্রোজেন (H₂)"
+  ],
+  "answer": "অক্সিজেন (O₂)",
+  "hint_bn": "গাছ আমাদের শ্বাস নেওয়ার গ্যাস দেয়।",
+  "hint_en": "Plants give us the gas we breathe.",
+  "template": null
+ },
+ {
+  "id": "bi2",
+  "topic_id": "bio.photosynthesis",
+  "qtype": "mcq",
+  "text_bn": "সালোকসংশ্লেষণ কোথায় ঘটে?",
+  "text_en": "Where does photosynthesis take place?",
+  "options": [
+   "ক্লোরোপ্লাস্ট (chloroplast)",
+   "মাইটোকন্ড্রিয়া (mitochondria)",
+   "নিউক্লিয়াস (nucleus)",
+   "রাইবোজোম (ribosome)"
+  ],
+  "answer": "ক্লোরোপ্লাস্ট (chloroplast)",
+  "hint_bn": "সবুজ রঞ্জক ক্লোরোফিল যেখানে থাকে।",
+  "hint_en": "Where the green pigment chlorophyll is.",
+  "template": null
+ },
+ {
+  "id": "bi3",
+  "topic_id": "bio.photosynthesis",
+  "qtype": "mcq",
+  "text_bn": "কেলভিন চক্র সালোকসংশ্লেষণের কোন পর্যায়?",
+  "text_en": "The Calvin cycle is which stage of photosynthesis?",
+  "options": [
+   "আলোক-নিরপেক্ষ (light-independent)",
+   "আলোক-নির্ভর (light-dependent)",
+   "গ্লাইকোলাইসিস (glycolysis)",
+   "ক্রেবস চক্র (Krebs cycle)"
+  ],
+  "answer": "আলোক-নিরপেক্ষ (light-independent)",
+  "hint_bn": "এখানে CO₂ থেকে গ্লুকোজ তৈরি হয়।",
+  "hint_en": "This is where CO₂ becomes glucose.",
+  "template": null
+ }
+]
