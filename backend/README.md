@@ -58,6 +58,10 @@ pytest -q                                            # 572 tests
 3. **Frontend:** copy `frontend-api.js` into the app, set `window.BONDHU_API` to the Render URL, and replace the sample data with these calls. `revealSteps()` shows the hint, then one step per tap.
 4. Free Render services sleep after ~15 minutes idle. Before a demo, open `/health` once, or use a paid instance for demo week.
 
+## Demo organization "X School" (demo data, kept on purpose)
+
+The local database holds a demo organization named **X School** to show the institution features in `/college` and `/student`: 3 sections, 40 demo students (phones 01999000001 to 01999000040, PIN 2468), demo class tests with their answers and reports, attendance and consultations. It is demo data, built by `tools/seed_demo_students.py`, and it stays: nothing in the app deletes it, the trial runs to 31 Jan 2027, and the open demo exam stays open until then. To keep it current without rebuilding, run `python -m tools.seed_demo_students --refresh` from `backend`. Deleting it needs `--remove --yes-delete-demo-data`.
+
 ## Content to replace before a real launch
 
 - `data/nctb_math_bn.json` (831 passages) and `data/nctb_math_en.json` (944 passages) hold text OCR'd from the 2026 NCTB General Math books (Bangla and English versions) with tesseract, each with chapter and printed page. OCR text has some errors, so they are marked `verified: false`; Ask only answers from a passage when its match confidence is at least `SEARCH_MIN_SCORE` (0.3), and says so when it can't find one. Get NCTB permission before scaling.

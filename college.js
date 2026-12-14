@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput} = Portal;
-  // seeded local demo accounts (Demo College (local))
+  // seeded local demo accounts (demo organization "X School", demo data kept for Demo Day)
   const DEMO = [{label: '🧑‍🏫 Demo Teacher', phone: '01700000002', pin: '2222'}, {label: '🏫 Demo Admin', phone: '01700000001', pin: '1111'}];
   const VIEWS = [['overview', 'সারসংক্ষেপ'], ['sections', 'ক্লাস ও সেকশন'], ['students', 'শিক্ষার্থী'], ['attendance', 'উপস্থিতি'],
     ['exams', 'পরীক্ষা'], ['reports', 'শেখার রিপোর্ট'], ['consultations', 'পরামর্শ'], ['settings', 'সেটিংস', true]];

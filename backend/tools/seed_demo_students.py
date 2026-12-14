@@ -1,20 +1,28 @@
-"""Demo data for the institution portals: 40 dummy students in the local demo college.
+"""DEMO DATA for the institution portals: the demo organization "X School" with 40 demo students.
+
+This data is kept on purpose: it is what we use to show the /college and /student features
+(Demo Day 21 Dec 2026 and after). Nothing in the app deletes it, and no "remove dummy data"
+step may touch it. It lives in the local SQLite file, so it survives server restarts.
 
     cd backend
-    .venv\\Scripts\\python.exe -m tools.seed_demo_students            # add (or rebuild) the demo data
-    .venv\\Scripts\\python.exe -m tools.seed_demo_students --remove   # take every demo row out again
+    .venv\\Scripts\\python.exe -m tools.seed_demo_students --refresh  # keep the data, just rename to X School,
+                                                                     # keep the trial and the open exam open
+    .venv\\Scripts\\python.exe -m tools.seed_demo_students            # rebuild the demo data from scratch
+    .venv\\Scripts\\python.exe -m tools.seed_demo_students --remove --yes-delete-demo-data
+                                                                     # take every demo row out (only on purpose)
 
 Only for the LOCAL database (DATABASE_URL, default sqlite:///./bondhu.db). Back it up first.
 
 What it does
-  * extends the demo college's trial to 31 Jan 2027 (Bangladesh time), so the portal stays open
+  * names the demo organization "X School" (an older "Demo College (local)" row is renamed)
+  * extends its trial to 31 Jan 2027 (Bangladesh time), so the portal stays open
   * adds two sections (Class 10 Science B, Class 9 Science A) next to the existing Class 10 Science A,
     and assigns the demo teacher to Class 10 Science B as well
   * registers 40 students through the real API (phone 01999000001-01999000040, PIN 2468,
     every name ends in "(ডেমো)"), joins each with its section's secret code, and approves the
     request as the admin, with a roll number
   * gives them 4 finished class tests over the last 2.5 weeks (per section), one exam that is open
-    now and one upcoming exam (every demo exam title ends in "(ডেমো)"), with varied results:
+    now (until the trial ends) and one upcoming exam (after Demo Day) (every demo exam title ends in "(ডেমো)"), with varied results:
     strong, average and struggling students, some missed exams and unanswered questions
   * school-day attendance for the last 3 weeks (Friday and Saturday off), a few teacher
     consultations (with a private note and a message for the student), and some personal
@@ -45,12 +53,14 @@ from app.main import app  # noqa: E402
 from app.models import Attempt, Question, User  # noqa: E402
 from app.routers.campus import finish  # noqa: E402
 
-CAMPUS_NAME = 'Demo College (local)'
+CAMPUS_NAME = 'X School'
+OLD_NAMES = ('Demo College (local)',)   # earlier name of the same demo organization
 TEACHER_PHONE = '01700000002'
 PHONE_PREFIX = '01999000'
 TAG = '(ডেমো)'
 PIN = '2468'
 TRIAL_END = datetime(2027, 1, 31, 23, 59, 59, tzinfo=BD).timestamp()
+DEMO_DAY = datetime(2026, 12, 21, tzinfo=BD).date()
 NEW_SECTIONS = [('10', 'Science', 'B'), ('9', 'Science', 'A')]
 
 NAMES = ['তাসনিম রহমান', 'আরিফ হোসেন', 'নুসরাত জাহান', 'সাকিব আল হাসান', 'মাহমুদা আক্তার', 'রাকিবুল ইসলাম', 'সুমাইয়া খাতুন', 'ফাহিম মাহমুদ',
@@ -118,6 +128,30 @@ NEXT_EXAM = ('অর্ধবার্ষিক মডেল টেস্ট', T
 
 def bd_at(day, hour, minute=0) -> float:
     return datetime(day.year, day.month, day.day, hour, minute, tzinfo=BD).timestamp()
+
+
+def next_exam_day(today):
+    return max(today + timedelta(days=4), DEMO_DAY + timedelta(days=3))
+
+
+def refresh(db, campus) -> dict:
+    """Keep every demo row as it is; only the name, the trial and the exam dates move."""
+    campus.name = CAMPUS_NAME
+    campus.access_until = max(campus.access_until, TRIAL_END)
+    opened = upcoming = 0
+    nd = next_exam_day(bd_today())
+    for e in db.scalars(select(CampusExam).where(CampusExam.campus_id == campus.id)):
+        if not e.title.endswith(TAG):
+            continue
+        if e.title.startswith(OPEN_EXAM[0]):
+            e.closes_at = max(e.closes_at, TRIAL_END)
+            opened += 1
+        elif e.title.startswith(NEXT_EXAM[0]) and not db.scalar(select(CampusSitting.id).where(CampusSitting.exam_id == e.id)):
+            e.opens_at, e.closes_at = bd_at(nd, 10), bd_at(nd, 13)
+            upcoming += 1
+    db.commit()
+    return dict(name=campus.name, trial_until=datetime.fromtimestamp(campus.access_until, BD).isoformat(),
+                open_exams_until_trial_end=opened, upcoming_exams_on=nd.isoformat() if upcoming else None)
 
 
 def demo_users(db):
@@ -249,13 +283,13 @@ def seed(client, db, campus) -> dict:
                     continue
                 sit(st, e, opens + rnd.randint(8, minutes) * 60 + rnd.randint(0, 50))
         title, questions = OPEN_EXAM
-        e = add_exam(title, questions, sid, bd_at(today - timedelta(days=1), 9), bd_at(today + timedelta(days=5), 20), 20)
+        e = add_exam(title, questions, sid, bd_at(today - timedelta(days=1), 9), TRIAL_END, 20)
         exams += 1
         for st in roster:
             if rnd.random() < 0.55:
                 sit(st, e, now - rnd.randint(1, 20) * 3600)
         title, questions = NEXT_EXAM
-        nd = today + timedelta(days=4)
+        nd = next_exam_day(today)
         add_exam(title, questions, sid, bd_at(nd, 10), bd_at(nd, 13), 30)
         exams += 1
 
@@ -314,12 +348,18 @@ def main():
     logging.getLogger('httpx').setLevel(logging.WARNING)
     logging.getLogger('httpx2').setLevel(logging.WARNING)
     with TestClient(app) as client, SessionLocal() as db:   # TestClient runs startup: tables and new columns exist
-        campus = db.scalar(select(Campus).where(Campus.name == CAMPUS_NAME))
+        campus = db.scalar(select(Campus).where(Campus.name.in_((CAMPUS_NAME,) + OLD_NAMES)))
         if campus is None:
             sys.exit(f'No institution named {CAMPUS_NAME!r} in {os.environ["DATABASE_URL"]}')
         if '--remove' in sys.argv:
+            if '--yes-delete-demo-data' not in sys.argv:
+                sys.exit('The X School demo data is kept for demos. Add --yes-delete-demo-data to really delete it.')
             print('removed', remove(db, campus, drop_sections=True))
             return
+        if '--refresh' in sys.argv:
+            print('kept the demo data', refresh(db, campus))
+            return
+        campus.name = CAMPUS_NAME
         print('cleared old demo data', remove(db, campus))
         print('added', seed(client, db, campus))
 
