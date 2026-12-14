@@ -37,7 +37,7 @@
     <div id="diagramPreview"></div>
     <div id="stage"></div>
   </main>
-  <script src="reaction-lab.js"></script><script src="sims.js"></script>
+  <script src="reaction-lab.js"></script><script src="sims.js"></script><script src="hybrid-lab.js"></script>
   <script>
     (function () {
       const q = new URLSearchParams(location.search);
@@ -53,9 +53,10 @@
       };
       function show() {
         document.getElementById('figLabel').textContent=lang==='bn'?'ঢালু তলের চিত্র আপলোড করো':'Upload a cropped incline diagram';
-        file.hidden=document.getElementById('figLabel').hidden=cur==='reaction';
-        preview.innerHTML=url&&cur!=='reaction'?BondhuSims.figurePanel(lang==='bn',url):'';
-        if(url&&cur!=='reaction')preview.querySelector('details').open=true;
+        const noFig=cur==='reaction'||cur==='hybrid';
+        file.hidden=document.getElementById('figLabel').hidden=noFig;
+        preview.innerHTML=url&&!noFig?BondhuSims.figurePanel(lang==='bn',url):'';
+        if(url&&!noFig)preview.querySelector('details').open=true;
         document.getElementById('tabs').innerHTML = sims.map((s) =>
           `<button type="button" data-id="${s.id}" aria-pressed="${s.id === cur}">${s.icon} ${lang === 'bn' ? s.title.bn : s.title.en}</button>`).join('');
         BondhuSims.mount(document.getElementById('stage'), cur, cur==='reaction' && q.get('eq') ? {reaction:q.get('eq')} : null, lang);

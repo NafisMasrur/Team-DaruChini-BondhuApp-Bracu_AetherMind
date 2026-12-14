@@ -721,5 +721,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 
-  window.BondhuSims = { matchReaction, figurePanel, slot, demoSlot, mount, mountSlots, list: () => Object.keys(SIMS).map((id) => ({ id, title: SIMS[id].title, icon: SIMS[id].icon })) };
+  // other files add their own sims (hybrid-lab.js: hybridization); a slot already on the page is mounted again
+  function register(id, def) { SIMS[id] = def; if (document.body) mountSlots(document); }
+  window.BondhuSims = { matchReaction, figurePanel, slot, demoSlot, mount, mountSlots, register, list: () => Object.keys(SIMS).map((id) => ({ id, title: SIMS[id].title, icon: SIMS[id].icon })) };
 })();

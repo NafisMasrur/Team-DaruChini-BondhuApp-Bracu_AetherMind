@@ -105,6 +105,10 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
                                     "chapter_no": chapter_no, "page": None, "verified": False, "excerpt": None}
         if calculus:
             source.update({"class":"11-12","book":"HSC Higher Math · Paper 1","chapter":sv.name_bn if lang=="bn" else sv.name_en})
+        if d.get("source_override"):   # a topic beyond the SSC book (hybridization): cite the HSC chapter and say so
+            o = d["source_override"]
+            source = dict(o, book=o["book" if lang == "bn" else "book_en"], chapter=o["chapter" if lang == "bn" else "chapter_en"],
+                          note=o["note" if lang == "bn" else "note_en"])
         body = {
             "kind": "math" if subj == "math" else "numerical", "language_detected": lang_in, "reply_language": lang, "subject": subj,
             "problem_type": res.type_id, "problem_type_name": sv.name_bn if lang == "bn" else sv.name_en,

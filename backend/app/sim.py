@@ -60,6 +60,11 @@ def sim_for(type_id: str, text: str) -> dict | None:
     try:
         if type_id in TOPIC_SIM:
             return {"id": TOPIC_SIM[type_id], "values": _topic_values(type_id, text)}
+        if type_id == "chem_hybrid":   # 3D molecule and orbital mixing (hybrid-lab.js), on the molecule asked about
+            from .solvers import chem_shape
+            p = chem_shape._rec_hybrid(text) or {}
+            mol = p.get("molecule") or ("" if p.get("unknown") else "CH4")
+            return {"id": "hybrid", "values": {"mol": mol}} if mol else None
         if type_id in ("equation_one_var", "graph_equation"):
             q = _quadratic_values(type_id, text)
             return {"id": "quadratic", "values": q} if q else None
