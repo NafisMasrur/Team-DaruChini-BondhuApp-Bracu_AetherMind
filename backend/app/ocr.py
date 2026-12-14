@@ -100,6 +100,55 @@ def _fix_x(text: str) -> str:
     return re.sub(rf"(?<=\d)([{X_MAYBE}])\.?{END}", fix, text)
 
 
+SUBS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+RESIST_WORDS = ("resist", "রোধ", "ohm", "ওহম", "ওহ্ম", "rodh")
+# a 0 read where a formula has the letter O: "H20", "H202" (the 0 follows a digit, so the rule below cannot see it)
+FORMULA_ZERO = {"H20": "H2O", "H202": "H2O2", "D20": "D2O"}
+
+
+def _is_formula(tok: str) -> bool:
+    try:
+        from .solvers.chemistry import parse_formula
+        parse_formula(tok)
+        return True
+    except Exception:
+        return False
+
+
+def _fix_formula(m: re.Match) -> str:
+    """A chemical formula with a 0 read for O ("C02", "S04", "CaC03", "KMn04"): a subscript never starts with 0,
+    so a 0 right after a letter is the letter O. Changed only when the result is a real formula."""
+    tok = m.group(0)
+    if tok in FORMULA_ZERO:
+        return FORMULA_ZERO[tok]
+    fixed = re.sub(r"(?<=[A-Za-z])0", "O", tok)
+    return fixed if fixed != tok and _is_formula(fixed) else tok
+
+
+def _fix_science(text: str) -> str:
+    """Physics units and chemistry notation that OCR breaks. Only touches a unit right after a number, a token
+    that turns into a real chemical formula, and an arrow between the two sides of a reaction."""
+    num = r"(?<=\d)\s*"
+    # acceleration: m/s2, m/s^2, m/sec2, ms-2, ms^-2, m s^-2, m.s-2  ->  m/s²   (also cm/s², মি/সে²)
+    text = re.sub(num + r"(c?m)\s*/\s*s(?:ec)?\s*\^?\s*2(?![\d.])", r" \1/s²", text)
+    text = re.sub(num + r"(c?m)\s*[.·]?\s*s(?:ec)?\s*\^?\s*-\s*2(?![\d.])", r" \1/s²", text)
+    text = re.sub(num + r"মি\s*/\s*সে(?:কেন্ড)?\s*\^?\s*2(?![\d.])", " মি/সে²", text)
+    # velocity: ms-1, m s^-1  ->  m/s ;  kmh-1, km h^-1  ->  km/h
+    text = re.sub(num + r"(c?m)\s*[.·]?\s*s(?:ec)?\s*\^?\s*-\s*1(?![\d.])", r" \1/s", text)
+    text = re.sub(num + r"km\s*[.·]?\s*h\s*\^?\s*-\s*1(?![\d.])", " km/h", text)
+    # degree Celsius: "25oC", "25 º C", "25^0C" (a raised 0), "25 ° C"  ->  25°C
+    text = re.sub(r"(?<=\d)\s*(?:[oº˚°]|\^0)\s*C\b", "°C", text)
+    # ohm read as O, Q or 0 after a number, only in a question about resistance: "10 O" -> "10 Ω", "2 kQ" -> "2 kΩ"
+    if any(w in text.lower() for w in RESIST_WORDS):
+        text = re.sub(r"(?<=\d)(\s*k?)(?:O|Q|Ω|ohms?\b)(?![A-Za-z0-9])", r"\1Ω", text)
+    # chemical formulas: subscripts as plain digits (H₂SO₄ -> H2SO4), a 0 read for O (C02 -> CO2)
+    text = text.translate(SUBS)
+    text = re.sub(r"(?<![A-Za-z0-9])[A-Z][A-Za-z0-9]*0[A-Za-z0-9]*(?![A-Za-z0-9])", _fix_formula, text)
+    # reaction arrows: "->", "-->", "—>", "=>", "⟶"  ->  "→" (only between formulas, so math keeps its signs)
+    text = re.sub(r"(?<=[A-Za-z0-9)])\s*(?:-{1,2}>|=>|⟶|->)\s*(?=\d*[A-Z(])", " → ", text)
+    return text
+
+
 def _clean(text: str) -> str:
     """Join lines and undo the usual OCR slips in printed math."""
     lines = [ln.strip() for ln in text.replace("\r", "").split("\n")]
@@ -117,9 +166,12 @@ def _clean(text: str) -> str:
     text = re.sub(r"\+(\s*\+)+", "+", text)
     text = re.sub(r"(?<=\s)--(?=\s)", "-", text)
     text = re.sub(r"(?<=[a-z])\.(?=\))", "", text)  # "3b.)" -> "3b)"
+    text = _fix_science(text)
     text = _fix_x(text)
     # a raised power right after a closing bracket is read as a plain digit or a quote: (7x+3b)3 -> (7x+3b)^3
-    text = re.sub(r"\)\s?([23])(?=\s*[-+=)]|\s*$|\s+\S)", r")^\1", text)
+    # but a group in a chemical formula keeps its subscript: Ca(OH)2, Al2(SO4)3
+    text = re.sub(r"(\([^()]*\))\s?([23])(?=\s*[-+=)→]|\s*$|\s+\S)",
+                  lambda m: m.group(0) if re.fullmatch(r"\([A-Z][A-Za-z0-9]*\)", m.group(1)) else f"{m.group(1)}^{m.group(2)}", text)
     # two brackets side by side are multiplied: "(7x + 3b) (5x + 3b)" -> "(7x + 3b)(5x + 3b)"
     text = re.sub(r"\)\s+\(", ")(", text)
     # drop question numbers and part labels at the start: "2. ", "২. ", "ক) ", "(a) "
@@ -317,7 +369,8 @@ def read(image: bytes, mime: str) -> dict:
     """{"text", "engine", "note", "check", "problems"}; raises OcrUnavailable if nothing can read photos here.
     note: bangla_missing (this computer cannot read Bangla), unreadable, garbled (odd marks or brackets that do
     not match: the student must fix it before solving), nothing_read. check: ask the student
-    to look the text over, because the readings disagreed or a part had to be rebuilt. problems: a page with
+    to look the text over, because the readings disagreed or a part had to be rebuilt. readings: every cleaned
+    reading of the photo that took part in the vote (the "understood" card marks a number that they do not agree on). problems: a page with
     several numbered problems or ক/খ/গ parts, one ready-to-solve question each (otherwise a list of one)."""
     got = _flag_garbled(_read_plain(image, mime))
     got.setdefault("problems", [got["text"]] if got.get("text") else [])
@@ -381,14 +434,15 @@ def _read_plain(image: bytes, mime: str) -> dict:
             if prose and _mostly_words(prose) and (bangla_ok or not win):
                 # a worded question (Bangla or English): Tesseract reads sentences far better than Windows
                 text, sure = _choose(tess)
-                return _result(text, f"tesseract ({lang})", None if bangla_ok else "bangla_missing", sure)
+                return {**_result(text, f"tesseract ({lang})", None if bangla_ok else "bangla_missing", sure), "readings": tess}
             # printed math: every reading from both engines votes
             # vote on the math only: "2, সরল করো: (7x…" and "(7x…" are the same reading
-            text, sure = _choose([re.sub(r"^[^()=]{0,40}?:\s*(?=\()", "", t) for t in tess + win])
+            votes = [re.sub(r"^[^()=]{0,40}?:\s*(?=\()", "", t) for t in tess + win]
+            text, sure = _choose(votes)
             if bangla_ok and prose and not re.search(r"[ঀ-৿]", text):
                 text = _bangla_lead(prose) + text
             engine = "tesseract + windows" if tess and win else ("windows" if win else f"tesseract ({lang})")
-            return _result(text, engine, None if bangla_ok else "bangla_missing", sure)
+            return {**_result(text, engine, None if bangla_ok else "bangla_missing", sure), "readings": votes}
     if have["gemini"]:
         return {"text": llm.read_photo(image, mime), "engine": "gemini", "note": None, "check": False}
     return {"text": "", "engine": None, "note": "nothing_read", "check": True}
