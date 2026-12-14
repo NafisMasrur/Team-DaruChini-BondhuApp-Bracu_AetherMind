@@ -42,7 +42,9 @@ def main():
         except Exception as error:
             results[s['id']] = {'status': 'failed', 'error': str(error)}
             print('FAILED', s['id'], str(error))
-        status_path.write_text(json.dumps(results, indent=2), encoding='utf-8')
+        pending = status_path.with_suffix('.tmp')
+        pending.write_text(json.dumps(results, indent=2), encoding='utf-8')
+        pending.replace(status_path)
 
 if __name__ == '__main__':
     main()

@@ -1,6 +1,32 @@
 {
+  "ssc-chemistry-2025": {
+    "status": "downloaded",
+    "path": "pdfs/SSC/chemistry/bn/2025/ssc-chemistry-2025.pdf",
+    "sha256": "9c26c8fd5b948bc2c84edef4ff9dfba557feb84f01c2acdba629873642779cc1",
+    "bytes": 2030243
+  },
+  "ssc-general_math-2025": {
+    "status": "downloaded",
+    "path": "pdfs/SSC/general_math/bn/2025/ssc-general_math-2025.pdf",
+    "sha256": "787fea84cdb007a89df8566c60af92324001c2f1d400c61750da0e174d973515",
+    "bytes": 5736808
+  },
+  "ssc-higher_math-2023-2024": {
+    "status": "downloaded",
+    "path": "pdfs/SSC/higher_math/bn/2023-2024/ssc-higher_math-2023-2024.pdf",
+    "sha256": "a31d3a4c14746be70d80e9a4396351aa1b6b926055e78e35170f0278abe41990",
+    "bytes": 2338409
+  },
+  "ssc-higher_math-2025": {
+    "status": "downloaded",
+    "path": "pdfs/SSC/higher_math/bn/2025/ssc-higher_math-2025.pdf",
+    "sha256": "b31dc98c79782a704fcc3c5649177ec449304b72fee3ad7559d071392881f14d",
+    "bytes": 2520998
+  },
   "ssc-physics-2025": {
-    "status": "failed",
-    "error": "<urlopen error [Errno 11001] getaddrinfo failed>"
+    "status": "downloaded",
+    "path": "pdfs/SSC/physics/bn/2025/ssc-physics-2025.pdf",
+    "sha256": "c3828dddca38bdfa7ec7ea31bd5b579b94114b68bc33cf48a5f3ffd4dda8f9e6",
+    "bytes": 2377160
   }
 }

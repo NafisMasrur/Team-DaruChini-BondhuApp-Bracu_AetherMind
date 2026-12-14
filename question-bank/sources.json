@@ -35,7 +35,7 @@
       "url": "https://chancellorpb.com/wp-content/uploads/2025/07/12.-Physics-Board-Que.-Solution-2025-PDFCP.pdf",
       "format": "pdf",
       "verification": "PDF opened; individual board completeness not audited",
-      "downloaded": false
+      "downloaded": true
     },
     {
       "id": "ssc-chemistry-2025",
@@ -52,7 +52,7 @@
       "url": "https://chancellorpb.com/wp-content/uploads/2025/07/13.-Chemistry-Board-Que.-Solution-2025-PDFCP.pdf",
       "format": "pdf",
       "verification": "PDF opened; individual board completeness not audited",
-      "downloaded": false
+      "downloaded": true
     },
     {
       "id": "ssc-higher_math-2025",
@@ -69,7 +69,7 @@
       "url": "https://chancellorpb.com/wp-content/uploads/2025/07/15.-Higher-Math-Board-Question-Solution-Link-2025.pdf",
       "format": "pdf",
       "verification": "PDF opened; individual board completeness not audited",
-      "downloaded": false
+      "downloaded": true
     },
     {
       "id": "ssc-general_math-2025",
@@ -86,7 +86,7 @@
       "url": "https://chancellorpb.com/wp-content/uploads/2025/07/03.-Math-Board-Question-Solution.pdf",
       "format": "pdf",
       "verification": "PDF opened; individual board completeness not audited",
-      "downloaded": false
+      "downloaded": true
     },
     {
       "id": "ssc-general_math-2023-2024",
@@ -369,6 +369,158 @@
       "url": "https://cognify-quiz.com/exams/bangladesh-hsc",
       "format": "web",
       "verification": "Archive lists Physics, Chemistry and Higher Math; years are archive-wide, not every subject or board. Completeness/language unverified.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-36",
+      "level": "HSC",
+      "subject": "physics",
+      "papers": [
+        1
+      ],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/hsc/subject/%E0%A6%AA%E0%A6%A6%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A5-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%BE%E0%A6%A8-%E0%A7%A7%E0%A6%AE-%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-41",
+      "level": "SSC",
+      "subject": "chemistry",
+      "papers": [],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/ssc/subject/%E0%A6%B0%E0%A6%B8%E0%A6%BE%E0%A6%AF%E0%A6%BC%E0%A6%A8-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%BE%E0%A6%A8",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-37",
+      "level": "HSC",
+      "subject": "physics",
+      "papers": [
+        2
+      ],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/hsc/subject/%E0%A6%AA%E0%A6%A6%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A5-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%BE%E0%A6%A8-%E0%A7%A8%E0%A6%AF%E0%A6%BC-%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-42",
+      "level": "SSC",
+      "subject": "physics",
+      "papers": [],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/ssc/subject/%E0%A6%AA%E0%A6%A6%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%A5-%E0%A6%AC%E0%A6%BF%E0%A6%9C%E0%A7%8D%E0%A6%9E%E0%A6%BE%E0%A6%A8",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-49",
+      "level": "HSC",
+      "subject": "chemistry",
+      "papers": [
+        1
+      ],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/hsc/subject/%E0%A6%B0%E0%A6%B8%E0%A6%BE%E0%A6%AF%E0%A6%BC%E0%A6%A8-%E0%A7%A7%E0%A6%AE-%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-46",
+      "level": "SSC",
+      "subject": "higher_math",
+      "papers": [],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/ssc/subject/%E0%A6%89%E0%A6%9A%E0%A7%8D%E0%A6%9A%E0%A6%A4%E0%A6%B0-%E0%A6%97%E0%A6%A3%E0%A6%BF%E0%A6%A4",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-58",
+      "level": "HSC",
+      "subject": "chemistry",
+      "papers": [
+        2
+      ],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/hsc/subject/%E0%A6%B0%E0%A6%B8%E0%A6%BE%E0%A6%AF%E0%A6%BC%E0%A6%A8-%E0%A7%A8%E0%A6%AF%E0%A6%BC-%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-51",
+      "level": "SSC",
+      "subject": "general_math",
+      "papers": [],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/ssc/subject/%E0%A6%B8%E0%A6%BE%E0%A6%A7%E0%A6%BE%E0%A6%B0%E0%A6%A3-%E0%A6%97%E0%A6%A3%E0%A6%BF%E0%A6%A4",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-57",
+      "level": "HSC",
+      "subject": "higher_math",
+      "papers": [
+        1
+      ],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/hsc/subject/%E0%A6%89%E0%A6%9A%E0%A7%8D%E0%A6%9A%E0%A6%A4%E0%A6%B0-%E0%A6%97%E0%A6%A3%E0%A6%BF%E0%A6%A4-%E0%A7%A7%E0%A6%AE-%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
+      "downloaded": false
+    },
+    {
+      "id": "somadhan-63",
+      "level": "HSC",
+      "subject": "higher_math",
+      "papers": [
+        2
+      ],
+      "language": "bn",
+      "years": [],
+      "kind": "online_collection",
+      "publisher": "Somadhan",
+      "url": "https://somadhan.app/board-questions/hsc/subject/%E0%A6%89%E0%A6%9A%E0%A7%8D%E0%A6%9A%E0%A6%A4%E0%A6%B0-%E0%A6%97%E0%A6%A3%E0%A6%BF%E0%A6%A4-%E0%A7%A8%E0%A6%AF%E0%A6%BC-%E0%A6%AA%E0%A6%A4%E0%A7%8D%E0%A6%B0",
+      "format": "web",
+      "verification": "Subject collection. Individual years and board coverage require review.",
       "downloaded": false
     }
   ]
