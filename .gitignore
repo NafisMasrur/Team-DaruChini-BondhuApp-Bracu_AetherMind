@@ -9,3 +9,8 @@ Thumbs.db
 backend/*.log
 backend/demo-report-*.csv
 backup-pre-*/
+
+# never commit secrets, local databases or logs
+.env
+*.db
+*.log
