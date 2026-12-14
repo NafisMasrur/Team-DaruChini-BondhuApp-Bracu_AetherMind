@@ -31,6 +31,7 @@ The code lives in [`backend/`](backend/). This file explains the backend and kee
 | Ask Bondhu | `POST /ask`, `POST /ask/creative`, `POST /ask/photo`, `POST /ask/photo/read`, `GET /ask/photo/status`, `POST /ask/{doubt_id}/report` |
 | Problem library | `GET /math/types`, `POST /math/solve`, `POST /math/check-steps` |
 | Reports | `GET /report/weekly`, `GET /report/parent` |
+| Photo misreads | `POST /misread`, `GET /misread/mine`, `GET /misread/can-review`, `GET /misread/review`, `PATCH /misread/{id}` (review page: `/misreads`) |
 
 Full spec: `backend/openapi.json`, or open `http://127.0.0.1:8000/docs` while the server runs.
 More detail: `backend/README.md`, `backend/TYPES.md` (math types) and `backend/SCIENCE_TYPES.md` (physics and chemistry).

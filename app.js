@@ -2719,6 +2719,37 @@
         <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoConfirm">✓ ${L('ঠিক আছে, সমাধান করো', 'Looks right, solve it')}</button>
         <button type="button" class="socratic-btn" id="btnPhotoEdit">✎ ${L('সংশোধন করো', 'Correct it')}</button>
         <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${L('বাতিল', 'Cancel')}</button>
+      </div>
+      <div style="margin-top:5px;"><button type="button" class="socratic-btn" id="btnPhotoMisread" style="font-size:12px;">⚠️ ${L('ভুল বুঝেছে? জানাও', 'Misread? Tell us')}</button></div>`;
+  }
+
+  // "ভুল বুঝেছে? জানাও": the student writes the question as it really is; the reading and the fix are kept in the
+  // local database (POST /misread) so the team can see which misreads happen most. Then the fixed text is solved.
+  function photoMisreadHtml(d, bn) {
+    const L = (b, e) => (bn ? b : e);
+    if (d.misreadDone) {
+      const mine = d.misreadMine || [];
+      return `
+        <div style="font-size:12.5px;font-weight:800;color:#1f6b66;">✅ ${L('ধন্যবাদ! তোমার ঠিক করা লেখাটা জমা হয়েছে। এতে Bondhu ছবি পড়া আরও ভালো শিখবে।', 'Thanks! Your fix was saved, so Bondhu can learn to read photos better.')}</div>
+        ${mine.length ? `<details style="margin-top:4px;font-size:11.5px;color:#334E6F;"><summary style="cursor:pointer;font-weight:700;">${L('আমার পাঠানো রিপোর্ট', 'My reports')} (${bn ? toBnDigits(mine.length) : mine.length})</summary>
+          ${mine.slice(0, 5).map((m) => `<div style="margin:4px 0;padding:4px 6px;background:#fff;border:1px solid #dcebe6;border-radius:7px;">
+            <div><s style="color:#9a3412;">${esc(m.read_text.slice(0, 120))}</s></div><div style="font-weight:700;color:#0f3b37;">${esc(m.corrected_text.slice(0, 120))}</div>
+            <div style="font-size:10.5px;color:#5b7a76;">${m.status === 'fixed' ? L('দল ঠিক করেছে ✓', 'Fixed by the team ✓') : m.status === 'seen' ? L('দল দেখেছে', 'Seen by the team') : L('দলের দেখার অপেক্ষায়', 'Waiting for the team')}</div></div>`).join('')}</details>` : ''}
+        <div class="socratic-choice-row" style="margin-top:6px;">
+          <button type="button" class="socratic-btn socratic-btn--solid" id="btnMisreadSolve">✓ ${L('ঠিক করা প্রশ্নটা সমাধান করো', 'Solve the fixed question')}</button>
+          <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${L('বন্ধ করো', 'Close')}</button>
+        </div>`;
+    }
+    return `
+      <div style="font-size:12.5px;font-weight:800;color:#0f3b37;margin-bottom:3px;">⚠️ ${L('ভুল বুঝেছে? জানাও', 'Misread? Tell us')}</div>
+      <div style="font-size:11.5px;color:#334E6F;margin-bottom:3px;">${L('আমি ছবি থেকে পড়েছি:', 'I read from the photo:')}</div>
+      <div style="font-size:12px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:4px 7px;margin-bottom:5px;white-space:pre-wrap;">${esc(d.text || '')}</div>
+      <label for="photoMisreadText" style="display:block;font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:3px;">${L('বইয়ে প্রশ্নটা আসলে কী লেখা আছে? ঠিক করে লেখো:', 'What does the book really say? Write it correctly:')}</label>
+      <textarea id="photoMisreadText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid #a7cfc6;border-radius:9px;resize:vertical;">${esc(d.misreadText != null ? d.misreadText : photoEditedText(d))}</textarea>
+      ${d.misreadError ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;">${esc(d.misreadError)}</div>` : ''}
+      <div class="socratic-choice-row" style="margin-top:6px;">
+        <button type="button" class="socratic-btn socratic-btn--solid" id="btnMisreadSend"${d.misreadSending ? ' disabled' : ''}>📨 ${d.misreadSending ? L('পাঠাচ্ছি…', 'Sending…') : L('জানাও', 'Send')}</button>
+        <button type="button" class="socratic-btn" id="btnMisreadBack">↩ ${L('ফিরে যাও', 'Back')}</button>
       </div>`;
   }
 
@@ -2731,6 +2762,8 @@
       body = `<div style="font-size:12.5px;font-weight:700;color:#1f6b66;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
     } else if (d.status === 'error') {
       body = `<div style="font-size:12.5px;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
+    } else if (d.misread) {
+      body = photoMisreadHtml(d, bn);
     } else if (photoUnderstood(d)) {
       body = photoCardHtml(d, photoUnderstood(d), bn);
     } else {
@@ -2755,7 +2788,8 @@
         <div class="socratic-choice-row" style="margin-top:6px;">
           <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoSolve">✅ ${garbled && d.warnAgain ? (bn ? 'ঠিক আছে, তবু সমাধান করো' : 'It is right, solve anyway') : many ? (bn ? 'বাছাই করা সবগুলো সমাধান করো' : 'Solve the ticked ones') : (bn ? 'সমাধান করো' : 'Solve')}</button>
           <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${bn ? 'বাতিল' : 'Cancel'}</button>
-        </div>`;
+        </div>
+        ${many ? '' : `<div style="margin-top:5px;"><button type="button" class="socratic-btn" id="btnPhotoMisread" style="font-size:12px;">⚠️ ${bn ? 'ভুল বুঝেছে? জানাও' : 'Misread? Tell us'}</button></div>`}`;
     }
     return `
       <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;background:#eef6f3;border:1px solid #c8e0da;border-radius:12px;">
@@ -2791,6 +2825,42 @@
       if (!txt) return;
       photoDraft = null; renderPhotoTray();
       sendPhotoQuestion(txt, d.url, d.name);
+    };
+    const misreadBtn = document.getElementById('btnPhotoMisread');
+    if (misreadBtn) misreadBtn.onclick = () => {
+      // start from what the student already fixed in the text box, if anything
+      const box = document.getElementById('photoDraftText');
+      if (box && photoDraft.misreadText == null) photoDraft.misreadText = box.value;
+      photoDraft.misread = true; photoDraft.misreadError = ''; renderPhotoTray();
+    };
+    const misreadBack = document.getElementById('btnMisreadBack');
+    if (misreadBack) misreadBack.onclick = () => { photoDraft.misread = false; renderPhotoTray(); };
+    const misreadBox = document.getElementById('photoMisreadText');
+    if (misreadBox) {
+      misreadBox.oninput = () => { if (photoDraft) photoDraft.misreadText = misreadBox.value; };
+      misreadBox.focus();
+    }
+    const misreadSend = document.getElementById('btnMisreadSend');
+    if (misreadSend) misreadSend.onclick = () => {
+      const d = photoDraft;
+      const bn = state.lang === 'bn';
+      const fixed = (misreadBox ? misreadBox.value : '').trim();
+      const same = (a) => String(a || '').replace(/\s+/g, ' ').trim();
+      if (!fixed) { d.misreadError = bn ? 'ঠিক লেখাটা লেখো।' : 'Write the correct text.'; renderPhotoTray(); return; }
+      if (same(fixed) === same(d.text)) { d.misreadError = bn ? 'লেখাটা আগের মতোই আছে। যেখানে ভুল পড়েছে সেটা ঠিক করে দাও।' : 'The text is the same as before. Fix the part that was read wrongly.'; renderPhotoTray(); return; }
+      const u = d.understood || {};
+      const chap = u.chapter ? (u.chapter.bn || u.chapter.en || '') : '';
+      d.misreadSending = true; d.misreadError = ''; renderPhotoTray();
+      const eng = window.BondhuEngine;
+      eng.call('/misread', { method: 'POST', body: { read_text: d.text, corrected_text: fixed, ocr_engine: String(d.engine || '').slice(0, 40), ocr_note: String(d.note || '').slice(0, 40), subject: String(u.subject_en || '').slice(0, 40), chapter: String(chap).slice(0, 120) } })
+        .then(() => eng.call('/misread/mine').catch(() => ({ items: [] })))
+        .then((r) => { if (photoDraft !== d) return; Object.assign(d, { misreadSending: false, misreadDone: true, misreadFixed: fixed, misreadMine: r.items || [] }); renderPhotoTray(); })
+        .catch((e) => { if (photoDraft !== d) return; Object.assign(d, { misreadSending: false, misreadError: (bn ? 'পাঠানো যায়নি: ' : 'Could not send: ') + String(e.message || e) }); renderPhotoTray(); });
+    };
+    const misreadSolve = document.getElementById('btnMisreadSolve');
+    if (misreadSolve) misreadSolve.onclick = () => {
+      const d = photoDraft; photoDraft = null; renderPhotoTray();
+      sendPhotoQuestion(d.misreadFixed, d.url, d.name);
     };
     const editBtn = document.getElementById('btnPhotoEdit');
     if (editBtn) editBtn.onclick = () => {
@@ -2835,7 +2905,7 @@
         .then((r) => {
           if (photoDraft !== mine) return;
           if (!r.read_text) Object.assign(mine, { status: 'error', error: state.lang === 'bn' ? 'ছবিতে কোনো লেখা খুঁজে পাইনি। আলো ঠিক রেখে আবার তোলো, অথবা প্রশ্নটা টাইপ করো।' : "I couldn't find any writing in the photo. Try a clearer photo, or type the question." });
-          else Object.assign(mine, { status: 'ready', text: r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [], understood: r.understood || null, edits: {} });
+          else Object.assign(mine, { status: 'ready', text: r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [], understood: r.understood || null, engine: r.ocr_engine || '', edits: {} });
           renderPhotoTray();
         })
         .catch((e) => { if (photoDraft === mine) { Object.assign(mine, { status: 'error', error: String(e.message || e) }); renderPhotoTray(); } });

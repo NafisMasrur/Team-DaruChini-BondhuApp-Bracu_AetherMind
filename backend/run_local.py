@@ -26,7 +26,8 @@ FILES = {"reaction-lab.js", "live-values.js", "lesson-topics.js", "lessons.html"
          "videos.js", "related-videos.js", "sims.html", "sims.js", "sims.css",
          "practice-bank.js", "practice-picker.js", "practice-picker.css", "campus.html", "ui.css",
          "student.html", "student.js", "college.html", "college.js", "portal.css", "portal-common.js",
-         "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js"}
+         "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js",
+         "misreads.html", "misreads.js"}
 
 app.mount("/fonts", StaticFiles(directory=FRONT / "fonts"), name="fonts")
 
@@ -39,6 +40,11 @@ def home():
 @app.get("/college", include_in_schema=False)
 def college_portal():
     return FileResponse(FRONT / "college.html", headers=NO_CACHE)
+
+
+@app.get("/misreads", include_in_schema=False)
+def misread_review():
+    return FileResponse(FRONT / "misreads.html", headers=NO_CACHE)
 
 
 @app.get("/questions", include_in_schema=False)
