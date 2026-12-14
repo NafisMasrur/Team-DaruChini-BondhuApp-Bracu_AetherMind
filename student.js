@@ -9,11 +9,12 @@
     report: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     learn: '<path d="M2 8l10-5 10 5-10 5L2 8Zm4 2v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
-  const DEMO = [{label: '🎓 Demo Student', phone: '01999000001', pin: '2468'}];   // seeded local demo account
+  const DEMO = [{label: '🎓 তাসনিম (ডেমো)', phone: '01999000001', pin: '2468'}, {label: '📝 লাইভ পরীক্ষা: Demo Student', phone: '01700000003', pin: '3333'}];   // seeded local demo accounts
   const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
   let mine = null, current = null, view = 'home', instTab = 'attendance';
   let sitting = null, timer = null, offset = 0, saveQueue = Promise.resolve(), saveError = false;
   const recoveryCache = {};
+  const SUP = window.StudentSupport({campus: () => current, openSupport: async () => { instTab = 'support'; await go('inst'); }});
 
   // ------------------------------------------------------------ navigation
   function buildNav() {
@@ -140,7 +141,7 @@
       learn.append(b); box.append(learn);
       return;
     }
-    const [exams, rep, support] = await Promise.all([campusApi('/exams'), campusApi('/my-report'), campusApi('/my-support')]);
+    const [exams, rep, support, extra] = await Promise.all([campusApi('/exams'), campusApi('/my-report'), campusApi('/my-support'), SUP.todayTasks()]);
     const ongoing = exams.filter(e => e.phase === 'ongoing' && !e.submitted);
     const next = ongoing[0] || exams.filter(e => e.phase === 'upcoming').sort((a, b) => a.opens_at - b.opens_at)[0];
     const grid = document.createElement('div'); grid.className = 'grid';
@@ -153,6 +154,7 @@
     const tasks = [];
     for (const e of ongoing) tasks.push(`পরীক্ষা দাও: ${esc(e.title)}`);
     for (const s of support.filter(s => s.status === 'scheduled')) tasks.push(`শিক্ষকের সাথে consultation: ${esc(s.topic)} · ${esc(when(s.scheduled_at))}`);
+    tasks.push(...extra);
     const ready = rep.mistakes.filter(m => m.explain_ready).length;
     if (ready) tasks.push(`${bn(ready)}টি ভুল প্রশ্নের ব্যাখ্যা দেখো`);
     const taskCard = document.createElement('div'); taskCard.className = 'card';
@@ -217,10 +219,11 @@
     }
   }
   async function supportList() {
-    const rows = await campusApi('/my-support');
+    const [panel, rows] = await Promise.all([SUP.supportPanel(), campusApi('/my-support')]);
     const wrap = document.createElement('div');
-    wrap.innerHTML = '<p>পরীক্ষার পর শিক্ষক কোনো topic-এ আলাদা করে সাহায্যের সময় দিলে এখানে দেখাবে।</p>' + (rows.length ? rows.map(s => `<div class="card" style="margin-bottom:10px"><div class="row between"><strong>${esc(s.topic)}</strong>${badge(s.status)}</div>
-      <p class="tight">${esc(s.question_type)}</p>${s.scheduled_at ? `<p class="tight">🗓 ${esc(when(s.scheduled_at))}</p>` : ''}${s.message ? `<p class="tight">শিক্ষক: “${esc(s.message)}”</p>` : ''}</div>`).join('') : '<p class="empty">এখনো কোনো consultation invitation নেই।</p>');
+    wrap.innerHTML = (rows.length ? '<h3>আগের topic follow-up</h3>' : '') + (rows.length ? rows.map(s => `<div class="card" style="margin-bottom:10px"><div class="row between"><strong>${esc(s.topic)}</strong>${badge(s.status)}</div>
+      <p class="tight">${esc(s.question_type)}</p>${s.scheduled_at ? `<p class="tight">🗓 ${esc(when(s.scheduled_at))}</p>` : ''}${s.message ? `<p class="tight">শিক্ষক: “${esc(s.message)}”</p>` : ''}</div>`).join('') : '');
+    wrap.prepend(panel);
     return wrap;
   }
 
@@ -239,7 +242,7 @@
           <p class="tight">${esc(e.subjects.map(s => SUBJECT[s] || s).join(', '))} · ${bn(e.count)}টি প্রশ্ন · ${bn(e.duration_minutes)} মিনিট</p>
           <p class="tight">${esc(when(e.opens_at))} – ${esc(when(e.closes_at))}</p>${e.score !== null && e.score !== undefined ? `<p class="stat" style="font-size:22px">${bn(e.score)} / ${bn(e.count)}</p>` : ''}`;
         if (e.phase === 'ongoing' && !e.submitted) { const b = document.createElement('button'); b.textContent = e.sitting_id ? 'চালিয়ে যাও' : 'শুরু করো'; b.onclick = safe(() => startExam(e)); card.append(b); }
-        if (e.submitted) { const b = document.createElement('button'); b.className = 'ghost small'; b.textContent = e.explain_ready ? 'ফলাফল ও ব্যাখ্যা' : 'ফলাফল দেখো'; b.onclick = safe(() => go('report')); card.append(b); }
+        if (e.submitted) { const b = document.createElement('button'); b.className = 'ghost small'; b.textContent = 'ফলাফল ও বিশ্লেষণ'; b.onclick = safe(() => SUP.resultView(e.sitting_id)); card.append(b); }
         grid.append(card);
       }
       wrap.append(grid);
@@ -323,6 +326,7 @@
       line.textContent = new Date(r.at).toLocaleDateString('bn-BD') + ' · ' + r.topic + ' · ' + bn(r.score) + '/' + bn(r.total);
       if(r.cq)line.textContent+=' অংশের উত্তর দিয়েছ · পূর্ণমান '+bn(r.cq.length*10);
       card.append(line,r.cq?cqReview(r):mockReview(r));
+      if (current && !r.cq) line.append(' ', SUP.shareButton(r));
     }
     return card;
   }
@@ -331,12 +335,14 @@
     if (sitting && !sitting.submitted && sitting.exam.id !== e.id) throw new Error('আগের পরীক্ষাটি আগে জমা দাও।');
     sitting = await api('/campus/exams/' + e.id + '/start', 'POST');
     sitting.exam = e; offset = sitting.server_time * 1000 - Date.now(); saveError = false;
+    await SUP.loadCq(sitting);
     await go('sitting');
     $('pageTitle').textContent = 'পরীক্ষা';
     $('sittingTitle').textContent = e.title;
     $('result').replaceChildren();
     $('sittingQuestions').replaceChildren();
     sitting.questions.forEach((q, i) => {
+      if (q.kind === 'cq') { $('sittingQuestions').append(SUP.cqFieldset(q, i, sitting, () => { $('saveState').textContent = 'লিখছ…'; progress(); })); return; }
       const f = document.createElement('fieldset'); f.disabled = sitting.submitted;
       const l = document.createElement('legend'); l.textContent = bn(i + 1) + '. ' + q.text; f.append(l);
       q.options.forEach((option, j) => {
@@ -355,7 +361,8 @@
     if (sitting.submitted) showResult(sitting.result); else { timer = setInterval(tick, 500); tick(); }
   }
   function progress() {
-    const n = sitting.questions.length, done = Object.keys(sitting.answers).length;
+    const n = sitting.questions.length;
+    const done = sitting.questions.filter((q, i) => q.kind === 'cq' ? q.parts.some(p => (sitting.cqText?.[i + '|' + p.label] || '').trim()) : sitting.answers[String(i)] !== undefined).length;
     $('answeredCount').textContent = `উত্তর দিয়েছ ${bn(done)} / ${bn(n)}`;
     $('answeredBar').style.width = (n ? done / n * 100 : 0) + '%';
   }
@@ -376,11 +383,12 @@
   }
   async function submit(expired = false) {
     if (sitting.submitted) return;
-    const missing = sitting.questions.length - Object.keys(sitting.answers).length;
+    const missing = sitting.questions.filter((q, i) => q.kind === 'cq' ? !q.parts.some(p => (sitting.cqText?.[i + '|' + p.label] || '').trim()) : sitting.answers[String(i)] === undefined).length;
     if (!expired && missing > 0 && !confirm(`${bn(missing)}টি প্রশ্নের উত্তর এখনো দাওনি। তবুও জমা দেবে?`)) return;
     $('submitExam').disabled = true;
     try {
       await saveQueue;
+      await SUP.flushCq(sitting).catch(() => { if (!expired) throw new Error('সৃজনশীলের উত্তর save হয়নি। Internet ঠিক করে আবার জমা দাও।'); });
       if (saveError && !expired) { await queueSave(); if (saveError) throw new Error('উত্তর save হয়নি। Internet ঠিক করে আবার জমা দাও।'); }
       const data = await api('/campus/sittings/' + sitting.sitting_id + '/submit', 'POST');
       sitting.submitted = true; clearInterval(timer); showResult(data.result);
@@ -389,11 +397,16 @@
   function showResult(result) {
     $('submitExam').hidden = true; $('timer').textContent = 'জমা হয়েছে'; $('timer').className = 'timer'; $('saveState').textContent = 'তোমার উত্তর জমা হয়েছে।';
     $('sittingQuestions').querySelectorAll('fieldset').forEach(f => f.disabled = true);
-    const right = result.filter(r => r.outcome === 'correct').length;
-    const pct = result.length ? Math.round(right / result.length * 100) : 0;
-    $('result').innerHTML = `<div class="result-hero"><div style="font-size:30px" aria-hidden="true">${pct >= 80 ? '🎉' : pct >= 50 ? '👏' : '💪'}</div><div class="score stat">${bn(right)} / ${bn(result.length)}<small>সঠিক · ${bn(pct)}%</small></div>
+    const mcq = result.filter(r => sitting.questions[r.question]?.kind !== 'cq');
+    const right = mcq.filter(r => r.outcome === 'correct').length;
+    const pct = mcq.length ? Math.round(right / mcq.length * 100) : 0;
+    const cqCount = sitting.questions.filter(q => q.kind === 'cq').length;
+    $('result').innerHTML = `<div class="result-hero"><div style="font-size:30px" aria-hidden="true">${pct >= 80 ? '🎉' : pct >= 50 ? '👏' : '💪'}</div><div class="score stat">${bn(right)} / ${bn(mcq.length)}<small>MCQ সঠিক · ${bn(pct)}%${cqCount ? ` · সৃজনশীল ${bn(cqCount)}টির নম্বর শিক্ষক দেবেন` : ''}</small></div>
       <div class="meter" style="margin:12px auto 0;max-width:320px"><span style="width:${pct}%"></span></div></div><p>তোমার শিক্ষক topic ও প্রশ্নের ধরন অনুযায়ী ফল দেখতে পাবেন। পরীক্ষার সময় শেষ হলে ভুল প্রশ্নের পাশে “বুঝিয়ে দাও” খুলবে।</p><div class="result-list">` +
-      result.map(r => `<p class="tight">${bn(r.question + 1)}. ${esc(r.topic)} / ${esc(r.question_type)} — ${badge(r.outcome === 'correct' ? 'on_track' : r.outcome === 'incorrect' ? 'needs_support' : 'early_signal', r.outcome === 'correct' ? 'সঠিক' : STATUS[r.outcome])}</p>`).join('') + '</div>';
+      result.map(r => `<p class="tight">${bn(r.question + 1)}. ${esc(r.topic)} / ${esc(r.question_type)} — ${Support.outChip(r.outcome)}</p>`).join('') + '</div>';
+    const open = document.createElement('button'); open.type = 'button'; open.textContent = 'ফলাফল ও বিশ্লেষণ দেখো';
+    open.onclick = safe(() => SUP.resultView(sitting.sitting_id));
+    $('result').querySelector('.result-hero').append(open);
     Portal.reveal($('result'));
     $('result').scrollIntoView({behavior: Portal.reduced() ? 'auto' : 'smooth', block: 'start'});
   }
@@ -527,7 +540,7 @@
     box.append(mockHistory(), practiceCard());
     if (!current) return;
     const p = document.createElement('p'); p.textContent = `${current.name} · ${current.classroom}। শুধু তুমি ও তোমার শিক্ষক এই report দেখতে পান।`;
-    box.append(p, await reportBody());
+    box.append(p, await SUP.historyPanel(), await reportBody());
   }
 
   // ------------------------------------------------------------ Learn
@@ -568,6 +581,7 @@
       Portal.authForm(boot, 'আবার সাইন ইন করো', DEMO);
       return;
     }
+    Support.bell(n => SUP.onNotification(n));
     const mock = location.hash === '#mock';
     await go(mock ? 'exams' : 'home');
     if (mock) {

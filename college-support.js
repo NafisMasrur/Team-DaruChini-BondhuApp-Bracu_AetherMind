@@ -1,0 +1,374 @@
+/* /college: teacher inbox, academic weakness dashboard with the student x topic heatmap, student profile,
+   CQ marking per subpart, consultations (individual / group) and practice / reassessment.
+   Every figure is computed by the API from real answers; nothing here is made up. */
+window.CollegeSupport = (ctx) => {
+  'use strict';
+  const {esc, bn, api, toast, safe, when, day, toLocalInput, fromLocalInput} = Portal;
+  const S = window.Support;
+  const {C, el, button} = ctx;
+  const tone = s => ({strong: 'g', practice: 'y', intervention: 'r'}[s] || '');
+  const SHORT = {strong: 'ভালো', practice: 'অনুশীলন', intervention: 'সাহায্য', insufficient: 'তথ্য কম'};
+  const trendBars = rows => rows.length ? `<div class="trend" role="img" aria-label="পরীক্ষাভিত্তিক নম্বরের ধারা">${rows.map(t => `<span class="${tone(t.mastery >= 75 ? 'strong' : t.mastery >= 50 ? 'practice' : 'intervention')}" style="height:${Math.max(6, t.mastery || 0)}%" title="${esc(t.title)} · ${t.mastery}%"><small>${bn(t.mastery)}</small></span>`).join('')}</div>
+    <p class="tight muted" style="font-size:12px">${rows.map(t => esc(t.title.replace(/ \(ডেমো\)$/, ''))).join(' → ')}</p>` : '<p class="muted">এখনো কোনো নম্বর নেই।</p>';
+
+  // ------------------------------------------------------------ inbox
+  let inboxFilter = 'open';
+  async function inbox(box) {
+    const data = await api(C('/inbox' + (inboxFilter ? '?status=' + inboxFilter : '')));
+    const open = Object.entries(data.counts).filter(([k]) => k !== 'resolved').reduce((a, [, v]) => a + v, 0);
+    const panel = el('div', {className: 'panel'}, `<p class="tight">${data.role === 'admin' ? 'প্রতিষ্ঠানের সব অনুরোধ। যে section-বিষয়ে শিক্ষক নেই, সেগুলো সরাসরি আপনার কাছে আসে; চাইলে ঠিক শিক্ষককে দিতে পারেন।' : 'আপনার section ও বিষয়ের শিক্ষার্থীদের পাঠানো অনুরোধ। অন্য শিক্ষকের অনুরোধ এখানে আসে না।'}</p>`);
+    const filters = el('div', {className: 'inbox-filters'});
+    const opts = [['open', `খোলা (${bn(open)})`], ['', 'সব'], ...Object.keys(S.REQ).map(k => [k, `${S.REQ[k]} (${bn(data.counts[k] || 0)})`])];
+    for (const [k, n] of opts) {
+      const b = button(n, async () => { inboxFilter = k; await ctx.go('inbox'); }, 'ghost small');
+      b.setAttribute('aria-pressed', k === inboxFilter); filters.append(b);
+    }
+    panel.append(filters);
+    if (!data.items.length) panel.append(el('p', {className: 'empty', textContent: 'এই তালিকায় কোনো অনুরোধ নেই।'}));
+    for (const r of data.items) {
+      const row = el('button', {type: 'button', className: 'inbox-row' + (r.status === 'new' ? ' fresh' : '')},
+        `<div><strong>${esc(r.student.name)}</strong> <span class="meta">Roll ${esc(bn(r.roll))} · ${esc(r.classroom)}</span><br>
+        <span>${esc(r.topic || r.chapter || S.subj(r.subject) || r.exam || '—')}</span> <span class="meta">· ${esc(S.SCOPE[r.scope] || r.scope)}${r.part ? ' (' + esc(r.part) + ')' : ''}${data.role === 'admin' ? ' · ' + esc(r.assigned_to) + (r.assigned_role === 'admin' ? ' (admin)' : '') : ''}</span></div>
+        <div style="text-align:right">${S.reqChip(r.status)}<br><span class="meta">${esc(when(r.updated_at))}</span></div>
+        ${r.last ? `<div class="last">${r.last.role === 'student' ? 'শিক্ষার্থী' : 'শিক্ষক'}: ${esc(r.last.body)}</div>` : ''}`);
+      row.onclick = safe(() => openRequest(r.id));
+      panel.append(row);
+    }
+    box.append(panel);
+  }
+
+  async function openRequest(rid) {
+    const d = S.dialog('সাহায্যের অনুরোধ', true);
+    async function draw(r) {
+      r ??= await api('/campus/help-requests/' + rid);
+      d.title(`${r.student.name} · ${r.topic || r.chapter || S.subj(r.subject) || r.exam}`);
+      const q = r.question;
+      const main = el('div', {}, `<p class="tight">${S.reqChip(r.status)} <span class="muted">Roll ${esc(bn(r.roll))} · ${esc(r.classroom)} · ${esc(S.SCOPE[r.scope])}${r.exam ? ' · ' + esc(r.exam) : ''} · ${esc(when(r.created_at))}</span></p>
+        ${r.reasons.length ? `<p class="tight">${r.reasons.map(x => S.chip('grey', S.REASON[x] || x)).join(' ')}</p>` : ''}
+        ${r.wants.length ? `<p class="tight">চায়: <strong>${r.wants.map(x => esc(S.WANT[x] || x)).join(', ')}</strong></p>` : ''}
+        ${q ? `<div class="ctx"><small>প্রশ্ন ${q.part ? '(অংশ ' + esc(q.part) + ')' : ''} · ${esc(q.topic)} · ${esc(q.question_type)}</small><p>${esc(q.text)}</p>${q.part_text ? `<p><strong>${esc(q.part)})</strong> ${esc(q.part_text)}</p>` : ''}
+          <p class="tight" style="color:var(--u-bad)">শিক্ষার্থীর উত্তর: ${esc(q.your_answer || 'উত্তর দেয়নি')}${q.teacher_marks !== undefined && q.teacher_marks !== null ? ` · নম্বর ${bn(q.teacher_marks)}/${bn(q.marks)}` : ''}</p>
+          <p class="tight" style="color:var(--u-ok)">সঠিক উত্তর: ${esc(q.correct_answer)}</p>${q.mistake ? `<p class="tight">${S.chip('gold', S.MISTAKE[q.mistake] || q.mistake)} <span class="muted">বেছে নেওয়া option-টি এই ভুল ধরার জন্য রাখা</span></p>` : ''}</div>` : ''}
+        <h3>কথোপকথন</h3>${S.thread(r.messages, 'staff')}`);
+      const f = el('form', {className: 'reply'}, `<div class="filters"><label>ধরন<select name="kind"><option value="message">বার্তা</option><option value="explanation">লিখিত ব্যাখ্যা</option><option value="material">উপকরণ / লিংক</option></select></label>
+        <label>লিংক (ঐচ্ছিক)<input name="link" maxlength="300" placeholder="sims.html?sim=ohm বা https://…"></label></div>
+        <label>উত্তর<textarea name="body" rows="3" maxlength="4000" required placeholder="শিক্ষার্থীকে বাংলায় বা English-এ লিখুন"></textarea></label>
+        <label class="check"><input type="checkbox" name="private"> শুধু শিক্ষকদের জন্য নোট (শিক্ষার্থী দেখবে না)</label><div class="row"><button class="small">পাঠান</button></div>`);
+      f.onsubmit = safe(async e => { e.preventDefault(); const nr = await api(`/campus/help-requests/${rid}/messages`, 'POST', {body: f.body.value, kind: f.kind.value, link: f.link.value.trim(), private: f.private.checked}); toast(f.private.checked ? 'Private নোট রাখা হয়েছে।' : 'শিক্ষার্থীর কাছে পাঠানো হয়েছে।'); await draw(nr); });
+      main.append(f);
+      const side = el('div', {className: 'side-box'});
+      const ts = r.topic_summary;
+      side.append(el('div', {className: 'card'}, `<h3 class="tight">${esc(r.topic || S.subj(r.subject) || 'এই বিষয়')}: প্রমাণ</h3>
+        ${ts ? `<p class="tight">${S.weakChip(ts.status, ts.mastery, ts.evidence)} ${S.chip('grey', S.CONF[ts.confidence])}</p>
+        <p class="tight muted">সঠিক ${bn(ts.correct)} · ভুল ${bn(ts.incorrect)}${ts.partial ? ' · আংশিক ' + bn(ts.partial) : ''} · উত্তর দেয়নি ${bn(ts.unanswered)} · ${bn(ts.exams)}টি পরীক্ষা</p>
+        ${Object.keys(ts.mistake_kinds).length ? `<p class="tight">${Object.entries(ts.mistake_kinds).map(([k, v]) => S.chip('gold', `${S.MISTAKE[k] || k} ×${bn(v)}`)).join(' ')}</p>` : ''}
+        ${ts.repeated.length ? `<p class="tight">বারবার ভুল: ${esc(ts.repeated.join(', '))}</p>` : ''}${trendBars(ts.trend)}` : '<p class="muted">এই বিষয়ে এখনো উত্তর নেই।</p>'}`));
+      if (r.weak_topics.length) side.append(el('div', {className: 'card'}, '<h3 class="tight">অন্যান্য দুর্বল টপিক</h3>' + r.weak_topics.map(t => `<p class="tight">${esc(t.topic)} ${S.weakChip(t.status, t.mastery, t.evidence)}</p>`).join('')));
+      const act = el('div', {className: 'card'}, '<h3 class="tight">পদক্ষেপ</h3>');
+      const st = el('select'); st.append(...Object.entries(S.REQ).map(([k, v]) => new Option(v, k))); st.value = r.status;
+      const stRow = el('div', {className: 'row'}); stRow.append(st, button('অবস্থা রাখুন', async () => { await draw(await api('/campus/help-requests/' + rid, 'PATCH', {status: st.value})); toast('অবস্থা বদলানো হয়েছে।'); }, 'ghost small'));
+      const acts = el('div', {className: 'actions'});
+      acts.append(button('পরামর্শ সেশন নির্ধারণ', () => scheduleForm({students: [r.student], request_id: rid, topic: r.topic || r.chapter, subject: r.subject, after: () => draw()}), 'small'),
+        button('অনুশীলন দিন', () => assignForm({students: [r.student], topic: r.topic, request_id: rid, kind: 'practice', after: () => draw()}), 'ghost small'),
+        button('পুনঃমূল্যায়ন দিন', () => assignForm({students: [r.student], topic: r.topic, request_id: rid, kind: 'reassessment', after: () => draw()}), 'ghost small'),
+        button('শিক্ষার্থীর প্রোফাইল', () => profile(r.student.id), 'ghost small'));
+      act.append(stRow, acts);
+      if (r.can_reassign) {
+        const sel = el('select'); sel.append(...r.teachers.map(t => new Option(t.name, t.id))); sel.value = r.assigned_to.id;
+        const rr = el('div', {className: 'row'}); rr.style.marginTop = '8px';
+        rr.append(el('span', {className: 'muted', textContent: 'দায়িত্ব:'}), sel, button('দিন', async () => { await draw(await api('/campus/help-requests/' + rid, 'PATCH', {assigned_to: Number(sel.value)})); toast('অনুরোধটি দেওয়া হয়েছে।'); }, 'ghost small'));
+        act.append(rr);
+      }
+      if (r.consultations.length || r.assignments.length) act.append(el('div', {}, r.consultations.map(k => `<p class="tight">🗓 ${esc(when(k.starts_at))} · ${esc(k.location)} ${k.status === 'completed' ? S.chip('green', 'হয়ে গেছে') : S.chip('blue', 'নির্ধারিত')}</p>`).join('') +
+        r.assignments.map(a => `<p class="tight">✍ ${esc(a.title)}: ${a.status === 'submitted' ? `${bn(a.score)}/${bn(a.total)}${a.change !== null && a.change !== undefined ? ` (${a.change >= 0 ? '+' : ''}${bn(a.change)}%)` : ''}` : 'বাকি'}</p>`).join('')));
+      side.prepend(act);
+      const grid = el('div', {className: 'req-grid'}); grid.append(main, side);
+      d.body.replaceChildren(grid);
+    }
+    d.body.append(Portal.skeleton('list'));
+    await draw();
+  }
+
+  // ------------------------------------------------------------ schedule a consultation / assign practice
+  let roster = null;
+  async function students() { roster ??= await api(C('/students?status=active')); return roster; }
+
+  async function scheduleForm({students: pre = [], request_id = null, topic = '', subject = '', after}) {
+    const d = S.dialog('পরামর্শ সেশন নির্ধারণ');
+    const all = await students();
+    const f = el('form', {}, `<div class="filters"><label>ধরন<select name="kind"><option value="individual">একক</option><option value="group">গ্রুপ</option></select></label>
+      <label>মাধ্যম<select name="mode"><option value="physical">সামনাসামনি</option><option value="online">অনলাইন</option></select></label>
+      <label>তারিখ ও সময়<input name="when" type="datetime-local" required></label><label>সময়কাল (মিনিট)<input name="minutes" type="number" min="5" max="240" value="30" required></label></div>
+      <div class="filters"><label>টপিক<input name="topic" maxlength="120"></label><label>বিষয়<select name="subject"><option value="">—</option>${Object.entries(Portal.SUBJECT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label class="loc">স্থান<input name="location" maxlength="300" placeholder="রুম ২০৪"></label></div>
+      <label>শিক্ষার্থীদের জন্য নির্দেশনা<textarea name="instructions" rows="2" maxlength="1000" placeholder="খাতা ও ক্যালকুলেটর নিয়ে এসো"></textarea></label>
+      <label>Private নোট (শিক্ষার্থী দেখবে না)<textarea name="private_note" rows="2" maxlength="1000"></textarea></label>
+      <fieldset><legend>শিক্ষার্থী</legend><input type="search" class="find" placeholder="নাম বা roll খুঁজুন"><div class="pick-students"></div></fieldset>
+      <button>নির্ধারণ করুন ও জানান</button>`);
+    const t = new Date(Date.now() + 86400e3); t.setHours(14, 0, 0, 0);
+    f.when.value = toLocalInput(t.getTime() / 1000); f.topic.value = topic || ''; f.subject.value = subject && Portal.SUBJECT[subject] ? subject : '';
+    const chosen = new Set(pre.map(s => s.id));
+    if (chosen.size > 1) f.kind.value = 'group';
+    const pick = f.querySelector('.pick-students');
+    const drawPick = () => {
+      const q = f.querySelector('.find').value.trim().toLowerCase();
+      pick.replaceChildren(...all.filter(s => chosen.has(s.user_id) || !q || (s.name + ' ' + s.roll).toLowerCase().includes(q)).slice(0, 80).map(s => {
+        const lab = el('label', {className: 'check'}); const cb = el('input', {type: 'checkbox', checked: chosen.has(s.user_id)});
+        cb.onchange = () => { cb.checked ? chosen.add(s.user_id) : chosen.delete(s.user_id); if (chosen.size > 1) f.kind.value = 'group'; };
+        lab.append(cb, document.createTextNode(` ${s.name} · Roll ${bn(s.roll)} · ${s.classroom}`)); return lab;
+      }));
+    };
+    f.querySelector('.find').oninput = drawPick; drawPick();
+    f.mode.onchange = () => { f.querySelector('.loc').firstChild.textContent = f.mode.value === 'online' ? 'অনলাইন লিংক' : 'স্থান'; };
+    f.onsubmit = safe(async e => {
+      e.preventDefault();
+      if (!chosen.size) throw new Error('অন্তত একজন শিক্ষার্থী বেছে নিন।');
+      if (f.kind.value === 'individual' && chosen.size > 1) throw new Error('একক সেশনে একজন শিক্ষার্থী। বেশি হলে গ্রুপ বেছে নিন।');
+      await api(C('/meetings'), 'POST', {student_ids: [...chosen], kind: f.kind.value, mode: f.mode.value, subject: f.subject.value, topic: f.topic.value,
+        starts_at: fromLocalInput(f.when.value), duration_minutes: Number(f.minutes.value), location: f.location.value, instructions: f.instructions.value,
+        private_note: f.private_note.value, request_id});
+      d.close(); toast('সেশন নির্ধারিত হয়েছে। শিক্ষার্থীরা নোটিফিকেশন পাবে।');
+      await after?.();
+    });
+    d.body.append(f);
+  }
+
+  async function assignForm({students: pre = [], topic = '', request_id = null, consultation_id = null, kind = 'practice', after}) {
+    const d = S.dialog(kind === 'reassessment' ? 'পুনঃমূল্যায়ন দিন' : 'অনুশীলন দিন');
+    const f = el('form', {}, `<p class="tight">${pre.map(s => esc(s.name)).join(', ')}</p>
+      <div class="filters"><label>ধরন<select name="kind"><option value="practice">অনুশীলন</option><option value="reassessment">পুনঃমূল্যায়ন</option></select></label>
+      <label>টপিক<input name="topic" required maxlength="120"></label><label>প্রশ্ন সংখ্যা<input name="count" type="number" min="2" max="10" value="4"></label></div>
+      <p class="tight muted bankinfo"></p><label>শিক্ষার্থীর জন্য নোট<input name="note" maxlength="600"></label><button>দিন</button>`);
+    f.kind.value = kind; f.topic.value = topic || '';
+    const info = async () => { if (!f.topic.value.trim()) return; const b = await api(C('/topic-bank?topic=' + encodeURIComponent(f.topic.value.trim()))); f.querySelector('.bankinfo').textContent = b.available ? `এই টপিকে ${bn(b.available)}টি প্রশ্ন আছে${b.subtopics.length ? ' (' + b.subtopics.join(', ') + ')' : ''}।` : 'এই টপিকে এখনো প্রশ্ন নেই। অন্য টপিকের নাম লিখুন।'; };
+    f.topic.onchange = safe(info); safe(info)();
+    f.onsubmit = safe(async e => {
+      e.preventDefault();
+      const made = await api(C('/assignments'), 'POST', {student_ids: pre.map(s => s.id), kind: f.kind.value, topic: f.topic.value.trim(), count: Number(f.count.value), note: f.note.value, request_id, consultation_id});
+      d.close(); toast(`${bn(made.length)} জনকে দেওয়া হয়েছে। আগের নম্বর ${made[0].before_mastery ?? '—'}% রাখা হলো, পরে তুলনা দেখাবে।`);
+      await after?.();
+    });
+    d.body.append(f);
+  }
+
+  // ------------------------------------------------------------ academic dashboard + heatmap
+  const filt = {};
+  async function academic(box) {
+    const qs = new URLSearchParams(Object.entries(filt).filter(([, v]) => v !== '' && v !== null && v !== undefined)).toString();
+    const a = await api(C('/academic' + (qs ? '?' + qs : '')));
+    const k = a.kpi;
+    box.append(el('div', {className: 'kpis'}, [[k.students, 'শিক্ষার্থী'], [k.attention, 'অন্তত একটি টপিকে সাহায্য দরকার বা খোলা অনুরোধ'], [k.pending_requests, 'খোলা অনুরোধ'],
+      [k.upcoming_consultations, 'আসন্ন পরামর্শ'], [k.completed_consultations, 'সম্পন্ন পরামর্শ'], [k.improved, 'পুনঃমূল্যায়নে উন্নতি']].map(([v, n]) => `<div class="card"><div class="stat">${bn(v)}<small>${n}</small></div></div>`).join('')));
+    // filters
+    const fp = el('details', {className: 'panel expand'}, '<summary><strong>ফিল্টার</strong> <span class="muted">' + (qs ? 'চালু আছে' : 'সব') + '</span></summary>');
+    const ff = el('form', {className: 'body'});
+    const opt = (name, label, items, val) => `<label>${label}<select name="${name}"><option value="">সব</option>${items.map(([v, t]) => `<option value="${esc(v)}" ${String(val ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    ff.innerHTML = `<div class="filters">${opt('klass', 'Class', a.filters.classes.map(c => [c, 'Class ' + c]), filt.klass)}${opt('section_id', 'Section', a.filters.sections.map(s => [s.id, s.label]), filt.section_id)}
+      ${opt('subject', 'বিষয়', a.filters.subjects.map(s => [s, S.subj(s)]), filt.subject)}${opt('chapter', 'অধ্যায়', a.filters.chapters.map(s => [s, s]), filt.chapter)}
+      ${opt('topic', 'টপিক', a.heatmap.topics.map(t => [t.topic, t.topic]), filt.topic)}${opt('exam_id', 'পরীক্ষা', a.filters.exams.map(e => [e.id, e.title]), filt.exam_id)}
+      <label>শুরু<input type="date" name="from" value="${filt.date_from ? new Date(filt.date_from * 1000).toISOString().slice(0, 10) : ''}"></label><label>শেষ<input type="date" name="to" value="${filt.date_to ? new Date(filt.date_to * 1000 - 1).toISOString().slice(0, 10) : ''}"></label></div>
+      <div class="row"><button class="small">প্রয়োগ করুন</button><button type="button" class="ghost small clear">সব মুছুন</button></div>`;
+    ff.onsubmit = safe(async e => {
+      e.preventDefault();
+      for (const n of ['klass', 'section_id', 'subject', 'chapter', 'topic', 'exam_id']) filt[n] = ff[n].value;
+      filt.date_from = ff.from.value ? new Date(ff.from.value + 'T00:00').getTime() / 1000 : '';
+      filt.date_to = ff.to.value ? new Date(ff.to.value + 'T00:00').getTime() / 1000 + 86400 : '';
+      await ctx.go('academic');
+    });
+    ff.querySelector('.clear').onclick = safe(async () => { Object.keys(filt).forEach(k => delete filt[k]); await ctx.go('academic'); });
+    fp.append(ff); box.append(fp);
+
+    // heatmap
+    const hp = el('div', {className: 'panel'}, `<div class="row between"><h3 class="tight">শিক্ষার্থী × টপিক</h3><span class="muted" style="font-size:13px">ঘরে চাপ দিলে প্রমাণ দেখাবে</span></div>
+      <div class="legend"><span><i class="cell strong"></i>ভালো ${esc(a.legend.strong)}</span><span><i class="cell practice"></i>অনুশীলন ${esc(a.legend.practice)}</span><span><i class="cell intervention"></i>সাহায্য দরকার ${esc(a.legend.intervention)}</span><span><i class="cell insufficient"></i>তথ্য কম (${esc(a.legend.insufficient)})</span></div>`);
+    if (!a.heatmap.topics.length) hp.append(el('p', {className: 'empty', textContent: 'এই ফিল্টারে কোনো জমা দেওয়া উত্তর নেই।'}));
+    else {
+      const wrap = el('div', {className: 'heat-wrap'});
+      const t = el('table', {className: 'heat'});
+      t.innerHTML = `<thead><tr><th class="name">শিক্ষার্থী</th>${a.heatmap.topics.map(x => `<th scope="col" title="${esc(x.chapter)}">${esc(x.topic)}<small>${esc(S.subj(x.subject))}</small></th>`).join('')}</tr></thead>`;
+      const tb = el('tbody');
+      for (const r of a.heatmap.rows) {
+        const tr = el('tr');
+        const th = el('th', {className: 'name', scope: 'row'});
+        const nb = el('button', {type: 'button', className: 'linkish'}, `${esc(r.name)}<small>Roll ${esc(bn(r.roll))} · ${esc(r.classroom)}${r.mastery !== null ? ' · ' + bn(r.mastery) + '%' : ''}</small>`);
+        nb.style.cssText = 'all:unset;cursor:pointer;display:block'; nb.onclick = safe(() => profile(r.user_id));
+        th.append(nb); tr.append(th);
+        for (const x of a.heatmap.topics) {
+          const c = a.heatmap.cells[r.user_id + '|' + x.topic];
+          const td = el('td');
+          const b = el('button', {type: 'button', className: 'cell ' + (c ? c.status : 'none')});
+          if (c) {
+            b.innerHTML = c.status === 'insufficient' ? `তথ্য কম<br>${bn(c.evidence)}টি` : `${bn(c.mastery)}%<br>${SHORT[c.status]}`;
+            b.setAttribute('aria-label', `${r.name}, ${x.topic}: ${S.WEAK[c.status]}${c.mastery !== null ? ', ' + c.mastery + '%' : ''}, ${c.evidence}টি উত্তর`);
+            b.onclick = safe(() => cell(r.user_id, x.topic));
+          } else { b.textContent = '—'; b.disabled = true; b.setAttribute('aria-label', `${r.name}, ${x.topic}: কোনো উত্তর নেই`); }
+          td.append(b); tr.append(td);
+        }
+        tb.append(tr);
+      }
+      t.append(tb); wrap.append(t); hp.append(wrap);
+    }
+    box.append(hp);
+
+    const grid = el('div', {className: 'grid two'});
+    grid.append(el('div', {className: 'panel'}, '<h3>কঠিন টপিক</h3>' + (a.difficult_topics.length ? a.difficult_topics.map(t => `<div class="bar-row"><span><strong>${esc(t.topic)}</strong><br><span class="muted" style="font-size:12px">${esc(S.subj(t.subject))} · ${bn(t.students)} জন · সাহায্য দরকার ${bn(t.intervention)} জন</span></span>${S.meter(t.mastery, tone(t.mastery >= 75 ? 'strong' : t.mastery >= 50 ? 'practice' : 'intervention'))}<span>${S.pct(t.mastery)}</span></div>`).join('') : '<p class="muted">তথ্য নেই।</p>')));
+    grid.append(el('div', {className: 'panel'}, '<h3>বিষয় ও section তুলনা</h3>' + a.subjects.map(s => `<div class="bar-row"><span>${esc(S.subj(s.subject))}<br><span class="muted" style="font-size:12px">${bn(s.evidence)}টি উত্তর</span></span>${S.meter(s.mastery)}<span>${S.pct(s.mastery)}</span></div>`).join('') +
+      (a.sections.length > 1 ? '<h4 style="margin-top:14px">Section</h4>' + a.sections.map(s => `<div class="bar-row"><span>${esc(s.label)}<br><span class="muted" style="font-size:12px">${Object.entries(s.by_subject).map(([k, v]) => esc(S.subj(k)) + ' ' + bn(v) + '%').join(' · ')}</span></span>${S.meter(s.mastery)}<span>${S.pct(s.mastery)}</span></div>`).join('') : '')));
+    box.append(grid);
+    const fw = el('div', {className: 'panel'}, '<h3>যে প্রশ্নে সবচেয়ে বেশি ভুল</h3>');
+    if (!a.frequent_wrong.length) fw.append(el('p', {className: 'muted', textContent: 'অন্তত ৩টি উত্তর আছে এমন কোনো ভুল প্রশ্ন নেই।'}));
+    for (const w of a.frequent_wrong) fw.append(el('div', {className: 'ev-row'}, `<div class="row between"><span class="muted" style="font-size:13px">${esc(w.exam)} · প্রশ্ন ${bn(w.index + 1)}${w.part ? ' (' + esc(w.part) + ')' : ''} · ${esc(w.topic)}</span>${S.chip(w.rate >= 60 ? 'red' : 'gold', bn(w.rate) + '% ভুল বা উত্তর নেই')}</div><p class="tight">${esc(w.text)}</p><p class="tight muted" style="font-size:13px">${bn(w.responses)}টি উত্তর · ভুল ${bn(w.wrong)} · উত্তর দেয়নি ${bn(w.unanswered)}</p>`));
+    box.append(fw);
+    if (a.upcoming.length) box.append(el('div', {className: 'panel'}, '<h3>আসন্ন পরামর্শ সেশন</h3>' + a.upcoming.map(k => `<p class="tight">🗓 ${esc(when(k.starts_at))} · <strong>${esc(k.topic)}</strong> · ${esc(k.teacher)} · ${k.kind === 'group' ? 'গ্রুপ, ' + bn(k.size) + ' জন' : esc(k.students.map(s => s.name).join(', '))}</p>`).join('')));
+  }
+
+  async function cell(uid, topic) {
+    const d = S.dialog('প্রমাণ');
+    const c = await api(C(`/academic/cell?student_id=${uid}&topic=${encodeURIComponent(topic)}`));
+    d.title(`${c.student.name} · ${topic}`);
+    const s = c.summary;
+    d.body.innerHTML = `${s ? `<p>${S.weakChip(s.status, s.mastery, s.evidence)} ${S.chip('grey', S.CONF[s.confidence])}</p>
+      <p class="tight muted">সঠিক ${bn(s.correct)} · ভুল ${bn(s.incorrect)}${s.partial ? ' · আংশিক ' + bn(s.partial) : ''} · উত্তর দেয়নি ${bn(s.unanswered)}${s.pending ? ' · নম্বর বাকি ' + bn(s.pending) : ''} · ${bn(s.exams)}টি পরীক্ষা</p>
+      ${s.status === 'insufficient' ? '<p class="note">৩টির কম উত্তর, তাই কোনো সিদ্ধান্ত দেওয়া হয়নি।</p>' : ''}
+      ${Object.keys(s.mistake_kinds).length ? `<p class="tight">${Object.entries(s.mistake_kinds).map(([k, v]) => S.chip('gold', `${S.MISTAKE[k] || k} ×${bn(v)}`)).join(' ')}</p>` : ''}
+      ${s.repeated.length ? `<p class="tight">একই ধরনের প্রশ্নে একাধিক পরীক্ষায় ভুল: <strong>${esc(s.repeated.join(', '))}</strong></p>` : ''}` : ''}
+      ${trendBars(c.trend)}<h3>প্রতিটি উত্তর</h3>` +
+      c.evidence.map(x => `<div class="ev-row"><div class="row between"><span class="muted" style="font-size:13px">${esc(x.exam)}${x.part ? ' · অংশ ' + esc(x.part) : ''} · ${esc(day(x.at))}</span>${S.outChip(x.outcome)}</div>
+        <p class="tight">${esc(x.text)}</p>${x.answer !== undefined && x.answer !== null ? `<p class="tight" style="font-size:14px">উত্তর: ${esc(x.answer)}${x.correct_answer && x.outcome !== 'correct' ? ` · সঠিক: ${esc(x.correct_answer)}` : ''}</p>` : ''}
+        ${x.max_marks > 1 ? `<p class="tight muted" style="font-size:13px">নম্বর ${x.marks === null ? '—' : bn(x.marks)} / ${bn(x.max_marks)}</p>` : ''}${x.mistake ? S.chip('gold', S.MISTAKE[x.mistake] || x.mistake) : ''}</div>`).join('');
+    const row = el('div', {className: 'row'}); row.style.marginTop = '12px';
+    row.append(button('পূর্ণ প্রোফাইল', () => { d.close(); return profile(uid); }, 'small'),
+      button('পরামর্শ সেশন', () => scheduleForm({students: [c.student], topic}), 'ghost small'),
+      button('অনুশীলন দিন', () => assignForm({students: [c.student], topic}), 'ghost small'));
+    d.body.append(row);
+  }
+
+  // ------------------------------------------------------------ student profile
+  async function profile(uid) {
+    const d = S.dialog('শিক্ষার্থীর প্রোফাইল', true);
+    d.body.append(Portal.skeleton('list'));
+    const p = await api(C(`/students/${uid}/profile`));
+    const st = p.student, o = p.overall, at = p.attendance;
+    d.title(st.name);
+    const box = el('div');
+    const head = el('div', {className: 'profile-head'}, `<div><p class="tight"><strong>${esc(st.name)}</strong> · Roll ${esc(bn(st.roll))} · ${esc(st.classroom)}</p>
+      <p class="tight muted">${o ? `সামগ্রিক ${S.pct(o.mastery)} · ${bn(o.evidence)}টি উত্তর · ${bn(o.exams)}টি পরীক্ষা` : 'এখনো কোনো উত্তর নেই'} · উপস্থিতি ${at.rate === null ? '—' : bn(at.rate) + '%'} (${bn(at.marked)} দিন)</p></div>`);
+    const acts = el('div', {className: 'actions'});
+    acts.append(button('পরামর্শ সেশন নির্ধারণ', () => scheduleForm({students: [st], after: () => { d.close(); return profile(uid); }}), 'small'),
+      button('অনুশীলন / পুনঃমূল্যায়ন দিন', () => assignForm({students: [st], topic: p.topics.find(t => t.status === 'intervention')?.topic || '', after: () => { d.close(); return profile(uid); }}), 'ghost small'));
+    head.append(acts); box.append(head);
+    box.append(el('h3', {textContent: 'পরীক্ষার ধারা'}), el('div', {}, trendBars(p.exams.map(e => ({title: e.title, mastery: e.mastery})).filter(e => e.mastery !== null))));
+    const g = el('div', {className: 'grid two'});
+    g.append(el('div', {className: 'card'}, '<h3 class="tight">বিষয় অনুযায়ী</h3>' + p.subjects.map(s => `<p class="tight"><strong>${esc(S.subj(s.subject))}</strong> ${S.weakChip(s.status, s.mastery, s.evidence)}<br><span class="muted" style="font-size:13px">ভালো: ${esc(s.strongest.join(', ') || '—')}<br>দুর্বল: ${esc(s.weakest.join(', ') || '—')}</span></p>`).join('')));
+    g.append(el('div', {className: 'card'}, '<h3 class="tight">টপিক দক্ষতা</h3>' + p.topics.map(t => `<p class="tight">${esc(t.topic)} ${S.weakChip(t.status, t.mastery, t.evidence)}</p>`).join('') +
+      (p.repeated.length ? `<p class="tight"><strong>বারবার ভুল:</strong> ${p.repeated.map(r => esc(r.question_type) + ' (' + esc(r.topic) + ')').join(', ')}</p>` : '')));
+    box.append(g);
+    const k = el('div', {className: 'card'}, `<h3 class="tight">পরামর্শ ও উন্নতি</h3>` + (p.consultations.length ? p.consultations.map(c => `<div class="ev-row"><div class="row between"><strong>${esc(c.topic)}</strong>${c.status === 'completed' ? S.chip('green', 'সম্পন্ন') : c.status === 'cancelled' ? S.chip('grey', 'বাতিল') : S.chip('blue', 'নির্ধারিত')}</div>
+      <p class="tight muted" style="font-size:13px">${esc(when(c.starts_at))} · ${esc(c.teacher)} · ${c.kind === 'group' ? 'গ্রুপ' : 'একক'}${c.proactive ? ' · শিক্ষক নিজে ডেকেছেন' : ''}</p>${c.outcome ? `<p class="tight">ফল: ${esc(c.outcome)}</p>` : ''}
+      ${c.improvement ? `<p class="tight">এই টপিকে আগে ${bn(c.improvement.before)}% (${bn(c.improvement.before_evidence)}টি উত্তর) → পরে ${bn(c.improvement.after)}% (${bn(c.improvement.after_evidence)}টি) ${S.chip(c.improvement.change > 0 ? 'green' : 'gold', (c.improvement.change > 0 ? '+' : '') + bn(c.improvement.change) + '%')}</p>` : c.status === 'completed' ? '<p class="tight muted" style="font-size:13px">তুলনার জন্য সেশনের পরে অন্তত ২টি উত্তর দরকার।</p>' : ''}</div>`).join('') : '<p class="muted">কোনো সেশন নেই।</p>') +
+      (p.assignments.length ? '<h4>অনুশীলন ও পুনঃমূল্যায়ন</h4>' + p.assignments.map(a => `<p class="tight">${esc(a.title)}: ${a.status === 'submitted' ? `${bn(a.score)}/${bn(a.total)}${a.before_mastery !== null ? ` · আগে ${bn(a.before_mastery)}% → ${bn(a.after_mastery)}%` : ''}` : 'বাকি'}</p>`).join('') : ''));
+    const r = el('div', {className: 'card'}, '<h3 class="tight">অনুরোধ ও শিক্ষকের মন্তব্য</h3>' + (p.requests.length ? p.requests.map(x => `<p class="tight">${S.reqChip(x.status)} ${esc(x.topic || S.subj(x.subject))} <span class="muted" style="font-size:13px">${esc(day(x.created_at))}</span></p>`).join('') : '<p class="muted">কোনো অনুরোধ নেই।</p>') +
+      (p.feedback.length ? '<h4>সৃজনশীলে মন্তব্য</h4>' + p.feedback.map(f => `<p class="tight" style="font-size:14px">${esc(f.exam)} (${esc(f.part)}): ${esc(f.feedback)}</p>`).join('') : '') +
+      (p.shared_practice.length ? '<h4>শিক্ষার্থীর শেয়ার করা অনুশীলন</h4>' + p.shared_practice.map(s => `<p class="tight">${esc(s.title)} · ${bn(s.score)}/${bn(s.total)}</p>`).join('') : ''));
+    const g2 = el('div', {className: 'grid two'}); g2.append(k, r); box.append(g2);
+    box.append(el('div', {className: 'card'}, '<h3 class="tight">পরীক্ষা</h3>' + (p.exams.length ? p.exams.map(e => `<p class="tight">${esc(e.title)} · ${bn(e.marks)}/${bn(e.max_marks)} ${e.pending ? S.chip('blue', 'নম্বর বাকি') : ''} <span class="muted" style="font-size:13px">${esc(day(e.at))}</span></p>`).join('') : '<p class="muted">—</p>') +
+      `<h4>সাম্প্রতিক উপস্থিতি</h4><p class="tight">${at.recent.slice(0, 14).map(x => S.chip({present: 'green', late: 'gold', absent: 'red', excused: 'grey'}[x.status], bn(x.day.slice(5)))).join(' ') || '—'}</p>`));
+    d.body.replaceChildren(box);
+  }
+
+  // ------------------------------------------------------------ CQ marking, subpart by subpart
+  let markShow = 'pending';
+  async function marking(box) {
+    const rows = await api(C('/cq-marking?show=' + markShow));
+    const head = el('div', {className: 'panel'}, '<p class="tight">সৃজনশীল প্রশ্নের প্রতিটি অংশে (ক/খ/গ/ঘ) রুব্রিক দেখে নম্বর দিন। নম্বর দিলেই শিক্ষার্থীর ফলাফল আর টপিক বিশ্লেষণে যোগ হয়। কোনো AI নম্বর দেয় না।</p>');
+    const tabs = el('div', {className: 'inbox-filters'});
+    for (const [k, n] of [['pending', 'নম্বর বাকি'], ['all', 'সব']]) { const b = button(n, async () => { markShow = k; await ctx.go('marking'); }, 'ghost small'); b.setAttribute('aria-pressed', k === markShow); tabs.append(b); }
+    head.append(tabs);
+    if (!rows.length) head.append(el('p', {className: 'empty', textContent: markShow === 'pending' ? 'নম্বর দেওয়া বাকি কোনো উত্তর নেই।' : 'কোনো সৃজনশীল উত্তর নেই।'}));
+    box.append(head);
+    for (const r of rows) {
+      const c = el('details', {className: 'card expand'}, `<summary><div class="row between"><span><strong>${esc(r.name)}</strong> · Roll ${esc(bn(r.roll))} · <span class="muted">${esc(r.classroom)}</span></span>${r.pending ? S.chip('blue', 'নম্বর বাকি') : S.chip('green', 'নম্বর দেওয়া')}</div>
+        <p class="tight muted">${esc(r.exam)} · প্রশ্ন ${bn(r.index + 1)} · ${esc(S.subj(r.subject))} · ${esc(r.topic)}</p></summary>`);
+      c.style.marginBottom = '10px';
+      const body = el('div', {className: 'body'}, `<p>${esc(r.question)}</p>`);
+      for (const p of r.parts) {
+        const m = el('form', {className: 'mark-part' + (p.teacher_marks !== null ? ' done' : '')}, `<strong>${esc(p.label)}) ${esc(p.text)}</strong> <span class="muted">· ${bn(p.marks)} নম্বর</span>
+          <div class="answer">${esc(p.answer || 'উত্তর দেয়নি')}</div>
+          ${p.rubric.length ? `<div class="rub">রুব্রিক: ${p.rubric.map(s => esc(s.step) + ' (' + bn(s.marks) + ')').join(' · ')}</div>` : ''}${p.model_answer ? `<div class="rub">নমুনা উত্তর: ${esc(p.model_answer)}</div>` : ''}
+          ${p.self_marks !== null ? `<div class="rub">শিক্ষার্থীর নিজের হিসাব: ${bn(p.self_marks)}</div>` : ''}
+          <div class="row" style="margin-top:6px"><label>নম্বর<input name="marks" type="number" min="0" max="${p.marks}" step="0.5" value="${p.teacher_marks ?? ''}" required></label>
+          <label style="flex:1">মন্তব্য (শিক্ষার্থী দেখবে)<input name="feedback" maxlength="1000" value="${esc(p.feedback || '')}"></label><button class="small">রাখুন</button></div>`);
+        if (!p.answer.trim()) { m.querySelector('[name=marks]').value = p.teacher_marks ?? 0; }
+        m.onsubmit = safe(async e => {
+          e.preventDefault();
+          const res = await api(C(`/sittings/${r.sitting_id}/cq/${r.index}/${encodeURIComponent(p.label)}/marks`), 'PUT', {marks: Number(m.marks.value), feedback: m.feedback.value});
+          m.classList.add('done'); toast(`${p.label} অংশে নম্বর রাখা হয়েছে${res.outcome === 'pending' ? '' : '। প্রশ্নটির মূল্যায়ন শেষ।'}`);
+        });
+        body.append(m);
+      }
+      c.append(body); box.append(c);
+    }
+  }
+
+  // ------------------------------------------------------------ consultations and assignments
+  async function consultations(box, legacy) {
+    const [meets, tasks] = await Promise.all([api(C('/meetings')), api(C('/assignments'))]);
+    const top = el('div', {className: 'panel'});
+    const row = el('div', {className: 'row between'}, '<p class="tight">একক বা গ্রুপ পরামর্শ, অনলাইন বা সামনাসামনি। শেষ হলে পুনঃমূল্যায়ন দিন; আগে-পরের তুলনা আসল উত্তর থেকে হিসাব হয়।</p>');
+    row.append(button('+ নতুন সেশন', () => scheduleForm({after: () => ctx.go('consultations')}), 'small'));
+    top.append(row); box.append(top);
+    const now = Date.now() / 1000;
+    const up = meets.filter(k => k.status === 'scheduled'), done = meets.filter(k => k.status !== 'scheduled').reverse();
+    for (const [title, list] of [['নির্ধারিত', up], ['সম্পন্ন ও বাতিল', done]]) {
+      const p = el('div', {className: 'panel'}, `<h3>${title} (${bn(list.length)})</h3>`);
+      if (!list.length) p.append(el('p', {className: 'muted', textContent: 'নেই।'}));
+      for (const k of list) p.append(meetingCard(k, now));
+      box.append(p);
+    }
+    const tp = el('div', {className: 'panel'}, `<h3>অনুশীলন ও পুনঃমূল্যায়ন (${bn(tasks.length)})</h3>`);
+    if (!tasks.length) tp.append(el('p', {className: 'muted', textContent: 'এখনো কিছু দেওয়া হয়নি।'}));
+    for (const a of tasks) tp.append(el('div', {className: 'ev-row'}, `<div class="row between"><span><strong>${esc(a.student.name)}</strong> · ${esc(a.title)}</span>${a.status === 'submitted' ? S.chip('green', `${bn(a.score)}/${bn(a.total)}`) : S.chip('gold', 'বাকি')}</div>
+      <p class="tight muted" style="font-size:13px">${esc(when(a.created_at))}${a.before_mastery !== null ? ` · আগে ${bn(a.before_mastery)}%` : ''}${a.status === 'submitted' ? ` → এখন ${bn(a.after_mastery)}%` : ''} ${a.change > 0 ? S.chip('green', '+' + bn(a.change) + '%') : ''}</p>`));
+    box.append(tp);
+    const old = el('details', {className: 'panel expand'}, '<summary><strong>আগের topic follow-up (পুরোনো ব্যবস্থা)</strong></summary>');
+    old.ontoggle = safe(async () => { if (!old.open || old.dataset.loaded) return; old.dataset.loaded = '1'; const b = el('div'); await legacy(b); old.append(...b.childNodes); });
+    box.append(old);
+  }
+
+  function meetingCard(k, now) {
+    const c = el('details', {className: 'card expand'}, `<summary><div class="row between"><span><strong>${esc(k.topic || S.subj(k.subject) || 'পরামর্শ')}</strong> · ${k.kind === 'group' ? `গ্রুপ (${bn(k.size)} জন)` : esc(k.students.map(s => s.name).join(', '))}</span>${k.status === 'scheduled' ? (k.starts_at < now ? S.chip('gold', 'সময় পেরিয়েছে') : S.chip('blue', 'নির্ধারিত')) : k.status === 'completed' ? S.chip('green', 'সম্পন্ন') : S.chip('grey', 'বাতিল')}</div>
+      <p class="tight muted">🗓 ${esc(when(k.starts_at))} · ${bn(k.duration_minutes)} মিনিট · ${k.mode === 'online' ? 'অনলাইন' : 'সামনাসামনি'} · ${esc(k.teacher)}${k.proactive ? ' · নিজে থেকে ডাকা' : ''}${k.rescheduled ? ' · সময় বদলেছে' : ''}</p></summary>`);
+    c.style.marginBottom = '10px';
+    const b = el('div', {className: 'body'}, `${k.location ? `<p class="tight">${/^https?:/.test(k.location) ? `<a href="${esc(k.location)}" target="_blank" rel="noopener">${esc(k.location)}</a>` : '📍 ' + esc(k.location)}</p>` : ''}
+      ${k.instructions ? `<p class="tight">নির্দেশনা: ${esc(k.instructions)}</p>` : ''}${k.private_note ? `<p class="tight note">Private: ${esc(k.private_note)}</p>` : ''}${k.outcome ? `<p class="tight">ফল: ${esc(k.outcome)}</p>` : ''}
+      ${k.kind === 'group' ? `<p class="tight muted">${k.students.map(s => esc(s.name) + (s.attended === true ? ' ✓' : s.attended === false ? ' ✗' : '')).join(', ')}</p>` : ''}
+      ${(k.improvement || []).map(x => `<p class="tight">${esc(x.name)}: আগে ${bn(x.before)}% → পরে ${bn(x.after)}% ${S.chip(x.change > 0 ? 'green' : 'gold', (x.change > 0 ? '+' : '') + bn(x.change) + '%')}</p>`).join('')}`);
+    if (k.mine || ctx.isAdmin()) {
+      const acts = el('div', {className: 'actions'});
+      if (k.status === 'scheduled') {
+        const when2 = el('input', {type: 'datetime-local', value: toLocalInput(k.starts_at)});
+        acts.append(when2, button('সময় বদলান', async () => { await api('/campus/meetings/' + k.id, 'PATCH', {starts_at: fromLocalInput(when2.value)}); toast('সময় বদলানো হয়েছে, শিক্ষার্থীরা জানবে।'); await ctx.go('consultations'); }, 'ghost small'),
+          button('সম্পন্ন হিসেবে চিহ্নিত', async () => {
+            const outcome = prompt('সেশনে কী হলো? (ঐচ্ছিক, শুধু শিক্ষকরা দেখবেন)') ?? '';
+            await api('/campus/meetings/' + k.id, 'PATCH', {status: 'completed', outcome, attended: k.students.map(s => s.id)});
+            toast('সম্পন্ন। এবার পুনঃমূল্যায়ন দিতে পারেন।'); await ctx.go('consultations');
+          }, 'small'),
+          button('বাতিল', async () => { if (!confirm('সেশনটি বাতিল করবেন? শিক্ষার্থীরা জানবে।')) return; await api('/campus/meetings/' + k.id, 'PATCH', {status: 'cancelled'}); await ctx.go('consultations'); }, 'danger small'));
+      }
+      if (k.status === 'completed' && k.topic) acts.append(button('পুনঃমূল্যায়ন দিন', () => assignForm({students: k.students.map(s => ({id: s.id, name: s.name})), topic: k.topic, consultation_id: k.id, request_id: k.request_id, kind: 'reassessment', after: () => ctx.go('consultations')}), 'ghost small'));
+      b.append(acts);
+    }
+    for (const s of k.students) { const pb = button(s.name + ': প্রোফাইল', () => profile(s.id), 'ghost small'); pb.style.marginTop = '6px'; b.append(pb, ' '); }
+    c.append(b);
+    return c;
+  }
+
+  function onNotification(n) {
+    if (n.ref_type === 'request' && n.ref_id) return openRequest(n.ref_id);
+    if (n.ref_type === 'consultation' || n.ref_type === 'assignment') return ctx.go('consultations');
+    return ctx.go('inbox');
+  }
+  async function openCount() { try { const c = (await api(C('/inbox?status=open'))).items.filter(r => r.mine).length; return c; } catch { return 0; } }
+
+  return {inbox, academic, marking, consultations, profile, openRequest, onNotification, openCount, scheduleForm};
+};

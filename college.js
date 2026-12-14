@@ -3,11 +3,15 @@
   'use strict';
   const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput} = Portal;
   // seeded local demo accounts (demo organization "X School", demo data kept for Demo Day)
-  const DEMO = [{label: '🧑‍🏫 Demo Teacher', phone: '01700000002', pin: '2222'}, {label: '🏫 Demo Admin', phone: '01700000001', pin: '1111'}];
-  const VIEWS = [['overview', 'সারসংক্ষেপ'], ['sections', 'ক্লাস ও সেকশন'], ['students', 'শিক্ষার্থী'], ['attendance', 'উপস্থিতি'],
-    ['exams', 'পরীক্ষা'], ['reports', 'শেখার রিপোর্ট'], ['consultations', 'পরামর্শ'], ['settings', 'সেটিংস', true]];
+  const DEMO = [{label: '🧑‍🏫 Demo Teacher', phone: '01700000002', pin: '2222'}, {label: '🏫 Demo Admin', phone: '01700000001', pin: '1111'},
+    {label: '🧪 রসায়ন শিক্ষক (ডেমো)', phone: '01700000005', pin: '5555'}];
+  const VIEWS = [['overview', 'সারসংক্ষেপ'], ['inbox', 'সাহায্যের অনুরোধ'], ['academic', 'দুর্বলতা বিশ্লেষণ'], ['sections', 'ক্লাস ও সেকশন'], ['students', 'শিক্ষার্থী'], ['attendance', 'উপস্থিতি'],
+    ['exams', 'পরীক্ষা'], ['marking', 'সৃজনশীল মূল্যায়ন'], ['reports', 'শেখার রিপোর্ট'], ['consultations', 'পরামর্শ ও পুনঃমূল্যায়ন'], ['settings', 'সেটিংস', true]];
   const NAV_ICON = {
     overview: '<path d="M4 10.5 12 4l8 6.5v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/>',
+    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6l2-8Z"/>',
+    academic: '<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="10" y="3" width="5" height="5" rx="1"/><rect x="17" y="3" width="4" height="5" rx="1"/><rect x="3" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/><rect x="3" y="17" width="5" height="4" rx="1"/>',
+    marking: '<path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/>',
     sections: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
     attendance: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/>',
@@ -15,6 +19,7 @@
     reports: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     consultations: '<path d="M5 17.5v-10A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5Z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'};
+  let navCounts = {};
   let list = [], current = null, view = VIEWS.some(v => v[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'overview', sections = [];
   const C = path => '/campus/' + current.id + path;
   const isAdmin = () => current?.role === 'admin';
@@ -33,12 +38,14 @@
     $('switcher').replaceChildren(...list.map(i => new Option(i.name + ' · ' + (i.role === 'admin' ? 'Admin' : 'Teacher'), i.id)));
     $('switcher').value = current.id;
     $('switcherBox').hidden = list.length < 2;
+    navCounts = {inbox: await EXT.openCount()};
     buildNav();
+    Support.bell(n => EXT.onNotification(n));
     await go(view);
   }
   function buildNav(pending) {
     $('sideNav').replaceChildren(...VIEWS.filter(v => !v[2] || isAdmin()).map(([k, n]) => {
-      const b = el('button', {type: 'button', className: 'nav-item'}, `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k] || ''}</svg><span>${esc(n)}</span>${k === 'students' && pending ? `<span class="count">${bn(pending)}</span>` : ''}`);
+      const b = el('button', {type: 'button', className: 'nav-item'}, `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k] || ''}</svg><span>${esc(n)}</span>${k === 'students' && pending ? `<span class="count">${bn(pending)}</span>` : ''}${navCounts[k] ? `<span class="count">${bn(navCounts[k])}</span>` : ''}`);
       b.dataset.go = k; b.onclick = safe(() => go(k));
       if (k === view) b.setAttribute('aria-current', 'page');
       return b;
@@ -57,7 +64,7 @@
     const box = $('view');
     const ticket = ++renderTicket;
     box.className = '';
-    box.replaceChildren(Portal.skeleton(['students', 'reports', 'consultations', 'settings', 'attendance'].includes(name) ? 'list' : 'cards'));
+    box.replaceChildren(Portal.skeleton(['students', 'reports', 'consultations', 'settings', 'attendance', 'inbox', 'marking'].includes(name) ? 'list' : 'cards'));
     const out = document.createElement('div');
     try {
       sections = await api(C('/sections'));
@@ -313,6 +320,8 @@
       const f = el('fieldset', {}, `<legend>প্রশ্ন ${bn(qs.children.length + 1)}${pre ? (pre.verified ? ' · NCTB সেট (যাচাইকৃত)' : ' · NCTB সেট (AI-তৈরি, দেখে নিন)') : ''}</legend><label>প্রশ্ন<textarea data-k="text" required maxlength="3000"></textarea></label>
         <div class="filters"><label>Subject<select data-k="subject">${Object.entries(SUBJECT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <label>Topic<input data-k="topic" required maxlength="100" placeholder="উচ্চতা ও দূরত্ব"></label><label>প্রশ্নের ধরন<input data-k="question_type" required maxlength="100" placeholder="একটি কোণ দিয়ে উচ্চতা নির্ণয়"></label></div>
+        <div class="filters"><label>অধ্যায় (ঐচ্ছিক)<input data-k="chapter" maxlength="120" placeholder="ত্রিকোণমিতি"></label><label>উপ-টপিক (ঐচ্ছিক)<input data-k="subtopic" maxlength="120"></label>
+        <label>কঠিনতা<select data-k="difficulty"><option value="">—</option><option value="easy">সহজ</option><option value="medium">মাঝারি</option><option value="hard">কঠিন</option></select></label></div>
         <label>Options (প্রতি লাইনে একটি)<textarea data-k="options" required></textarea></label><label>সঠিক option নম্বর<input data-k="correct" type="number" min="1" max="6" value="1" required></label>
         <details><summary>“বুঝিয়ে দাও”-এর জন্য concept, সমাধান, ভিডিও ও simulation (ঐচ্ছিক)</summary>
         <label>Concept<textarea data-k="concept" maxlength="3000"></textarea></label><label>ধাপে ধাপে সমাধান (প্রতি লাইনে একটি ধাপ)<textarea data-k="solution" maxlength="3000"></textarea></label>
@@ -542,6 +551,14 @@
       <p>Payment এখনো যুক্ত নয়, কোনো টাকা নেওয়া হয় না। Institution access-এ পরীক্ষা, attendance, report ও consultation থাকে। শিক্ষার্থীর নিজের ফল, ভুলের report ও consultation দেখা সবসময় ফ্রি; নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা প্রতি account-এ ${bn(help.free_total)}টি ফ্রি${help.reset === 'lifetime' ? ' (মোট, reset হয় না)' : ''}, এরপর personal plan।</p>`);
     box.append(staff, sub);
   };
+
+  // teacher support: inbox, weakness dashboard, CQ marking, consultations v2 (college-support.js)
+  const EXT = window.CollegeSupport({C, el, button, go: name => go(name), isAdmin});
+  RENDER.inbox = EXT.inbox;
+  RENDER.academic = EXT.academic;
+  RENDER.marking = EXT.marking;
+  const legacyConsult = RENDER.consultations;
+  RENDER.consultations = box => EXT.consultations(box, legacyConsult);
 
   // ------------------------------------------------------------ start
   async function start() {
