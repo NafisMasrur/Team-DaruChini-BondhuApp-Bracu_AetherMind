@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-from .. import creative
+from .. import creative, theory
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -80,6 +80,13 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
     lang_in = detect_language(text)
     lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
     subject = detect_subject(text) or subject_hint
+    note = theory.concept(text, lang)
+    if note:
+        return _save(db, user, text, lang_in, {
+            **note, "kind": "passage", "language_detected": lang_in, "reply_language": lang,
+            "source": None, "ai_written": False, "from_book_scan": False,
+            "explain_options": EXPLAIN_OPTIONS[lang],
+        }, None)
 
     # 1. Math: a problem-type solver (SymPy) decides the answer.
     res = solvers.solve(text)
@@ -87,21 +94,24 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
         sv = solvers.REGISTRY[res.type_id]
         chapter_no, subj = sv.chapter, sv.subject
         chapter = solvers.chapter_name(subj, chapter_no, lang)
+        calculus = res.type_id in ("poly_integral","poly_derivative")
         # Cite the page of that chapter whose text best matches the problem, in the reply language.
-        hits = search.search(db, text + " " + sv.name_bn + " " + sv.name_en, subject=subj, language=lang, chapter_no=chapter_no, k=1)
-        chunk = hits[0][0] if hits else db.query(NctbChunk).filter(NctbChunk.subject == subj, NctbChunk.chapter_no == chapter_no,
+        hits = [] if calculus else search.search(db, text + " " + sv.name_bn + " " + sv.name_en, subject=subj, language=lang, chapter_no=chapter_no, k=1)
+        chunk = None if calculus else hits[0][0] if hits else db.query(NctbChunk).filter(NctbChunk.subject == subj, NctbChunk.chapter_no == chapter_no,
                                                                      NctbChunk.language == lang).order_by(NctbChunk.page).first()
         d = res.to_dict(lang)
         facts = "\n".join(s.en for s in res.steps) + f"\nAnswer: {res.answer_en}"
         source = _source(chunk) or {"id": None, "book": solvers.BOOKS.get(subj), "class": "9-10", "chapter": chapter,
                                     "chapter_no": chapter_no, "page": None, "verified": False, "excerpt": None}
+        if calculus:
+            source.update({"class":"11-12","book":"HSC Higher Math · Paper 1","chapter":sv.name_bn if lang=="bn" else sv.name_en})
         body = {
             "kind": "math" if subj == "math" else "numerical", "language_detected": lang_in, "reply_language": lang, "subject": subj,
             "problem_type": res.type_id, "problem_type_name": sv.name_bn if lang == "bn" else sv.name_en,
             "hint": d["hint"], "steps": d["steps"], "answer": d["answer"], "verified_by": "SymPy",
             "friendly": llm.rewrite_friendly(facts, lang, text), "source": source,
             "explain_options": EXPLAIN_OPTIONS[lang],
-            "check_question": _check_question(db, MATH_TOPIC.get(res.type_id), lang),
+            "check_question": None if calculus else _check_question(db, MATH_TOPIC.get(res.type_id), lang),
         }
         if d.get("figure"):
             body["figure"] = d["figure"]
@@ -116,9 +126,11 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
     if hits and hits[0][1] >= settings.search_min_score:
         chunk, score = hits[0]
         friendly = llm.rewrite_friendly(chunk.text, lang, text)
+        selected = llm.select_sentences(_pick_language(chunk.text, lang) if chunk.source_type != "ocr" else chunk.text, text)
         body = {
             "kind": "passage", "language_detected": lang_in, "reply_language": lang, "subject": chunk.subject,
-            "answer": friendly or (_window(chunk.text, text) if chunk.source_type == "ocr" else _pick_language(chunk.text, lang)),
+            "answer": selected or friendly or ((theory.extract(chunk.text, text) or _window(chunk.text, text))
+                                   if chunk.source_type == "ocr" else _pick_language(chunk.text, lang)),
             "ai_written": friendly is not None, "from_book_scan": chunk.source_type == "ocr",
             "match_score": score, "source": _source(chunk), "explain_options": EXPLAIN_OPTIONS[lang],
             "check_question": _check_question(db, SUBJECT_TOPIC.get(chunk.subject), lang),
@@ -293,6 +305,10 @@ async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_
     got = _read_photo(await image.read(), image.content_type)
     if not got["text"]:
         raise HTTPException(422, "Couldn't find any writing in the photo. Try again with better light.")
+    if got.get("note") in ("unreadable", "garbled"):
+        # don't solve a misread question and show a confident wrong answer: send the text back to be checked
+        return {"read_text": got["text"], "ocr_engine": got["engine"], "note": got["note"], "check": True,
+                "kind": "check_photo", "answer": "The photo was not read clearly. Check the read text, fix it, then ask again."}
     return {"read_text": got["text"], "ocr_engine": got["engine"], **answer_question(db, user, got["text"])}
 
 

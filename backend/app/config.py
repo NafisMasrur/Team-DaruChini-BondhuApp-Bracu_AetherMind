@@ -30,3 +30,11 @@ class Settings:
 
 
 settings = Settings()
+
+# Feature switches. Default on; set e.g. FEATURE_EXAM=0 (or false/off/no) to turn one off without touching code.
+# Read on every call, so a test (or a restarted server) sees a change at once.
+FEATURES = ("review", "xp", "heatmap", "exam")
+
+
+def feature_on(name: str) -> bool:
+    return os.getenv(f"FEATURE_{name.upper()}", "1").strip().lower() not in ("0", "false", "off", "no", "")

@@ -5,6 +5,7 @@
 Only for local use: SQLite, no AI key. The frontend files are read from the folder above this one.
 """
 import os
+import re
 from pathlib import Path
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///./bondhu.db")
@@ -21,9 +22,9 @@ from app.main import app  # noqa: E402
 
 NO_CACHE = {"Cache-Control": "no-cache"}  # the browser checks for a newer app.js on every load
 FRONT = Path(__file__).resolve().parent.parent
-FILES = {"index.html", "app.js", "styles.css", "fonts.css", "bondhu-engine.js", "intro.js", "intro.css", "bondhu-hero.jpg", "bondhu-logo.png",
+FILES = {"reaction-lab.js", "lesson-topics.js", "lessons.html", "index.html", "app.js", "styles.css", "fonts.css", "bondhu-engine.js", "intro.js", "intro.css", "bondhu-hero.jpg", "bondhu-logo.png",
          "videos.js", "related-videos.js", "sims.html", "sims.js", "sims.css",
-         "practice-bank.js", "practice-picker.js", "practice-picker.css", "campus.html",
+         "practice-bank.js", "practice-picker.js", "practice-picker.css", "campus.html", "ui.css",
          "student.html", "student.js", "college.html", "college.js", "portal.css", "portal-common.js",
          "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js"}
 
@@ -50,9 +51,24 @@ def student_portal():
     return FileResponse(FRONT / "student.html", headers=NO_CACHE)
 
 
+@app.get("/papers", include_in_schema=False)
+def paper_archive():
+    return FileResponse(FRONT / "question-bank" / "index.html", headers=NO_CACHE)
+
+
+@app.get("/question-bank/pdfs/{paper_path:path}", include_in_schema=False)
+def local_paper(paper_path: str):
+    root = (FRONT / "question-bank" / "pdfs").resolve()
+    file = (root / paper_path).resolve()
+    if not file.is_relative_to(root) or file.suffix.lower() != ".pdf" or not file.is_file():
+        raise HTTPException(404, "Paper unavailable")
+    return FileResponse(file, media_type="application/pdf")
+
+
 @app.get("/{name}", include_in_schema=False)
 def front_file(name: str):
-    if name not in FILES:
+    # feat-*.js / feat-*.css: the optional features' screens (loaded by feat-common.js when switched on)
+    if name not in FILES and not re.fullmatch(r"feat-[a-z]+\.(js|css)", name):
         raise HTTPException(404, "Not found")
     return FileResponse(FRONT / name, headers=NO_CACHE)
 

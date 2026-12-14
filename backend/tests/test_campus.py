@@ -118,6 +118,13 @@ def test_teacher_scope_exam_report_consultation_and_credits(client):
     client.put(f'/campus/sittings/{sid}/answers', headers=student, json={'answers': {'0': 0, '1': 0, '2': 1, '3': 1}})
     result = client.post(f'/campus/sittings/{sid}/submit', headers=student).json()
     assert result['score'] == 2 and result['result'][4]['outcome'] == 'unanswered'
+    difficult = client.get(f'/campus/{cid}/difficult-questions', headers=teacher).json()
+    assert len(difficult) == 3
+    assert all(row['responses'] == 1 and row['support_rate'] == 100 for row in difficult)
+    assert sum(row['unanswered'] for row in difficult) == 1
+    assert client.get(f'/campus/{cid}/difficult-questions', headers=student).status_code == 403
+    assert client.get(f'/campus/{cid}/difficult-questions', headers=outsider).status_code == 403
+    assert client.get(f'/campus/{cid}/difficult-questions?section_id={b["id"]}', headers=teacher).status_code == 403
     # Teacher evidence and student report: 5 questions, 2 wrong, 1 unanswered.
     rows = client.get(f'/campus/{cid}/report', headers=teacher).json()['students']
     assert len(rows) == 1 and rows[0]['signal'] == 'needs_support' and (rows[0]['incorrect'], rows[0]['unanswered']) == (2, 1)
@@ -198,3 +205,14 @@ def test_old_prototype_database_is_upgraded(tmp_path):
     assert {'section_id', 'roll', 'status'} <= {c['name'] for c in inspect(eng).get_columns('campus_enrollments')}
     with eng.connect() as conn:
         assert conn.execute(text('SELECT status FROM campus_enrollments')).scalar() == 'active'
+
+
+def test_staff_preview_and_bangladesh_day(client):
+    from app.routers import campus as campus_router
+    admin, _ = account(client, '01911111171', 'Owner')
+    cid = client.post('/campus', headers=admin, json={'name': 'Preview School', 'kind': 'school'}).json()['id']
+    sec = client.post(f'/campus/{cid}/sections', headers=admin, json={'klass': '8', 'section': 'C'}).json()
+    # Staff see straight away that they cannot join their own institution as a student.
+    assert client.post('/campus/join/preview', headers=admin, json={'code': sec['code']}).json()['already'] == 'staff'
+    # Overview counts "today" by the Bangladesh calendar, the day the teacher's browser marks.
+    assert client.get(f'/campus/{cid}/overview', headers=admin).json()['today'] == campus_router.bd_today().isoformat()

@@ -209,7 +209,7 @@ def _rec_mole(text):
                        ("moles", ["mole", "মোল"]), ("mass", ["mass", "ভর", "gram", "গ্রাম", "how much", "কত গ্রাম"])):
         # what is asked: the words near the question mark / ask words
         pass
-    q = re.split(r"[.।]", low)
+    q = re.split(r"।|[.](?!\d)", low)
     asks = [s for s in q if any(w in s for w in ("?", "how", "what", "find", "calculate", "determine", "কত", "নির্ণয়", "বের"))] or [low]
     a = asks[-1]
     if any(w in a for w in ("volume", "আয়তন", "আয়তন", "liter", "litre", "লিটার")) and "vol" not in am:

@@ -3,3 +3,9 @@ Thumbs.db
 .DS_Store
 *.mp4
 *.mkv
+
+# local backend leftovers: database backups, server logs, demo reports
+*.db.bak*
+backend/*.log
+backend/demo-report-*.csv
+backup-pre-*/

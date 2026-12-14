@@ -219,3 +219,33 @@ def test_photo_whole_page_every_part_solves():
     assert all(answers), list(zip(r["problems"], answers))
     got = [a.answer_en for a in answers]
     assert "46√5" in got[5] and got[-1] == "110"
+
+
+# ---- a garbled reading must never come back as a confident answer
+
+@pytest.mark.parametrize("text,bad", [
+    ("সরল করো: (7a + 38)1 - (5a + 3b)? ~ 62(7a + 3b)(5x + 3b)", True),   # Tesseract alone, the QA report's misread
+    ("(7x + 3b)^3 - (5x + 3b)^3 - 6x(7x + 3b", True),                     # a bracket lost
+    ("সরল করো: (7x + 3b)^3 - (5x + 3b)^3 - 6x(7x + 3b)(5x + 3b)", False),
+    ("A pole casts a shadow 10 m long when the sun is at 30°. How tall is the pole?", False),
+    ("|x - 2| = 5", False),
+])
+def test_garbled(text, bad):
+    assert ocr.garbled(text) is bad
+
+
+def test_garbled_reading_is_flagged_for_checking():
+    got = ocr._flag_garbled({"text": "(7a + 38)1 - (5a + 3b)? ~ 62(7a + 3b)(5x + 3b)", "engine": "tesseract", "note": None, "check": False})
+    assert got["note"] == "garbled" and got["check"] is True
+
+
+@needs_ocr
+def test_textbook_photo_without_windows_ocr(monkeypatch):
+    # where Windows OCR is missing or fails, Tesseract alone misreads the cube identity; pix2tex must win
+    _need_pix2tex()
+    from app import solvers
+    real = ocr.engines
+    monkeypatch.setattr(ocr, "engines", lambda: {**real(), "windows": False})
+    r = ocr.read((PHOTOS / "bn_simplify.png").read_bytes(), "image/png")
+    assert "(7x + 3b)^3" in r["text"] and r["note"] != "garbled", r
+    assert solvers.solve(r["text"]).answer_en == "8x³", r

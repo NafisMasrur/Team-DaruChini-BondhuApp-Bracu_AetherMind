@@ -9,7 +9,7 @@ A pending or rejected enrollment can see its own request status and nothing else
 import math
 import secrets
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..auth import current_user, normalize_phone
+from ..bdtime import BD, today as bd_today
 from ..campus_models import (Attendance, Campus, CampusExam, CampusSection, CampusSitting, CampusStaff,
                              Enrollment, Intervention, RecoveryCredit, SectionTeacher)
 from ..config import settings
@@ -269,7 +270,7 @@ def masked(phone: str) -> str:
 
 def period_start(now=None) -> float:
     """Credits spent after this moment count against the allowance (see config.free_help_reset)."""
-    now = datetime.fromtimestamp(now or time.time(), timezone.utc)
+    now = datetime.fromtimestamp(now or time.time(), BD)   # days and months turn over at Bangladesh midnight
     if settings.free_help_reset == 'daily':
         return now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
     if settings.free_help_reset == 'monthly':
@@ -329,7 +330,7 @@ def overview(campus_id: int, user: User = Depends(current_user), db: Session = D
     members = [m for m in db.scalars(select(Enrollment).where(Enrollment.campus_id == c.id))
                if sections is None or m.section_id in sections]
     act = [m for m in members if m.status == 'active']
-    today = date.today().isoformat()
+    today = bd_today().isoformat()
     marks = {a.enrollment_id: a.status for a in db.scalars(select(Attendance).where(Attendance.day == today, Attendance.enrollment_id.in_([m.id for m in act])))}
     tally = {k: sum(1 for v in marks.values() if v == k) for k in ('present', 'absent', 'late', 'excused')}
     exams = [e for e in db.scalars(select(CampusExam).where(CampusExam.campus_id == c.id))
@@ -446,8 +447,9 @@ def open_section(db, raw_code) -> tuple[CampusSection, Campus]:
 def join_preview(body: CodeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     s, c = open_section(db, body.code)
     m = membership(db, c.id, user.id)
+    already = 'staff' if role_in(db, c, user) else m.status if m else None   # staff cannot join their own institution
     return dict(institution=c.name, kind=c.kind, klass=s.klass, group=s.group, section=s.section, label=label(s),
-                already=m.status if m else None)
+                already=already)
 
 
 @router.post('/join')
@@ -688,6 +690,44 @@ def submit(sid: int, user: User = Depends(current_user), db: Session = Depends(g
 
 # ---------------------------------------------------------------- learning reports
 
+@router.get('/{campus_id}/difficult-questions')
+def difficult_questions(campus_id: int, section_id: int | None = None,
+                        user: User = Depends(current_user), db: Session = Depends(get_db)):
+    campus, role = staff_campus(db, campus_id, user)
+    allowed = allowed_sections(db, campus, user, role)
+    if section_id is not None:
+        section_for(db, campus, section_id)
+        check_section(allowed, section_id)
+        allowed = {section_id}
+    query = select(CampusSitting, CampusExam, User).join(
+        CampusExam, CampusExam.id == CampusSitting.exam_id
+    ).join(User, User.id == CampusSitting.user_id).where(CampusExam.campus_id == campus_id)
+    questions = {}
+    for sitting, exam, student in db.execute(query):
+        if allowed is not None and exam.section_id not in allowed:
+            continue
+        if sitting.submitted_at is None:
+            continue
+        for result in sitting.result:
+            index = result['question']
+            question = exam.questions[index]
+            row = questions.setdefault((exam.id, index), dict(
+                exam_id=exam.id, exam=exam.title, classroom=exam.classroom, index=index, question=question['text'],
+                topic=question['topic'], question_type=question['question_type'],
+                correct=0, incorrect=0, unanswered=0, learners=[]))
+            row[result['outcome']] += 1
+            if result['outcome'] != 'correct':
+                chosen = sitting.answers.get(str(index))
+                row['learners'].append(dict(name=student.name, outcome=result['outcome'],
+                    answer=question['options'][chosen] if chosen is not None else None))
+    rows = []
+    for row in questions.values():
+        row['responses'] = row['correct'] + row['incorrect'] + row['unanswered']
+        row['support_rate'] = round(100 * (row['incorrect'] + row['unanswered']) / row['responses'])
+        if row['learners']:
+            rows.append(row)
+    return sorted(rows, key=lambda row: (-row['support_rate'], -row['responses'], row['exam_id'], row['index']))
+
 @router.get('/{campus_id}/report')
 def report(campus_id: int, section_id: int | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c, role = staff_campus(db, campus_id, user)
@@ -866,7 +906,7 @@ def my_attendance(campus_id: int, day: date, user: User = Depends(current_user),
 @router.get('/{campus_id}/my-attendance')
 def my_attendance_summary(campus_id: int, days: int = Query(30, ge=1, le=366), user: User = Depends(current_user), db: Session = Depends(get_db)):
     _, m = student_campus(db, campus_id, user)
-    since = (date.today() - timedelta(days=days - 1)).isoformat()
+    since = (bd_today() - timedelta(days=days - 1)).isoformat()
     marks = list(db.scalars(select(Attendance).where(Attendance.enrollment_id == m.id, Attendance.day >= since).order_by(Attendance.day.desc())))
     tally = {k: sum(1 for a in marks if a.status == k) for k in ('present', 'absent', 'late', 'excused')}
     return dict(days=days, marked=len(marks), **tally, recent=[dict(day=a.day, status=a.status) for a in marks[:14]])
@@ -880,7 +920,7 @@ def attendance_report(campus_id: int, section_id: int | None = None, days: int =
     if section_id is not None:
         check_section(allowed, section_id)
         allowed = {section_id}
-    since = (date.today() - timedelta(days=days - 1)).isoformat()
+    since = (bd_today() - timedelta(days=days - 1)).isoformat()
     out = []
     for m, u in db.execute(select(Enrollment, User).join(User, User.id == Enrollment.user_id)
                            .where(Enrollment.campus_id == c.id, Enrollment.status == 'active')):
