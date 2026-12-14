@@ -1,8 +1,5 @@
 # Bondhu — 2-Minute Field Validation Survey (Bangla + English)
 
-Copy these questions straight into a **Google Form** and share in SSC/HSC student groups, coaching batches, and parent WhatsApp chats **today (Dec 3–4)**. Target: **30–50 students** and **10–20 parents**.
-
-Once you collect responses, open `pitch-deck.html` → click **`Edit Team & Survey`** → paste your real stats → click **`Export 7-Slide PDF`**.
 
 ---
 
