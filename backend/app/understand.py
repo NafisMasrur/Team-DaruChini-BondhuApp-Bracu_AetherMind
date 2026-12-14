@@ -235,8 +235,14 @@ def understand(text: str, sure: bool = True, readings: list[str] | None = None) 
         found = _found(text)
         given = []
         if params.get("formula"):
-            given.append({"symbol": None, "name_bn": "পদার্থ", "name_en": "substance", "value": params["formula"], "unit": "",
-                          "start": None, "end": None, "editable": False, "confidence": "high", "why": None})
+            f = params["formula"]
+            pos = _flat(text).find(f)
+            # a formula the readings did not agree on (small subscripts are often lost: H₂SO₄ -> "HOSOH")
+            agree = _agree(f, readings) if pos >= 0 else None
+            low = agree is False or (agree is None and not sure)
+            given.append({"symbol": None, "name_bn": "পদার্থ", "name_en": "substance", "value": f, "unit": "",
+                          "start": pos if pos >= 0 else None, "end": pos + len(f) if pos >= 0 else None, "editable": pos >= 0,
+                          "confidence": "low" if low else "high", "why": "ocr_disagree" if low else None})
         am = params.get("given") or {}
         for key, (bn_, en_, unit) in CHEM_GIVEN.items():
             if key not in am:

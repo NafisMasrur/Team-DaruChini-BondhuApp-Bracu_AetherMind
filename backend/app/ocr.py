@@ -133,6 +133,9 @@ def _fix_science(text: str) -> str:
     text = re.sub(num + r"(c?m)\s*/\s*s(?:ec)?\s*\^?\s*2(?![\d.])", r" \1/s²", text)
     text = re.sub(num + r"(c?m)\s*[.·]?\s*s(?:ec)?\s*\^?\s*-\s*2(?![\d.])", r" \1/s²", text)
     text = re.sub(num + r"মি\s*/\s*সে(?:কেন্ড)?\s*\^?\s*2(?![\d.])", " মি/সে²", text)
+    # a small raised ² is often read as "?", "'" or "*": "5 m/s? for 8 s". Only when the sentence goes on after it,
+    # so a real question mark at the end ("... 5 m/s?") is left alone.
+    text = re.sub(num + r"(c?m|মি)\s*/\s*(s|সে)\s*[?'’*](?=\s+[A-Za-z\u0980-\u09FF])", r" \1/\2²", text)
     # velocity: ms-1, m s^-1  ->  m/s ;  kmh-1, km h^-1  ->  km/h
     text = re.sub(num + r"(c?m)\s*[.·]?\s*s(?:ec)?\s*\^?\s*-\s*1(?![\d.])", r" \1/s", text)
     text = re.sub(num + r"km\s*[.·]?\s*h\s*\^?\s*-\s*1(?![\d.])", " km/h", text)
