@@ -28,7 +28,11 @@ OP_WORDS = [
     (r"(?:ভাগ|divided\s*by|over)", "/"),
     (r"(?:যোগ|plus|added\s*to)", "+"),
     (r"(?:বিয়োগ|বিয়োগ|minus)", "-"),
+    (r"(?:is\s+)?(?:equal\s+to|equals)", "="),
 ]
+# '1 by x', 'x plus 1 by x' as spoken: 'by' is a fraction bar only between a number or a lone letter and the next one,
+# so 'increase by 5' or 'multiply by' stay words
+BY_WORD = re.compile(r"(?<![A-Za-z])(\d+(?:\.\d+)?|[A-Za-z](?:\^\d)?|\))\s+by\s+(?=(?:\d|\(|[A-Za-z](?![A-Za-z])))", re.I)
 
 
 def tolerant(text: str) -> str:
@@ -37,6 +41,7 @@ def tolerant(text: str) -> str:
     t = t.replace("**", "^").replace("·", "*").replace("⋅", "*").replace("✕", "*").replace("✖", "*")
     for pat, rep in OP_WORDS:
         t = re.sub(rf"(?<={OPERAND})\s*{pat}\s*(?={NEXT})", rep, t, flags=re.I)
+    t = BY_WORD.sub(r"\1/", t)
     # x X x or x x y as a cross sign: an x standing alone between two operands
     t = re.sub(rf"(?<={OPERAND})\s+[xX]\s+(?={NEXT})", "*", t)
     # 'a+b whole square' with no brackets: the whole run before the word is the base
