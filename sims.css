@@ -55,3 +55,31 @@
   .bsim-title { font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .bsim * { transition: none !important; } }
+
+.figure-lab { margin:12px auto; padding:14px; background:#f2faf6; color:#174f50; border-radius:14px; }
+.figure-lab summary { cursor:pointer; font-weight:700 }
+.figure-lab select { width:100%; padding:10px; font:inherit; border:1px solid #9ac9bb; border-radius:10px }
+.lab-reference { display:block; width:100%; max-height:420px; object-fit:contain; background:white; border-radius:10px; margin:12px 0 }
+@media(min-width:850px){.figure-lab[open] .lab-reference{float:left;width:38%;margin:0 2% 0 0}.figure-lab[open] select,.figure-lab [data-language]{width:60%;margin-left:auto}.figure-lab{display:flow-root}}
+
+.rxlab{background:#fff;border:1px solid #c9ded9;color:#153b3a;border-radius:18px;overflow:hidden;font:15px/1.5 'Hind Siliguri',system-ui,sans-serif;margin:12px 0;container-type:inline-size;text-align:left}
+.rxlab *{box-sizing:border-box}
+.rxlab .rxhead,.rxlab form,.rxlab .rxrow,.rxlab .rxtrack{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.rxlab .rxhead{background:#124e4d;color:white;padding:13px 16px;flex-wrap:wrap}
+.rxlab select,.rxlab input,.rxlab button{font:inherit;border-radius:9px;min-width:0;padding:8px 10px;border:1px solid #cadee0;background:white;color:#173e3c}
+.rxlab select{max-width:100%}.rxlab button{background:#116860;color:white;cursor:pointer;border:0;font-weight:600}
+.rxlab form{padding:14px 14px 4px}.rxlab input{flex:1;accent-color:#13726b}
+.rxlab small{display:block;color:#516a69;font-size:13px;margin:4px 14px 10px}
+.rxlab [role=alert]{color:#a22e18;margin:0 14px}
+.rxlab h3{text-align:center;font:600 18px/1.5 system-ui;margin:10px;overflow-wrap:anywhere}
+.rxlab .rxframe{text-align:center}.rxlab svg{display:block;width:100%;max-width:550px;margin:auto}
+.rxlab .rxresult{padding:0 12px 8px}.rxlab .rxrow{margin:10px 0}
+.rxlab .rxdelta,.rxlab .rxredox{padding:10px 14px;border-radius:10px;background:#fff3d9;margin:8px 0}
+.rxlab .rxredox{background:#f2f6fc}.rxloss{color:#a33c17}.rxgain{color:#194e9f}
+.rxlab .rxtrack{position:relative;margin:6px 0;background:linear-gradient(90deg,#fde1ce,#d6eaff);border-radius:12px;padding:4px 7px}
+.rxtrack span{position:absolute;transform:translateX(-50%);color:white;background:#18485a;border-radius:14px;padding:2px 8px}
+.rxlab table{width:100%;border-collapse:collapse;font-size:14px}.rxlab th,.rxlab td{text-align:center;padding:7px 3px;border-bottom:1px solid #dce7e5}
+.rxlab a{color:#116860}.rxtable{overflow:auto}.rxlab [hidden]{display:none}
+@container(max-width:430px){.rxlab .rxhead select{width:100%}.rxlab table{font-size:12px}.rxlab h3{font-size:16px}.rxlab .rxresult{padding:0 7px}.rxlab button{padding:7px}.rxlab .rxrow input{padding:0}}
+.rxinline,.rxopen{display:block;margin-top:16px;color:#116860;min-width:0}
+.rxinline .rxlab{margin:6px 0;max-width:100%}

@@ -399,7 +399,7 @@
 .bi-body .bi-r.bi-show { transform: none; }
 .bi-body .step-card { margin: 0; }
 /* real app pieces inside the answer */
-.bi-engine { font-size: 11px; font-weight: 700; color: #1d4ed8; margin-bottom: 4px; }
+.bi-engine { font-size: 11px; font-weight: 700; color: #1f6b66; margin-bottom: 4px; }
 .bi-summary { font-weight: 700; }
 .bi-steps { font-size: 12.8px; }
 .bi-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

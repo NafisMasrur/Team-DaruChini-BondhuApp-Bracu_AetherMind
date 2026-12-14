@@ -7,30 +7,143 @@ window.Portal = (() => {
   const BN = '০১২৩৪৫৬৭৮৯';
   const bn = v => String(v ?? '').replace(/\d/g, d => BN[d]);
   const token = () => localStorage.getItem('bondhu_token') || '';
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The API speaks English; the portals speak Bangla. Known messages are shown in Bangla, others as they are.
+  const MESSAGES = [
+    [/^Wrong number or PIN/, 'মোবাইল নম্বর বা PIN ভুল।'],
+    [/already has an account/, 'এই নম্বরে আগেই account আছে। Sign in করো।'],
+    [/Bangladeshi mobile number/, 'সঠিক মোবাইল নম্বর লেখো, যেমন 01712345678।'],
+    [/PIN must be 4 to 6 digits/, 'PIN ৪ থেকে ৬ সংখ্যার হতে হবে।'],
+    [/^(Sign in first|Session expired|Account not found)/, 'আবার sign in করো।'],
+    [/code is not valid/, 'এই code সঠিক নয় বা বন্ধ করা আছে। প্রতিষ্ঠানের কাছ থেকে code মিলিয়ে নাও।'],
+    [/code has expired/, 'এই code-এর মেয়াদ শেষ। প্রতিষ্ঠানের কাছে নতুন code চাও।'],
+    [/Staff accounts cannot join/, 'তুমি এই প্রতিষ্ঠানের staff। Staff account দিয়ে শিক্ষার্থী হিসেবে যোগ দেওয়া যায় না।'],
+    [/already have a request/, 'এই প্রতিষ্ঠানে তোমার request বা enrollment আগেই আছে।'],
+    [/No pending request/, 'বাতিল করার মতো কোনো request নেই।'],
+    [/class, group and section already exists/, 'এই class, group ও section আগেই তৈরি করা আছে।'],
+    [/No Bondhu account uses this number/, 'এই নম্বরে কোনো Bondhu account নেই। আগে তাঁকে account খুলতে বলুন।'],
+    [/enrolled here as a student/, 'এই account এখানে শিক্ষার্থী হিসেবে enrolled, তাই staff করা যাবে না।'],
+    [/^Already assigned/, 'এই teacher এই section-এ আগেই assign করা আছে।'],
+    [/already decided/, 'এই request-এর সিদ্ধান্ত আগেই নেওয়া হয়েছে।'],
+    [/already has this roll/, 'এই section-এ এই roll আগেই আরেকজন enrolled শিক্ষার্থীর আছে।'],
+    [/Institution trial expired/, 'প্রতিষ্ঠানের trial শেষ হয়ে গেছে। Subscription এখনো যুক্ত হয়নি।'],
+    [/Institution access denied|Institution not found/, 'এই প্রতিষ্ঠানে তোমার প্রবেশাধিকার নেই।'],
+    [/waiting for approval/, 'তোমার enrollment এখনো অনুমোদনের অপেক্ষায়।'],
+    [/Enrollment not approved/, 'তোমার enrollment অনুমোদন পায়নি।'],
+    [/not assigned to you|Choose one of your sections/, 'এই section আপনাকে assign করা নেই।'],
+    [/Exam is not open/, 'পরীক্ষাটি এখন খোলা নেই।'],
+    [/Exam already closed/, 'বন্ধ হওয়ার সময় পেরিয়ে গেছে। ভবিষ্যতের সময় দিন।'],
+    [/Closing time must follow/, 'বন্ধ হওয়ার সময় খোলার সময়ের পরে হতে হবে।'],
+    [/Provide distinct nonempty options/, 'প্রতিটি প্রশ্নে আলাদা আলাদা option আর সঠিক option নম্বর দিন।'],
+    [/Time expired/, 'সময় শেষ। Save করা উত্তর জমা হয়ে গেছে।'],
+    [/Already submitted/, 'পরীক্ষা আগেই জমা হয়েছে।'],
+    [/Solutions release after/, 'পরীক্ষার সময় শেষ হলে সমাধান খুলবে।'],
+    [/Submit the exam first/, 'আগে পরীক্ষা জমা দাও।'],
+    [/free questions used/, 'ফ্রি ব্যাখ্যা শেষ। নতুন প্রশ্নের ব্যাখ্যার জন্য personal plan দরকার।'],
+    [/Choose a date and time/, 'Scheduled করতে তারিখ ও সময় দিন।'],
+    [/Student is not enrolled|Student not enrolled/, 'এই শিক্ষার্থী এখানে enrolled নয়।'],
+    [/owner cannot be removed/, 'প্রতিষ্ঠানের owner-কে সরানো যায় না।'],
+    [/Staff cannot take/, 'Staff account দিয়ে প্রতিষ্ঠানের পরীক্ষা দেওয়া যায় না।'],
+    [/different section/, 'এই পরীক্ষা অন্য section-এর জন্য।'],
+  ];
+  const bangla = msg => (MESSAGES.find(([re]) => re.test(msg)) || [0, msg])[1];
 
   async function api(path, method = 'GET', body) {
-    const r = await fetch(base + path, {method, headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token()},
-      body: body === undefined ? undefined : JSON.stringify(body)});
+    let r;
+    try {
+      r = await fetch(base + path, {method, headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token()},
+        body: body === undefined ? undefined : JSON.stringify(body)});
+    } catch {
+      const err = new Error('সার্ভারে পৌঁছানো যাচ্ছে না। ইন্টারনেট বা Bondhu সার্ভার চালু আছে কিনা দেখে আবার চেষ্টা করো।');
+      err.status = 0; err.offline = true;
+      throw err;
+    }
     let data = null;
     try { data = await r.json(); } catch { data = {}; }
     if (!r.ok) {
-      const err = new Error(typeof data.detail === 'string' ? data.detail : Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : 'Request failed');
+      const raw = typeof data.detail === 'string' ? data.detail : Array.isArray(data.detail) ? data.detail.map(d => String(d.msg || '').replace(/^Value error, /, '')).join('; ') : '';
+      const err = new Error(raw ? bangla(raw) : r.status >= 500 ? 'সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।' : 'অনুরোধটি সম্পন্ন হয়নি।');
       err.status = r.status;
-      if (r.status === 401) { localStorage.removeItem('bondhu_token'); }
+      if (r.status === 401 && !path.startsWith('/auth/')) { localStorage.removeItem('bondhu_token'); err.session = true; }
       throw err;
     }
     return data;
   }
 
+  // ------------------------------------------------------------ toast
   let toastTimer;
   function toast(text, error = false) {
     let el = $('toast');
     if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); }
     el.className = 'notice' + (error ? ' error' : '');
-    el.textContent = text; el.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, error ? 6000 : 3500);
+    el.innerHTML = `<span class="notice-icon" aria-hidden="true">${error ? '!' : '✓'}</span><span></span>`;
+    el.lastChild.textContent = text;
+    el.hidden = false;
+    void el.offsetWidth;            // restart the entrance animation for a new message
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 260); }, error ? 6000 : 3500);
   }
-  const safe = fn => async event => { event?.preventDefault?.(); try { await fn(event); } catch (e) { toast(e.message, true); if (e.status === 401) location.reload(); } };
+
+  // Runs an event handler; the clicked button is busy (and cannot be pressed twice) until the work finishes.
+  const safe = fn => async event => {
+    event?.preventDefault?.();
+    const btn = event?.submitter || (event?.currentTarget instanceof HTMLButtonElement ? event.currentTarget : null);
+    if (btn?.getAttribute('aria-busy') === 'true') return;
+    btn?.setAttribute('aria-busy', 'true');
+    try { await fn(event); }
+    catch (e) { toast(e.message, true); if (e.session) setTimeout(() => location.reload(), 1200); }
+    finally { btn?.removeAttribute('aria-busy'); }
+  };
+
+  // ------------------------------------------------------------ loading, errors, entrance animations
+  function skeleton(kind = 'cards') {
+    const box = document.createElement('div');
+    box.className = 'skeleton-wrap'; box.setAttribute('aria-busy', 'true'); box.setAttribute('aria-label', 'লোড হচ্ছে');
+    box.innerHTML = kind === 'list'
+      ? '<div class="sk sk-panel"><div class="sk-line w40"></div><div class="sk-line"></div><div class="sk-line w80"></div><div class="sk-line w60"></div></div>'
+      : '<div class="grid"><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div></div><div class="sk sk-panel"><div class="sk-line w40"></div><div class="sk-line"></div><div class="sk-line w80"></div></div>';
+    return box;
+  }
+  function errorState(e, retry) {
+    const box = document.createElement('div');
+    box.className = 'panel state-error';
+    box.innerHTML = `<div class="state-icon" aria-hidden="true">${e.offline ? '📡' : '⚠️'}</div><h3>${e.offline ? 'সংযোগ পাওয়া যাচ্ছে না' : 'তথ্য আনা যায়নি'}</h3><p></p>`;
+    box.querySelector('p').textContent = e.message;
+    if (retry) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'আবার চেষ্টা করো'; b.onclick = safe(retry); box.append(b); }
+    return box;
+  }
+
+  const DIGIT = c => BN.indexOf(c) >= 0 ? BN.indexOf(c) : Number(c);
+  function countUp(el) {
+    // Animates every number in the element's first text node, keeping Bangla digits Bangla.
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && /[0-9০-৯]/.test(n.textContent));
+    if (!node) return;
+    const text = node.textContent, nums = [...text.matchAll(/[0-9০-৯]+/g)];
+    const bangla = /[০-৯]/.test(text), targets = nums.map(m => Number([...m[0]].map(DIGIT).join('')));
+    if (targets.every(t => t === 0)) return;
+    const t0 = performance.now(), dur = 700;
+    const frame = now => {
+      const k = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
+      let i = 0;
+      node.textContent = text.replace(/[0-9০-৯]+/g, () => { const v = String(Math.round(targets[i++] * ease)); return bangla ? bn(v) : v; });
+      if (k < 1) requestAnimationFrame(frame); else node.textContent = text;
+    };
+    requestAnimationFrame(frame);
+  }
+  function reveal(root) {
+    if (!root) return;
+    const cards = root.querySelectorAll('.card, .grid > *, .panel');
+    cards.forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
+    if (reduced()) return;
+    root.querySelectorAll('.stat').forEach(countUp);
+    root.querySelectorAll('.meter span').forEach(span => {
+      const w = span.style.width; if (!w || span.dataset.grown) return;
+      span.dataset.grown = '1'; span.style.width = '0';
+      requestAnimationFrame(() => requestAnimationFrame(() => { span.style.width = w; }));
+    });
+  }
 
   const when = ts => ts ? new Date(ts * 1000).toLocaleString('bn-BD', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) : '';
   const day = ts => ts ? new Date(ts * 1000).toLocaleDateString('bn-BD', {day: 'numeric', month: 'short', year: 'numeric'}) : '';
@@ -41,19 +154,31 @@ window.Portal = (() => {
 
   const STATUS = {pending: 'অনুমোদনের অপেক্ষায়', active: 'Enrolled', rejected: 'অনুমোদন হয়নি', upcoming: 'Upcoming', ongoing: 'চলছে', completed: 'শেষ',
     needs_support: 'বেশি সাহায্য দরকার', early_signal: 'নজর রাখো', on_track: 'ঠিক আছে', open: 'Follow-up বাকি', scheduled: 'Scheduled', resolved: 'সমাধান হয়েছে',
-    present: 'উপস্থিত', absent: 'অনুপস্থিত', late: 'দেরিতে', excused: 'ছুটি', incorrect: 'ভুল', unanswered: 'উত্তর দেওয়া হয়নি'};
+    present: 'উপস্থিত', absent: 'অনুপস্থিত', late: 'দেরিতে', excused: 'ছুটি', correct: 'সঠিক', incorrect: 'ভুল', unanswered: 'উত্তর দেওয়া হয়নি'};
   const badge = (key, text) => `<span class="badge ${esc(key)}">${esc(text || STATUS[key] || key)}</span>`;
   const SUBJECT = {math: 'গণিত', higher_math: 'উচ্চতর গণিত', physics: 'পদার্থবিজ্ঞান', chemistry: 'রসায়ন'};
   const KIND = {school: 'স্কুল', college: 'কলেজ', coaching: 'কোচিং'};
 
-  function authForm(onDone, title) {
+  // 1-tap demo logins (the seeded demo accounts), shown only when the app runs on this computer
+  const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+
+  function authForm(onDone, title, demo) {
     const box = $('auth');
-    box.innerHTML = `<div class="panel auth"><a class="brand" href="/"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>বন্ধু বোঝে তোমাকে</small></div></a>
+    const demos = LOCAL_HOST && Array.isArray(demo) ? demo : [];
+    box.innerHTML = `<div class="auth-bg" aria-hidden="true"><span></span><span></span><span></span></div><div class="panel auth"><a class="brand" href="/"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>বন্ধু বোঝে তোমাকে</small></div></a>
       <h1>${esc(title)}</h1><p>তোমার Bondhu account দিয়ে ঢোকো। নতুন হলে account তৈরি করো।</p>
-      <form id="authForm"><label>মোবাইল নম্বর<input name="phone" type="tel" autocomplete="username" required placeholder="01712345678"></label>
+      <form id="authForm"><label>মোবাইল নম্বর<input name="phone" type="tel" autocomplete="username" required placeholder="01712345678" inputmode="tel"></label>
       <label>PIN (৪–৬ সংখ্যা)<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" required minlength="4" maxlength="6"></label>
       <label>নাম (শুধু নতুন account-এর জন্য)<input name="name" maxlength="80" autocomplete="name"></label>
-      <div class="row"><button name="action" value="login">Sign in</button><button class="ghost" name="action" value="register">নতুন account</button></div></form></div>`;
+      <div class="row"><button name="action" value="login">সাইন ইন</button><button class="ghost" name="action" value="register">নতুন account</button></div></form>
+      ${demos.length ? `<div class="demo-login"><small>ডেমোর জন্য এক চাপে ঢোকো</small><div class="row">${demos.map((d, i) => `<button type="button" class="ghost small" data-demo="${i}">${esc(d.label)}</button>`).join('')}</div></div>` : ''}</div>`;
+    box.querySelectorAll('[data-demo]').forEach(b => { b.onclick = safe(async () => {
+      const d = demos[+b.dataset.demo];
+      const r = await api('/auth/login', 'POST', {phone: d.phone, pin: d.pin});
+      localStorage.setItem('bondhu_token', r.token);
+      box.hidden = true;
+      await onDone();
+    }); });
     $('authForm').onsubmit = safe(async event => {
       const f = new FormData(event.target), action = event.submitter?.value || 'login';
       if (action === 'register' && !String(f.get('name') || '').trim()) throw new Error('নতুন account-এর জন্য নাম লেখো।');
@@ -67,5 +192,6 @@ window.Portal = (() => {
 
   function signOut() { localStorage.removeItem('bondhu_token'); location.reload(); }
 
-  return {$, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token};
+  return {$, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token,
+    skeleton, errorState, reveal, countUp, reduced};
 })();

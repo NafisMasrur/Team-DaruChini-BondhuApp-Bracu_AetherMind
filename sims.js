@@ -93,7 +93,7 @@
           <text x="0" y="4" font-size="10.5" font-weight="700" fill="#3b2300" text-anchor="middle">${digits(fmt(s.m, 1), bn)} ${bn ? 'কেজি' : 'kg'}</text></g>`;
       out += arrow(cx, cy, cx, cy + sc(c.W), '#c2410c', 'mg', { off: 12 });
       if (c.N > 0.01) out += arrow(cx, cy, cx + nx * sc(c.N), cy + ny * sc(c.N), '#1d6fa5', 'N');
-      if (s.theta > 0) out += arrow(cx, cy, cx - ux * sc(c.along), cy - uy * sc(c.along), '#7c3aed', 'mg sinθ', { off: 16, dy: 10 });
+      if (s.theta > 0) out += arrow(cx, cy, cx - ux * sc(c.along), cy - uy * sc(c.along), '#be185d', 'mg sinθ', { off: 16, dy: 10 });
       if (s.F > 0) out += arrow(cx, cy, cx + ux * sc(s.F), cy + uy * sc(s.F), '#0f766e', 'F', { off: 10 });
       if (c.fr > 0.01) {
         const dir = c.D > 0 ? -1 : 1;   // friction acts against the way the block tends to move
@@ -457,7 +457,119 @@
   };
 
   // ======================================================================== the shared component
+  // Coordinates identify the same atoms at both ends. Lines show connectivity only.
+  function matchReaction(text){return window.ReactionLab?.match(text)||null}
+  SIMS.reaction={icon:'⚗',title:{bn:'রাসায়নিক বিক্রিয়া',en:'Chemical reactions'}};
+  // Find continuous dark strokes in a downsampled, upright textbook crop.
+  function inspectFigure(img,raw){
+    const scale=200/Math.max(img.naturalWidth,img.naturalHeight);
+    const canvas=document.createElement('canvas'),w=canvas.width=Math.max(1,Math.round(scale*img.naturalWidth)),h=canvas.height=Math.max(1,Math.round(scale*img.naturalHeight));
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+    const rgb=ctx.getImageData(0,0,w,h).data;
+    const gray=Uint8Array.from({length:w*h},(_,i)=>(rgb[4*i]+rgb[4*i+1]+rgb[4*i+2])/3);
+    const threshold=gray.reduce((a,b)=>a+b,0)/gray.length-29;
+    const ink=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&gray[y*w+x]<threshold;
+    let best=0,angle=0;
+    const horizontals=[],verticals=[];
+    for(let deg=-60;deg<=60;deg+=2){
+      if(deg && Math.abs(deg)<10)continue;
+      const slope=Math.tan(rad(deg));
+      for(let b=Math.min(0,-Math.ceil(w*slope));b<h+Math.max(0,-Math.floor(w*slope));b++){
+        let first=-1,last=-10,count=0;
+        for(let x=0;x<w;x++){
+          const y=Math.round(b+slope*x);
+          if(!ink(x,y)&&!ink(x,y+1))continue;
+          if(x-last>3){first=x;count=0}
+          last=x;count++;
+          if(count<0.82*(x-first+1))continue;
+          if(!deg && count>0.32*w && horizontals.at(-1)!==b)horizontals.push(b);
+          if(deg && count>best && count>0.28*w){best=count;angle=Math.abs(deg)}
+        }
+      }
+    }
+    for(let x=0;x<w;x++){
+      let run=0;
+      for(let y=0;y<h;y++){
+        run=ink(x,y)?run+1:0;
+        if(run>h*.3){verticals.push(x);break}
+      }
+    }
+    const text=String(raw).normalize('NFKC').replace(/[০-৯]/g,c=>BN.indexOf(c));
+    function unique(unit){
+      const all=[...text.matchAll(new RegExp('(?<![\\d.,+−-])(\\d+(?:\\.\\d+)?)\\s*(?:'+unit+')(?![a-z])','gi'))];
+      return all.length===1?Number(all[0][1]):null;
+    }
+    const mass=unique('kg|কেজি'),theta=unique('°|degrees?|ডিগ্রি'),V=unique('V|volts?|ভোল্ট'),R=unique('Ω|ohms?|ওহম');
+    const rectangle=horizontals.at(-1)-horizontals[0]>h*.2 && verticals.at(-1)-verticals[0]>w*.25;
+    const slopeText=/incline|slope|ঢালু|নততল|হেলানো/i.test(text);
+    const circuitText=/circuit|resist(or|ance)|বর্তনী|রোধ/i.test(text);
+    const slope=angle && horizontals.length && !rectangle;
+    if((slope||slopeText)&&!(circuitText||V||R)){
+      const values={};
+      if(mass>0 && mass<=20)values.m=mass;
+      if(theta!==null && theta<=60)values.theta=theta;
+      return {id:'incline',values,angle:slope?angle:0};
+    }
+    if((rectangle&&(V||R||circuitText)) || (circuitText && (V||R)) || (V && R)){
+      const values={};
+      if(V>0&&V<=240)values.V=V;
+      if(R>0&&R<=500)values.R1=R;
+      return {id:'ohm',values,rectangle};
+    }
+    return null;
+  }
+  function readFigure(img){
+    const panel=img.closest('.figure-lab');
+    if(!panel||panel.dataset.read)return;
+    panel.dataset.read='1';
+    const bn=panel.dataset.lang==='bn',select=panel.querySelector('select'),note=panel.querySelector('p');
+    let guess;
+    try{guess=inspectFigure(img,panel.dataset.text)}catch{}
+    if(!guess){
+      note.textContent=bn?'চিত্রটি নিশ্চিতভাবে চেনা যায়নি। শুধু চিত্রটি কেটে আবার চেষ্টা করো অথবা মডেল বেছে নাও।':'No clear match. Crop to one diagram or select a model manually.';
+      return;
+    }
+    if(select.value)return;
+    panel.open=true;
+    const evidence=guess.angle?(bn?'তির্যক রেখা ও ভূমি':'Diagonal and baseline'):guess.rectangle?(bn?'আয়তাকার রেখা':'Rectangular lines'):(bn?'প্রশ্নের লেখা':'Question text');
+    const labels=Object.entries(guess.values).map(([key,value])=>({theta:value+'°',m:value+' kg',V:value+' V',R1:value+' Ω'})[key]);
+    note.textContent=[evidence,...labels].join(' · ')+(bn?'। মডেলটি মিলিয়ে দেখো। অন্য মানগুলো উদাহরণ।':' — Check the suggested model. Other values are examples.');
+    select.value=guess.id;
+    const el=select.nextElementSibling;
+    const instance=mount(el,guess.id,null,el.dataset.language);
+    for(const [k,v] of Object.entries(guess.values)){
+      instance.set(k,v);
+    }
+    for(const input of el.querySelectorAll('input[type=range]')){
+      const value=guess.values[input.dataset.key];
+      if(value===undefined)continue;
+      input.min=Math.min(Number(input.min),value);
+      input.step='any';
+      input.value=value;
+    }
+  }
+  document.addEventListener('load',e=>{
+    if(e.target.matches?.('img.lab-reference'))readFigure(e.target);
+  },true);
+
+  function figurePanel(bn,photo,text=""){
+    const options=['incline','ohm','motion','freefall','reaction'].map(id=>`<option value="${id}">${SIMS[id].title[bn?'bn':'en']}</option>`).join('');
+    return `<details class="figure-lab" data-lang="${bn?'bn':'en'}" data-text="${esc(text)}"><summary>${bn?'চিত্রের সঙ্গে মডেল মিলিয়ে দেখো':'Compare figure with a model'}</summary>
+    <p>${bn?'ছবির লেবেল দেখে মডেল বেছে নাও। স্লাইডারে নিজে মান বসাও।':'Choose a model and manually match the sliders to the labels in your photo.'}</p>
+    <img class="lab-reference" src="${esc(photo)}" alt="Question figure"><select aria-label="Model"><option value="">${bn?'মডেল বেছে নাও':'Choose model'}</option>${options}</select><div data-language="${bn?'bn':'en'}"></div></details>`;
+  }
+  document.addEventListener('change',e=>{
+    if(!e.target.matches('.figure-lab select'))return;
+    const panel=e.target.closest('.figure-lab');
+    panel.querySelector('p').textContent=panel.dataset.lang==='bn'?'ছবির সঙ্গে মানগুলো মিলিয়ে নাও।':'Check all example values against your figure.';
+    const el=e.target.nextElementSibling;
+    el.replaceChildren();
+    if(e.target.value)mount(el,e.target.value,null,el.dataset.language);
+  });
+
   function mount(el, id, values, lang, key) {
+    if(id==='reaction')return window.ReactionLab.mount(el,values,lang);
     const sim = SIMS[id];
     if (!sim || !el) return null;
     const bn = lang !== 'en';
@@ -494,7 +606,7 @@
         <div class="bsim-body">
           <div class="bsim-stage" aria-live="off"></div>
           <div class="bsim-side">
-            ${fromAnswer ? `<div class="bsim-match">✓ ${bn ? 'শুরুতে তোমার প্রশ্নের মানগুলোই বসানো আছে' : 'Starts with the numbers from your question'}</div>` : ''}
+            ${fromAnswer && id !== 'reaction' ? `<div class="bsim-match">✓ ${bn ? 'শুরুতে তোমার প্রশ্নের মানগুলোই বসানো আছে' : 'Starts with the numbers from your question'}</div>` : ''}
             <div class="bsim-reads"></div>
             <div class="bsim-ctls"></div>
             <div class="bsim-formula"></div>
@@ -609,5 +721,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 
-  window.BondhuSims = { slot, demoSlot, mount, mountSlots, list: () => Object.keys(SIMS).map((id) => ({ id, title: SIMS[id].title, icon: SIMS[id].icon })) };
+  window.BondhuSims = { matchReaction, figurePanel, slot, demoSlot, mount, mountSlots, list: () => Object.keys(SIMS).map((id) => ({ id, title: SIMS[id].title, icon: SIMS[id].icon })) };
 })();

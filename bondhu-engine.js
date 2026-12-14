@@ -24,13 +24,20 @@
       try { await api('/me'); return; } catch (_) { localStorage.removeItem('bondhu_local_token'); }
     }
     let acc = JSON.parse(localStorage.getItem('bondhu_local_account') || 'null');
-    if (!acc) {
-      acc = { phone: '017' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), pin: '1234' };
-      localStorage.setItem('bondhu_local_account', JSON.stringify(acc));
-    }
+    const register = (a) => api('/auth/register', { method: 'POST', body: { ...a, name: 'Local Demo', klass: 10 } });
     let r;
-    try { r = await api('/auth/login', { method: 'POST', body: acc }); }
-    catch (_) { r = await api('/auth/register', { method: 'POST', body: { ...acc, name: 'Local Demo', klass: 10 } }); }
+    if (!acc) {
+      // first visit: a fresh demo account, registered straight away (no login attempt, so no 401 in the console)
+      acc = { phone: '017' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), pin: '1234' };
+      r = await register(acc);
+      localStorage.setItem('bondhu_local_account', JSON.stringify(acc));
+    } else {
+      try { r = await api('/auth/login', { method: 'POST', body: acc }); }
+      catch (e) {
+        if (e.status !== 401) throw e;   // only "no such account" (e.g. the database was reset) registers again
+        r = await register(acc);
+      }
+    }
     localStorage.setItem('bondhu_local_token', r.token);
   }
 
@@ -64,6 +71,15 @@
     return api('/ask/photo/read', { method: 'POST', form: f });
   };
   engine.report = (doubtId) => api(`/ask/${doubtId}/report`, { method: 'POST' });
+  // Any other JSON call for the optional features (feat-*.js); signs in again once if the session expired.
+  engine.call = async function (path, opts = {}) {
+    try { return await api(path, opts); }
+    catch (e) {
+      if (e.status !== 401) throw e;
+      localStorage.removeItem('bondhu_local_token'); await signIn();
+      return api(path, opts);
+    }
+  };
 
   window.BondhuEngine = engine;
 })();

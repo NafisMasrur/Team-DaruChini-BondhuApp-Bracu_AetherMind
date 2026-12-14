@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="practice-picker.css" />
   <link rel="stylesheet" href="intro.css" />
   <link rel="stylesheet" href="sims.css" />
+  <link rel="stylesheet" href="ui.css" />
 </head>
 <body>
 
@@ -70,8 +71,11 @@
 
         <div>
           <div class="sb-section-label" id="sbWorkspaceHeader">ওয়ার্কস্পেস</div>
-          <a class="sb-item" href="/student">আমার প্রতিষ্ঠান</a>
-          <a class="sb-item" href="/college">স্কুল / কলেজ কর্তৃপক্ষ</a>
+          <a class="sb-item sb-link" href="/student"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg></span><span>আমার প্রতিষ্ঠান</span></span></a>
+          <a class="sb-item sb-link" href="lessons.html"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9.5v5l4-2.5-4-2.5Z"/></svg></span><span data-copy-bn="বাংলা ভিডিও" data-copy-en="Bangla lessons">বাংলা ভিডিও</span></span></a>
+          <a class="sb-item sb-link" href="sims.html?sim=reaction"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></svg></span><span data-copy-en="Reaction lab" data-copy-bn="বিক্রিয়া ল্যাব">বিক্রিয়া ল্যাব</span></span></a>
+          <a class="sb-item sb-link" href="/student#mock"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/></svg></span><span data-copy-bn="মক পরীক্ষা" data-copy-en="Mock exam">মক পরীক্ষা</span></span></a>
+          <a class="sb-item sb-link" href="/college"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg></span><span>স্কুল / কলেজ কর্তৃপক্ষ</span></span></a>
           <nav class="sb-nav" id="sbMainNav">
             <button class="sb-item" data-view="home" type="button">
               <span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 10.5L12 4L20 10.5V19.5C20 20.1 19.6 20.5 19 20.5H5C4.4 20.5 4 20.1 4 19.5V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span id="sbNavHome">হোম ও ডেইলি প্ল্যান</span></span>
@@ -336,7 +340,7 @@
                 <strong id="vbTitle" style="font-size:14.5px;display:block;color:#0B0F19;"></strong>
                 <span id="vbSub" style="font-size:12.5px;color:#475569;"></span>
               </div>
-              <span style="font-size:18px;color:#2563EB;font-weight:800;">→</span>
+              <span style="font-size:18px;color:#1f6b66;font-weight:800;">→</span>
             </div>
 
             <div class="home-grid">
@@ -467,7 +471,7 @@
                   </div>
                   <svg id="parentBarsSvg" viewBox="0 0 360 112" width="100%" height="128" aria-label="Weekly study bar chart"></svg>
                 </div>
-                <div style="margin-top:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;font-size:12px;color:#122c56;" data-html-en="
+                <div style="margin-top:12px;background:#eef6f3;border:1px solid #c8e0da;border-radius:12px;padding:10px 12px;font-size:12px;color:#122c56;" data-html-en="
                   &lt;strong&gt;How Bondhu Family Works:&lt;/strong&gt; Buying &lt;strong&gt;Bondhu Family (৳199/mo)&lt;/strong&gt; automatically links your child’s account, they do &lt;strong&gt;not&lt;/strong&gt; need a separate student subscription. Only high-level study time and readiness are shown; private doubts always stay hidden. (&lt;strong&gt;Bondhu Private ৳99 → ৳149/mo&lt;/strong&gt; has zero parent view.)
                 " data-html-bn="&lt;strong&gt;বন্ধু Family কীভাবে কাজ করে:&lt;/strong&gt; &lt;strong&gt;বন্ধু Family (৳১৯৯/মাস)&lt;/strong&gt; নিলে সন্তানের অ্যাকাউন্ট নিজে থেকেই যুক্ত হয়, আলাদা স্টুডেন্ট সাবস্ক্রিপশন &lt;strong&gt;লাগে না&lt;/strong&gt;। শুধু পড়ার সময় আর প্রস্তুতির হার দেখা যায়; ব্যক্তিগত প্রশ্ন সবসময় গোপন। (&lt;strong&gt;বন্ধু Private ৳৯৯ → ৳১৪৯/মাস&lt;/strong&gt;-এ অভিভাবকের কোনো ভিউ নেই।)"><strong>বন্ধু Family কীভাবে কাজ করে:</strong> <strong>বন্ধু Family (৳১৯৯/মাস)</strong> নিলে সন্তানের অ্যাকাউন্ট নিজে থেকেই যুক্ত হয়, আলাদা স্টুডেন্ট সাবস্ক্রিপশন <strong>লাগে না</strong>। শুধু পড়ার সময় আর প্রস্তুতির হার দেখা যায়; ব্যক্তিগত প্রশ্ন সবসময় গোপন। (<strong>বন্ধু Private ৳৯৯ → ৳১৪৯/মাস</strong>-এ অভিভাবকের কোনো ভিউ নেই।)</div>
               </div>
@@ -612,7 +616,7 @@
 
               <div class="two-col-web">
 
-                <div class="card-modern" style="border:2px solid #163A6B;background:linear-gradient(180deg,#EFF6FF,#FFFFFF);display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                <div class="card-modern" style="border:2px solid #163A6B;background:linear-gradient(180deg,#eef6f3,#FFFFFF);display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
                   <div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                       <span class="mini-pill mini-pill--sub-active" style="font-size:10.5px;padding:2px 8px;" data-html-en="100% Private, No Parent Portal" data-html-bn="১০০% ব্যক্তিগত, অভিভাবক পোর্টাল নেই">১০০% ব্যক্তিগত, অভিভাবক পোর্টাল নেই</span>
@@ -698,7 +702,7 @@
             </div>
 
             <div id="morePanelBkt" class="hidden">
-              <div class="card-modern" style="background:#0b1e3d;color:#fcf2da;border-color:#1d4ed8;">
+              <div class="card-modern" style="background:#0b1e3d;color:#fcf2da;border-color:#1f6b66;">
                 <span class="en" style="font-size:10.5px;font-weight:800;color:#FCD34D;letter-spacing:0.08em;">REALISTIC 10-DAY BUILD: NO LLM TRAINED FROM SCRATCH</span>
                 <h3 style="margin:4px 0 10px;color:#fff;font-size:17px;">How Bondhu Works (Not Competing With ChatGPT)</h3>
                 <ol style="margin:0 0 12px;padding-left:18px;font-size:12.8px;color:#e4f1f3;line-height:1.65;">
@@ -948,7 +952,7 @@
         </div>
 
         <button class="btn-mfs" id="btnPayBk" type="button" style="background:#e2136e;">Simulate Provider Redirect &amp; Start Trial ✓</button>
-        <div id="bkOk" class="hidden" style="margin-top:10px;background:#eff6ff;border:1px solid #55aebd;color:#122c56;padding:9px 11px;border-radius:10px;font-size:12.2px;font-weight:700;">
+        <div id="bkOk" class="hidden" style="margin-top:10px;background:#eef6f3;border:1px solid #55aebd;color:#122c56;padding:9px 11px;border-radius:10px;font-size:12.2px;font-weight:700;">
           ✓ Simulated demo activation complete! 7-Day Free Trial preview enabled (zero real payment or data sent).
         </div>
       </div>
@@ -1025,6 +1029,7 @@
         <div id="mockStageSetup">
           <!-- Topic-wise picker (practice-picker.js): Mock test / Quick practice, then subject, then NCTB chapters -->
           <div id="topicPicker"></div>
+          <a href="/papers" data-copy-bn="বোর্ড ও কলেজের প্রশ্নপত্র" data-copy-en="Board and college papers">বোর্ড ও কলেজের প্রশ্নপত্র</a>
           <a href="questions.html?mode=student" style="display:block;margin:8px 0 4px;font-weight:700;font-size:13.5px;color:#267976;text-decoration:none;" data-copy-bn="📚 অধ্যায়ভিত্তিক প্রশ্ন ব্যাংক: রেডিমেড ৩০ MCQ + ৫ CQ, নিজে প্রশ্ন বানাও →" data-copy-en="📚 Chapter question bank: 30 MCQ + 5 CQ ready-made sets, or make your own →">📚 অধ্যায়ভিত্তিক প্রশ্ন ব্যাংক: রেডিমেড ৩০ MCQ + ৫ CQ, নিজে প্রশ্ন বানাও →</a>
           <div id="mockPaceBlock" class="hidden">
           <div class="modal-step-lbl" data-copy-bn="সময় (চাপ ছাড়া অপশনও আছে)" data-copy-en="Pace (a no-pressure option too)">সময় (চাপ ছাড়া অপশনও আছে)</div>
@@ -1079,9 +1084,10 @@
   <script src="intro.js"></script>
   <script src="videos.js"></script>
   <script src="related-videos.js"></script>
-  <script src="sims.js"></script>
+  <script src="reaction-lab.js"></script><script src="sims.js"></script>
   <script src="practice-bank.js"></script>
   <script src="practice-picker.js"></script>
   <script src="app.js"></script>
+  <script src="feat-common.js"></script>
 </body>
 </html>
