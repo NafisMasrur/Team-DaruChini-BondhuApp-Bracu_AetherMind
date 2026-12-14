@@ -11,6 +11,7 @@ import re
 
 from .. import llm
 from . import algebra, chemistry, expression, geometry, graphs, more, physics, stats, extension  # noqa: F401  (registers solvers)
+from . import physics_more, chem_more, word_more  # noqa: F401  (added types: must load after physics and chemistry)
 from .expression import is_pure_math, tolerant
 from .chemistry import CHAPTERS_CHEM
 from .physics import CHAPTERS_PHY
@@ -24,7 +25,10 @@ SCIENCE_ORDER = ["chem_stoichiometry", "chem_bond_energy", "chem_balance", "chem
                  "phy_ohm", "phy_lens_power", "phy_refraction", "phy_mirror", "phy_lens", "phy_echo", "phy_wave", "phy_expansion", "phy_heat",
                  "phy_buoyancy", "phy_pressure", "phy_power", "phy_energy", "phy_work", "phy_collision", "phy_momentum", "phy_force", "phy_weight",
                  "phy_free_fall", "phy_motion", "phy_speed", "phy_density"]
-ORDER = ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
+NEW_FIRST = ["phy_logic_gate", "phy_number_system", "phy_dimension", "phy_vt_graph", "phy_half_life", "phy_hydraulic", "phy_mixing",
+             "phy_expansion_av", "phy_network_mixed", "chem_electrolysis", "chem_redox", "chem_dot_cross",
+             "word_boat", "word_work", "word_interest", "word_mixture"]
+ORDER = NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
          "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",
          "log_expression", "logarithm", "remainder_theorem", "cube_identity", "difference_of_squares", "expand", "broken_tree", "angle_depression", "height_distance", "trig_ratios_from_one", "trig_equation",

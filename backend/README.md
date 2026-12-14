@@ -12,8 +12,8 @@ FastAPI + SQLAlchemy (SQLite locally, PostgreSQL in production) + SymPy. Works f
 | Today's plan | `GET /mastery`, `GET /plan/today`, `GET /plan/today/{i}/questions`, `POST /plan/today/{i}/complete` | Score = (1 − mastery) × marks weight × exam urgency; 25 minutes; review of recent mistakes |
 | Practice | `POST /practice/answer`, `GET /practice/variation/{id}` | Hint on the first wrong try, answer + steps + the likely mistake on the second; fresh numbers for the same question |
 | Ask Bondhu | `POST /ask`, `POST /ask/creative`, `POST /ask/photo`, `POST /ask/{id}/report` | Math, Physics and Chemistry numericals → problem-type solvers (SymPy) with steps and units. Ideas → NCTB book search with chapter and page. Creative questions (stem + ক/খ/গ/ঘ) are split and solved part by part. Otherwise an honest "ask your teacher" reply, never a guess |
-| Problem library | `GET /math/types?subject=math\|physics\|chemistry`, `POST /math/solve`, `POST /math/check-steps` | 54 Math types (TYPES.md), 30 Physics and 13 Chemistry types (SCIENCE_TYPES.md) |
-| Drawings | inside `/ask` and `/math/solve` answers, as `figure` | Graphs of equations (with the meeting point), histogram, frequency polygon, ogive and pie chart, as SVG plus the table of points |
+| Problem library | `GET /math/types?subject=math\|physics\|chemistry`, `POST /math/solve`, `POST /math/check-steps` | 56 Math types (TYPES.md), 39 Physics and 16 Chemistry types (SCIENCE_TYPES.md) |
+| Drawings | inside `/ask` and `/math/solve` answers, as `figure` | Graphs of equations (with the meeting point), histogram, frequency polygon, ogive, pie chart and velocity-time graphs, as SVG plus the table of points; dot-and-cross diagrams of bonds |
 | Reports | `GET /report/weekly`, `GET /report/parent` | Bangla + English weekly summary; WhatsApp share link on the Family plan; private questions are never shown to parents |
 
 Interactive docs: run the server and open `http://127.0.0.1:8000/docs`. The full spec is in `openapi.json`.
@@ -22,7 +22,7 @@ Interactive docs: run the server and open `http://127.0.0.1:8000/docs`. The full
 
 Every type: rule-based recognizer (Bangla, Banglish, English) → SymPy solves → hint + guided steps in both languages + a check.
 
-52 types across all 17 chapters. The full list by chapter, with what each covers and what is not covered, is in **[TYPES.md](TYPES.md)**.
+56 types across all 17 chapters. The full list by chapter, with what each covers and what is not covered, is in **[TYPES.md](TYPES.md)**.
 
 Graphs (chapter 12) and statistics charts (chapter 17) come back as an SVG drawing plus the table of points.
 
@@ -48,7 +48,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 python -m app.seed                                   # loads topics, questions and the book passages
 uvicorn app.main:app --reload                        # http://127.0.0.1:8000/docs
-pytest -q                                            # 192 tests
+pytest -q                                            # 554 tests
 ```
 
 ## Deploy (free tiers)

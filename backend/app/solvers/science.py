@@ -291,7 +291,8 @@ def chain(topic: Topic, known: dict, target: str):
             if not sols:
                 continue
             pos = [s for s in sols if s > 1e-12]
-            val = (min(pos) if pos else sols[0]) if str(u) in ("t",) else (max(pos) if pos else sols[0]) if len(sols) > 1 else sols[0]
+            angle = any(v.name == str(u) and v.dim == "angle" for v in topic.vars)
+            val = (min(pos) if pos else sols[0]) if str(u) in ("t",) or angle else (max(pos) if pos else sols[0]) if len(sols) > 1 else sols[0]
             vals[str(u)] = val
             used.append((f, str(u), val))
             progress = True

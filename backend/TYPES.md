@@ -4,7 +4,7 @@ Built from every exercise in both the Bangla-version and English-version 2026 NC
 Each type has a recognizer (Bangla, Banglish, English), a SymPy solver that does the arithmetic, a hint, and step-by-step working in both languages.
 The AI (when a key is set) only reads a problem into a type and its numbers; it never computes the answer.
 
-**52 types.** Tested with 124 problems written fresh, not copied from the book, in Bangla, Banglish and English (tests/test_new_types.py), plus 40 textbook-style cases (tests/test_solvers.py). Every expected answer was checked by hand.
+**56 types.** Tested with 124 problems written fresh, not copied from the book, in Bangla, Banglish and English (tests/test_new_types.py), plus 40 textbook-style cases (tests/test_solvers.py) and the word problems in tests/test_limitations.py. Every expected answer was checked by hand.
 
 | Ch | Chapter | Types | Coverage |
 |---|---|---|---|
@@ -12,14 +12,14 @@ The AI (when a key is set) only reads a problem into a type and its numbers; it 
 | 2 | সেট ও ফাংশন (Sets and functions) | `sets`, `venn_count`, `function_value`, `cartesian_product`, `relation_domain_range`, `set_builder` | Covered: union/intersection/complement/power set, Venn counts, set-builder to list, Cartesian product, relations (domain, range), f(a) and f(x)=0. |
 | 3 | বীজগাণিতিক রাশি (Algebraic expressions) | `factorise`, `conditional_value`, `prove_identity`, `expand`, `algebraic_simplify`, `difference_of_squares`, `remainder_theorem` | Covered: squares and cubes by formula, simplify, difference of two squares, factorising, remainder and factor theorem, value from conditions (a+b, ab ...), identity proofs. |
 | 4 | সূচক ও লগারিদম (Exponents and logarithms) | `logarithm`, `simplify`, `log_expression`, `scientific_form`, `log_from_given` | Covered: index laws, exponential equations, log values, log simplify and prove, log from given log2/log3, scientific form, characteristic. |
-| 5 | এক চলকবিশিষ্ট সমীকরণ (Equations in one variable) | `equation_one_var`, `word_problem`, `word_ages`, `word_digits` | Covered: linear, quadratic, fractional, exponential and surd equations; age and two-digit word problems. Other word problems (boat, work, interest) need the AI key to set up the equations. |
+| 5 | এক চলকবিশিষ্ট সমীকরণ (Equations in one variable) | `equation_one_var`, `word_problem`, `word_ages`, `word_digits`, `word_boat`, `word_work`, `word_interest`, `word_mixture` | Covered: linear, quadratic, fractional, exponential and surd equations; word problems on ages, two-digit numbers, boat and stream, work and time (pipes and tanks, people × days), simple and compound interest, and mixing two kinds at different prices, all without the AI key. Word problems worded in other ways still need the AI key to set up the equations. |
 | 6 | রেখা, কোণ ও ত্রিভুজ (Lines, angles and triangles) | `pythagoras`, `polygon_angles`, `triangle_angles`, `angle_pair`, `triangle_inequality` | Covered: angle sums, isosceles and exterior angles, complementary and supplementary pairs, triangle inequality, Pythagoras, polygon angles. Not covered: the theorem proofs (Bondhu shows the book's proof page instead). |
 | 7 | ব্যবহারিক জ্যামিতি (Practical geometry) | none | Not solvable by code: these are ruler-and-compass constructions. Bondhu can show the book's steps from the OCR'd page. |
 | 8 | বৃত্ত (Circle) | `circle_numbers` | Covered: chord, radius and distance; centre vs circumference angle; cyclic quadrilateral; tangent length. Not covered: the theorem proofs. |
 | 9 | ত্রিকোণমিতিক অনুপাত (Trigonometric ratios) | `trig_value`, `trig_ratios_from_one`, `trig_equation` | Covered: exact values, all ratios from one ratio, trig equations, trig identity proofs. |
 | 10 | দূরত্ব ও উচ্চতা (Distance and height) | `height_distance`, `broken_tree`, `angle_depression` | Covered: height and shadow, ladder, kite string, river width, two angles (walking closer), angle of depression, broken tree or pole. |
 | 11 | বীজগাণিতিক অনুপাত ও সমানুপাত (Algebraic ratio and proportion) | `ratio`, `proportional`, `ratio_numbers`, `profit_loss_ratio` | Covered: a:b = c:x, mean/third/fourth proportional, numbers from ratio with LCM/HCF/sum, profit/loss ratio, ratio problems, proportion proofs (a/b = c/d ⇒ ...). |
-| 12 | দুই চলকবিশিষ্ট সরল সহসমীকরণ (Simultaneous linear equations) | `simultaneous`, `system_consistency` | Covered: solving by elimination steps, consistency (one / infinite / no solution). Not covered: drawing the graph (we can list the points, not draw). |
+| 12 | দুই চলকবিশিষ্ট সরল সহসমীকরণ (Simultaneous linear equations) | `simultaneous`, `system_consistency` | Covered: solving by elimination steps, consistency (one / infinite / no solution), drawing the graph of each equation (SVG plus the table of points) and reading the solution from where the lines meet. |
 | 13 | সসীম ধারা (Finite series) | `series`, `series_more` | Covered: nth term, sum of n terms, number of terms from the last term, sum to the last term, S(2k−1) from the kth term, sums of 1..n, squares and cubes, geometric series. |
 | 14 | অনুপাত, সদৃশতা ও প্রতিসমতা (Ratio, similarity and symmetry) | `similar_triangles`, `symmetry` | Covered: similar triangle side and area ratios, lines and order of symmetry. Not covered: constructions and proofs. |
 | 15 | ক্ষেত্রফল সম্পর্কিত উপপাদ্য ও সম্পাদ্য (Area theorems and constructions) | none | Not solvable by code: area theorem proofs and constructions. Bondhu shows the book page. |
@@ -29,9 +29,10 @@ The AI (when a key is set) only reads a problem into a type and its numbers; it 
 ## What Bondhu cannot solve yet
 
 1. Geometry proofs and constructions (chapters 7 and 15, and the proof parts of 6, 8 and 14). These need a diagram and a written argument. Bondhu shows the matching book page instead.
-2. Drawing: graphs of equations, histograms, ogives, frequency polygons.
-3. Word problems other than ages and two-digit numbers, until the Gemini key is added. With the key, the AI writes the equations and SymPy solves them (`word_problem`).
-4. Multi-part creative questions (সৃজনশীল প্রশ্ন) in one go. Each part works when asked on its own.
+2. Reading values off a graph that is only given as a picture. Bondhu draws graphs, histograms, frequency polygons, ogives and pie charts itself, but it cannot read numbers from a photo of someone else's graph.
+3. Word problems that are not one of the kinds above (ages, digits, boat and stream, work and time, interest, mixture). With the Gemini key the AI writes the equations and SymPy solves them (`word_problem`); without it Bondhu says it doesn't recognise the problem.
+
+Multi-part creative questions (সৃজনশীল প্রশ্ন) are split into ক/খ/গ/ঘ and answered part by part (see SCIENCE_TYPES.md).
 
 ## Type list
 
@@ -63,6 +64,10 @@ The AI (when a key is set) only reads a problem into a type and its numbers; it 
 | `equation_one_var` | 5 | এক চলকবিশিষ্ট সমীকরণ | Equations in one variable | 3x - 5 = 2x + 7 |
 | `word_ages` | 5 | বয়স বিষয়ক সমস্যা | Age problems | Sum of the ages of father and son is 70 years. 7 years ago the ratio of their ages was 5:2. Find their present ages. |
 | `word_digits` | 5 | অঙ্ক বিষয়ক সমস্যা | Two-digit number problems | The sum of the digits of a two-digit number is 9. If the digits are interchanged the number increases by 27. Find the number. |
+| `word_boat` | 5 | নৌকা ও স্রোত | Boat and stream | A boat goes 24 km downstream in 2 hours and 16 km upstream in 2 hours. Find the speed of the boat and of the stream. |
+| `word_interest` | 5 | সরল ও চক্রবৃদ্ধি মুনাফা | Simple and compound interest | Find the simple interest on Tk 5000 at 8% per annum for 3 years. |
+| `word_mixture` | 5 | মিশ্রণ | Mixtures | In what ratio must rice at Tk 60 per kg be mixed with rice at Tk 45 per kg to cost Tk 50 per kg? |
+| `word_work` | 5 | কাজ ও সময় (নল-চৌবাচ্চা সহ) | Work and time (pipes and tanks) | A can do a piece of work in 10 days and B in 15 days. In how many days can they do it together? |
 | `word_problem` | 5 | কথায় লেখা সমস্যা (সমীকরণ গঠন) | Word problems (forming equations) | Sum of the ages of father and son is 70 years. 7 years ago the ratio of their ages was 5:2. Find their present ages. |
 | `angle_pair` | 6 | পূরক ও সম্পূরক কোণ | Complementary and supplementary angles | If ∠C and ∠D are supplementary and ∠C − ∠D = 60°, find the angles |
 | `polygon_angles` | 6 | বহুভুজের কোণ | Polygon angles | Find the sum of interior angles of an 8-sided polygon |
