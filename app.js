@@ -503,14 +503,14 @@
       <svg viewBox="0 0 340 124" width="100%" height="118" aria-label="Dynamic right triangle diagram">
         <rect x="0" y="0" width="340" height="124" rx="10" fill="#F7FAFF" stroke="#D8E4F2"/>
         <line x1="28" y1="100" x2="296" y2="100" stroke="#071429" stroke-width="2"/>
-        <line x1="244" y1="18" x2="244" y2="100" stroke="#1D4ED8" stroke-width="3.8" stroke-linecap="round"/>
+        <line x1="244" y1="18" x2="244" y2="100" stroke="#1f6b66" stroke-width="3.8" stroke-linecap="round"/>
         <line x1="66" y1="100" x2="244" y2="18" stroke="#D97706" stroke-width="2" stroke-dasharray="5 3"/>
         <path d="M108 100 A 42 42 0 0 0 102 82" fill="none" stroke="#38BDF8" stroke-width="2.4"/>
         <text x="114" y="94" font-size="11.5" font-weight="800" fill="#B45309">${angle}°</text>
         <text x="254" y="60" font-size="12" font-weight="800" fill="${solvedVal !== null ? '#15803D' : '#D97706'}">${hTxt}</text>
         <text x="156" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3354">Base / ছায়া = ${base} m</text>
-        <rect x="16" y="12" width="136" height="30" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
-        <text x="84" y="31" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1D4ED8">tan θ = Opp / Adj</text>
+        <rect x="16" y="12" width="136" height="30" rx="8" fill="#eef6f3" stroke="#c8e0da"/>
+        <text x="84" y="31" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1f6b66">tan θ = Opp / Adj</text>
       </svg>`;
   }
 
@@ -520,9 +520,9 @@
     return `
       <svg viewBox="0 0 340 104" width="100%" height="98" aria-label="Dynamic Accounting Equation balance diagram">
         <rect x="0" y="0" width="340" height="104" rx="10" fill="#F7FAFF" stroke="#D8E4F2"/>
-        <text x="170" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#1D4ED8">Accounting Equation: Assets (A) = Liabilities (L) + Equity (E)</text>
-        <rect x="16" y="32" width="128" height="52" rx="9" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
-        <text x="80" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1D4ED8">Assets (সম্পদ)</text>
+        <text x="170" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#1f6b66">Accounting Equation: Assets (A) = Liabilities (L) + Equity (E)</text>
+        <rect x="16" y="32" width="128" height="52" rx="9" fill="#eef6f3" stroke="#1f6b66" stroke-width="1.8"/>
+        <text x="80" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f6b66">Assets (সম্পদ)</text>
         <text x="80" y="72" text-anchor="middle" font-size="13.5" font-weight="800" fill="#071429">৳${fmt(A)}</text>
         <text x="158" y="64" text-anchor="middle" font-size="17" font-weight="800" fill="#334E6F">=</text>
         <rect x="172" y="32" width="68" height="52" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
@@ -541,15 +541,15 @@
       <svg viewBox="0 0 340 104" width="100%" height="98" aria-label="Dynamic force diagram">
         <rect x="0" y="0" width="340" height="104" rx="10" fill="#F7FAFF" stroke="#D8E4F2"/>
         <line x1="20" y1="80" x2="320" y2="80" stroke="#46616A" stroke-width="2"/>
-        <rect x="130" y="36" width="80" height="44" rx="7" fill="#D9EFF2" stroke="#1D4ED8" stroke-width="2"/>
+        <rect x="130" y="36" width="80" height="44" rx="7" fill="#D9EFF2" stroke="#1f6b66" stroke-width="2"/>
         <text x="170" y="62" text-anchor="middle" font-size="12.5" font-weight="800" fill="#071429">${m} kg</text>
-        <line x1="210" y1="58" x2="290" y2="58" stroke="#1D4ED8" stroke-width="3"/>
-        <polygon points="290,52 302,58 290,64" fill="#1D4ED8"/>
-        <text x="252" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#1D4ED8">F = ${F} N</text>
+        <line x1="210" y1="58" x2="290" y2="58" stroke="#1f6b66" stroke-width="3"/>
+        <polygon points="290,52 302,58 290,64" fill="#1f6b66"/>
+        <text x="252" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#1f6b66">F = ${F} N</text>
         <line x1="130" y1="68" x2="54" y2="68" stroke="#D97706" stroke-width="2.5"/>
         <polygon points="54,63 42,68 54,73" fill="#D97706"/>
         <text x="86" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">f = ${f} N</text>
-        <text x="170" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="${solvedA !== null ? '#15803D' : '#1D4ED8'}">${topLabel}</text>
+        <text x="170" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="${solvedA !== null ? '#15803D' : '#1f6b66'}">${topLabel}</text>
       </svg>`;
   }
 
@@ -1799,7 +1799,7 @@
   }
 
   function ohmSvg(V, R) {
-    return `<svg viewBox="0 0 240 92" width="100%" height="92" aria-label="Simple circuit"><rect x="20" y="16" width="200" height="60" rx="8" fill="none" stroke="#174f50" stroke-width="2.4"/><rect x="92" y="6" width="56" height="20" rx="4" fill="#FFF7E6" stroke="#D97706" stroke-width="2"/><text x="120" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">R = ${R} Ω</text><line x1="14" y1="40" x2="26" y2="40" stroke="#174f50" stroke-width="3"/><line x1="10" y1="52" x2="30" y2="52" stroke="#174f50" stroke-width="2"/><text x="40" y="51" font-size="11" font-weight="800" fill="#174f50">${V} V</text><text x="186" y="66" font-size="11" font-weight="800" fill="#1D4ED8">I = ?</text></svg>`;
+    return `<svg viewBox="0 0 240 92" width="100%" height="92" aria-label="Simple circuit"><rect x="20" y="16" width="200" height="60" rx="8" fill="none" stroke="#174f50" stroke-width="2.4"/><rect x="92" y="6" width="56" height="20" rx="4" fill="#FFF7E6" stroke="#D97706" stroke-width="2"/><text x="120" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">R = ${R} Ω</text><line x1="14" y1="40" x2="26" y2="40" stroke="#174f50" stroke-width="3"/><line x1="10" y1="52" x2="30" y2="52" stroke="#174f50" stroke-width="2"/><text x="40" y="51" font-size="11" font-weight="800" fill="#174f50">${V} V</text><text x="186" y="66" font-size="11" font-weight="800" fill="#1f6b66">I = ?</text></svg>`;
   }
 
   // Quick-check questions, one set per group, so a Science student never gets Accounting (and the reverse).
@@ -2050,7 +2050,7 @@
     const days = Math.max(0, Math.round((new Date(iso + 'T00:00:00') - today) / 86400000));
     return { iso, days, demo: !state.examDate };
   }
-  function tone(score) { return score < 55 ? '#D97706' : score < 75 ? '#1D4ED8' : '#16A34A'; }
+  function tone(score) { return score < 55 ? '#D97706' : score < 75 ? '#1f6b66' : '#16A34A'; }
 
   function openSourceModal(sourceKey, msgLang = null) {
     const src = SOURCE_CATALOG[sourceKey] || SOURCE_CATALOG.trig;
@@ -2194,7 +2194,7 @@
                     <linearGradient id="sparkGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
                       <stop stop-color="#38BDF8"/>
                       <stop offset="0.5" stop-color="#38BDF8"/>
-                      <stop offset="1" stop-color="#1D4ED8"/>
+                      <stop offset="1" stop-color="#1f6b66"/>
                     </linearGradient>
                   </defs>
                 </svg>
@@ -2589,34 +2589,36 @@
     const bn = state.lang === 'bn';
     let body;
     if (d.status === 'reading') {
-      body = `<div style="font-size:12.5px;font-weight:700;color:#1D4ED8;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
+      body = `<div style="font-size:12.5px;font-weight:700;color:#1f6b66;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
     } else if (d.status === 'error') {
       body = `<div style="font-size:12.5px;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
     } else {
       const unreadable = d.note === 'unreadable';
+      const garbled = d.note === 'garbled';
       const noBangla = !unreadable && d.note === 'bangla_missing' && !/[ঀ-৿]/.test(d.text);
       const many = (d.problems || []).length > 1;
       body = `
         ${unreadable ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়তে পারিনি। নিচে যা পেয়েছি তা সম্ভবত ভুল। প্রশ্নটা ঠিক করে লিখে দাও, অথবা কাছ থেকে, সোজা করে, ভালো আলোতে আবার ছবি তোলো।' : "I couldn't read this photo properly, so the text below is probably wrong. Type the question in, or retake the photo closer, straight on and in good light."}</div>` : ''}
-        ${!unreadable && d.check ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">🔎 ${bn ? 'ছবির কিছু অংশ অস্পষ্ট ছিল, তাই আমি অনুমান করে লেখাটা সাজিয়েছি। বইয়ের সাথে মিলিয়ে একবার দেখে নাও, বিশেষ করে x, + আর বন্ধনীগুলো।' : 'Parts of the photo were unclear, so I pieced the text together. Please check it against the book, especially x, + and the brackets.'}</div>` : ''}
+        ${garbled ? `<div id="photoGarbledWarn" style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;${d.warnAgain ? 'background:#FEF3C7;border-radius:8px;padding:5px 7px;' : ''}">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়া যায়নি: কিছু চিহ্ন বা বন্ধনী ভুল দেখাচ্ছে। সমাধানের আগে নিচের লেখাটা বইয়ের সাথে মিলিয়ে ঠিক করে নাও, নাহলে উত্তর ভুল আসবে।' : 'The photo was not read cleanly: some signs or brackets look wrong. Check the text below against the book and fix it before solving, or the answer will be wrong.'}</div>` : ''}
+        ${!unreadable && !garbled && d.check ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">🔎 ${bn ? 'ছবির কিছু অংশ অস্পষ্ট ছিল, তাই আমি অনুমান করে লেখাটা সাজিয়েছি। বইয়ের সাথে মিলিয়ে একবার দেখে নাও, বিশেষ করে x, + আর বন্ধনীগুলো।' : 'Parts of the photo were unclear, so I pieced the text together. Please check it against the book, especially x, + and the brackets.'}</div>` : ''}
         ${many ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:4px;">📄 ${bn ? `এই পাতায় ${toBnDigits(d.problems.length)}টা প্রশ্ন পেয়েছি, প্রতিটা ক/খ/গ অংশ আলাদা করে। ভুল থাকলে ঠিক করে নাও, যেগুলো চাও না সেগুলোর টিক তুলে দাও, তারপর সমাধান চাপো:` : `I found ${d.problems.length} questions on this page, each part on its own. Fix anything wrong, untick any you don't want, then tap Solve:`}</div>
           <div style="max-height:260px;overflow-y:auto;padding-right:2px;">${d.problems.map((p, i) => `
             <label style="display:flex;gap:6px;align-items:flex-start;margin-bottom:5px;">
               <input type="checkbox" class="photoProbOn" data-i="${i}" checked style="margin-top:8px;"/>
-              <span style="font-size:11px;font-weight:800;color:#1D4ED8;min-width:18px;margin-top:7px;">${bn ? toBnDigits(i + 1) : i + 1}.</span>
-              <textarea class="photoProbText" data-i="${i}" rows="2" style="flex:1;box-sizing:border-box;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #93C5FD;border-radius:8px;resize:vertical;">${esc(p)}</textarea>
+              <span style="font-size:11px;font-weight:800;color:#1f6b66;min-width:18px;margin-top:7px;">${bn ? toBnDigits(i + 1) : i + 1}.</span>
+              <textarea class="photoProbText" data-i="${i}" rows="2" style="flex:1;box-sizing:border-box;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #a7cfc6;border-radius:8px;resize:vertical;">${esc(p)}</textarea>
             </label>`).join('')}</div>` : `
         <div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:4px;">✍️ ${bn ? 'ছবি থেকে যা পড়েছি। ভুল থাকলে ঠিক করে নাও, তারপর সমাধান চাপো:' : 'This is what I read. Fix anything that is wrong, then tap Solve:'}</div>
-        <textarea id="photoDraftText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid #93C5FD;border-radius:9px;resize:vertical;">${esc(d.text)}</textarea>`}
+        <textarea id="photoDraftText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid #a7cfc6;border-radius:9px;resize:vertical;">${esc(d.text)}</textarea>`}
         ${noBangla ? `<div style="font-size:11px;color:#B45309;margin-top:3px;">${bn ? 'এই কম্পিউটার এখন ছবির শুধু ইংরেজি অক্ষর আর অঙ্ক পড়তে পারে, বাংলা শব্দ বাদ পড়ে যায়। প্রশ্নে বাংলা কথা থাকলে উপরে লিখে দাও।' : 'This computer can only read English letters and numbers from photos right now, so Bangla words are left out. If the question has Bangla words, type them above.'}</div>` : ''}
         <div class="socratic-choice-row" style="margin-top:6px;">
-          <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoSolve">✅ ${many ? (bn ? 'বাছাই করা সবগুলো সমাধান করো' : 'Solve the ticked ones') : (bn ? 'সমাধান করো' : 'Solve')}</button>
+          <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoSolve">✅ ${garbled && d.warnAgain ? (bn ? 'ঠিক আছে, তবু সমাধান করো' : 'It is right, solve anyway') : many ? (bn ? 'বাছাই করা সবগুলো সমাধান করো' : 'Solve the ticked ones') : (bn ? 'সমাধান করো' : 'Solve')}</button>
           <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${bn ? 'বাতিল' : 'Cancel'}</button>
         </div>`;
     }
     return `
-      <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;">
-        <img src="${d.url}" alt="" style="width:84px;max-height:84px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #DBEAFE;"/>
+      <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;background:#eef6f3;border:1px solid #c8e0da;border-radius:12px;">
+        <img src="${d.url}" alt="" style="width:84px;max-height:84px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #dcebe6;"/>
         <div style="flex:1;min-width:0;">${body}</div>
         ${d.status !== 'ready' ? `<button type="button" id="btnPhotoCancel" class="ai-act-btn" title="Cancel">✕</button>` : ''}
       </div>`;
@@ -2632,6 +2634,8 @@
       composer.parentNode.insertBefore(tray, composer);
     }
     tray.innerHTML = photoTrayHtml();
+    if(photoDraft && photoDraft.status!=='reading' && window.BondhuSims && !(photoDraft.problems?.length>1))
+      tray.insertAdjacentHTML('beforeend',BondhuSims.figurePanel(state.lang==='bn',photoDraft.url,photoDraft.text||''));
     const cancel = document.getElementById('btnPhotoCancel');
     if (cancel) cancel.onclick = () => { photoDraft = null; renderPhotoTray(); };
     const solve = document.getElementById('btnPhotoSolve');
@@ -2644,6 +2648,10 @@
           .map((t) => (t.value || '').trim());
       const todo = list.filter(Boolean);
       if (!todo.length) return;
+      // a garbled reading the student has not changed: warn once more instead of giving a confident wrong answer
+      if (photoDraft.note === 'garbled' && !photoDraft.warnAgain && one && todo[0] === (photoDraft.text || '').trim()) {
+        photoDraft.warnAgain = true; renderPhotoTray(); return;
+      }
       const d = photoDraft; photoDraft = null; renderPhotoTray();
       // one after another, so the answers come in the page's order
       // (each answer has a short "thinking" animation; the next question waits until that answer is shown)
@@ -2707,7 +2715,7 @@
     if (!zone) return;
     zone.addEventListener('dragover', (e) => {
       if (!window.BondhuEngine || !window.BondhuEngine.on) return;
-      if (Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); zone.style.outline = '2px dashed #2563EB'; }
+      if (Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); zone.style.outline = '2px dashed #1f6b66'; }
     });
     zone.addEventListener('dragleave', () => { zone.style.outline = ''; });
     zone.addEventListener('drop', (e) => {
@@ -3502,25 +3510,39 @@
   }
 
   // ---------- Related YouTube videos (related-videos.js + videos.js) ----------
-  // Built-in demo problems -> NCTB chapters (keys as in videos.js).
-  const DEMO_VIDEO_TOPICS = {
-    trig: ['math-10', 'math-9'], algebra: ['math-3'], ohm: ['physics-11'], force: ['physics-3'], chemistry: ['chemistry-5']
-  };
-  function relatedVideosHtml(keys, isBn, scope) {
-    if (!window.BondhuVideos || !keys || !keys.length) return '';
-    return window.BondhuVideos.sectionHtml(keys, isBn, scope);
+  // Match the preceding question and solver type to a lesson segment.
+  function reactionAnswer(msg,idx,project){
+    const prev=project?.messages?.[idx-1];
+    const question=prev?.role==='user'?prev.text||'':'';
+    const d=msg.data||{};
+    const bn=(d.reply_language||state.lang)!=='en';
+    const answers=[d,...(d.parts||[])];
+    const chemistry=answers.some(x=>x.subject==='chemistry'||x.subject==='chem'||/রসায়ন|chemistry/i.test(x.source?.book||''));
+    if(!window.ReactionLab||!window.BondhuSims){
+      return chemistry?'<a href="sims.html?sim=reaction">⚗ Reaction Lab</a>':'';
+    }
+    const direct=BondhuSims.matchReaction(question);
+    const props=ReactionLab.properties(question,bn);
+    if(props&&!direct)return props;
+    const fromAnswer=answers.map(x=>BondhuSims.matchReaction(x.answer||'')).find(Boolean);
+    let eq=direct||fromAnswer;
+    let heading=direct?(bn?'বিক্রিয়ার সিমুলেশন':'Reaction simulation'):(bn?'উত্তরে উল্লেখ করা বিক্রিয়ার উদাহরণ':'Reaction example from the answer');
+    if(!eq){
+      if(!chemistry&&!/redox|oxidation|reduction|neutralization|reaction|জারণ|বিজারণ|বিক্রিয়া|রসায়ন/i.test(question))return '';
+      if(/redox|oxidation|reduction|জারণ|বিজারণ/i.test(question))eq=ReactionLab.presets[0][0];
+      else if(/neutralization|প্রশমন/i.test(question))eq=ReactionLab.presets[10][0];
+      else return '<a class="rxopen" href="sims.html?sim=reaction">⚗ '+(bn?'বিক্রিয়া ল্যাবে সমীকরণ দাও':'Enter an equation in the reaction lab')+'</a>';
+      heading=bn?'বিষয়টির উদাহরণ':'Illustrative example';
+    }
+    return '<div class="rxinline"><strong>⚗ '+heading+'</strong>'+BondhuSims.slot({sim:{id:'reaction',values:{reaction:eq}},doubt_id:'rx'+idx},bn)+'</div>';
   }
-  function engineVideosHtml(d, isBn, msgIdx) {
-    if (!window.BondhuVideos || !d || d.kind === 'fallback' || d.kind === 'error') return '';
-    const first = (d.parts && d.parts[0]) || {};
-    const subject = d.subject || first.subject;
-    const src = d.source || first.source || {};
-    const chapterNo = src.chapter_no || (d.book_question && d.book_question.chapter_no);
-    const key = window.BondhuVideos.keyOf(subject, chapterNo);
-    return key ? relatedVideosHtml([key], isBn, `m${msgIdx}`) : '';
-  }
-  function demoVideosHtml(p, isBn, msgIdx) {
-    return p && p.chapterId ? relatedVideosHtml(DEMO_VIDEO_TOPICS[p.chapterId], isBn, `m${msgIdx}`) : '';
+
+  function suggestedLesson(msg,idx,project){
+    const previous=project.messages[idx-1];
+    if(previous?.role!=='user'||!window.BondhuVideos||msg.data?.kind==='error')return '';
+    const data=msg.data||{problem_type:msg.problem?.kind};
+    if(!msg.data&&!msg.problem)return '';
+    return BondhuVideos.answerLessons(data,previous.text,state.grade,(data.reply_language||data.parts?.[0]?.reply_language||state.lang)!=='en','m'+idx);
   }
 
   function engineBubbleHtml(msg, msgIdx, uiLang) {
@@ -3528,10 +3550,11 @@
     const isBn = (d.reply_language || (d.parts && d.parts[0] && d.parts[0].reply_language) || uiLang) === 'bn';
     const canReport = d.kind !== 'error';
     return `
-      <div style="font-size:11px;font-weight:700;color:#1D4ED8;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
+      <div style="font-size:11px;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
       ${d.switch_note ? `<div class="boost-pill" style="margin-bottom:6px;">🌐 ${esc(d.switch_note)}</div>` : ''}
       ${engineAnswerHtml(d, isBn)}
-      ${canReport ? engineVideosHtml(d, isBn, msgIdx) : ''}
+      ${reactionAnswer(msg,msgIdx,activeProj())}
+
       ${canReport ? `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
         <button type="button" class="report-flag-btn" data-report-idx="${msgIdx}" ${msg.reported ? 'disabled' : ''}>🚩 ${isBn ? 'ভুল রিপোর্ট' : 'Report'}</button>
       </div>` : ''}
@@ -3616,7 +3639,7 @@
           </div>
         </div>
         <div>${sourceBtnHtml(p.sourceKey, l, p.nctbRef[l] || p.nctbRef.en)}</div>
-        ${demoVideosHtml(p, uiLang === 'bn', msgIdx)}`;
+        `;
     }
 
     if (msg.mode === 'hint_nudge') {
@@ -3768,7 +3791,7 @@
         </div>
         ${msg.reported ? `<div class="report-escalation-box">🛡️ ${uiLang === 'bn' ? 'ধন্যবাদ! প্রশ্নটি টিচার ভেরিফিকেশন কিউতে পাঠানো হয়েছে (২৪ ঘণ্টার মধ্যে রিভিউ)।' : 'Flagged for Teacher Verification Queue (reviewed within 24h).'}</div>` : ''}
         ${window.BondhuSims ? window.BondhuSims.demoSlot(p, uiLang === 'bn', msgIdx) : ''}
-        ${demoVideosHtml(p, uiLang === 'bn', msgIdx)}`;
+        `;
     }
 
     if (msg.mode === 'ask_prompt') {
@@ -3789,7 +3812,7 @@
       const ch = msg.adaptiveBanner;
       const adaptiveNote = ch
         ? `<div style="font-size:11.5px;color:#B45309;font-weight:700;margin-bottom:5px;">🎯 ${uiLang === 'bn' ? `দুর্বল অধ্যায়ের প্র্যাকটিস: ${ch.name.bn} (${toBnDigits(ch.mastery)}%)` : `Practice for a weak chapter: ${ch.name.en} (${ch.mastery}%)`}</div>`
-        : `<div style="font-size:11.5px;font-weight:700;color:#1D4ED8;margin-bottom:4px;">✦ ${isBanglish ? 'Notun number e practice' : (uiLang === 'bn' ? 'নতুন সংখ্যায় প্র্যাকটিস' : 'Practice with fresh numbers')}</div>`;
+        : `<div style="font-size:11.5px;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBanglish ? 'Notun number e practice' : (uiLang === 'bn' ? 'নতুন সংখ্যায় প্র্যাকটিস' : 'Practice with fresh numbers')}</div>`;
       let verdict = '';
       if (msg.solved) {
         verdict = `<div class="verdict verdict--good">✓ ${isBanglish ? 'Ekdom thik!' : (uiLang === 'bn' ? `সঠিক! উত্তর ${dg(esc(v.correctLabel), 'bn')}।` : `Correct! The answer is ${esc(v.correctLabel)}.`)}</div>`;
@@ -3949,13 +3972,14 @@
           const photoTag = m.via === 'photo'
             ? `<div class="snap-thumb-box">${m.photoUrl ? `<img src="${m.photoUrl}" alt="Snapped question" />` : '<span>📷</span>'}<div><strong>OCR Snapped Question</strong><br/><span>${esc(m.photoSource || 'Textbook Photo')}</span></div></div>`
             : '';
-          return `<div class="msg-row msg-row--user"><div class="bubble-user">${voiceTag}${photoTag}<div>${esc(m.text)}</div></div></div>`;
+          const lab = m.photoUrl && !window.BondhuSims?.matchReaction(m.text) ? window.BondhuSims?.figurePanel(mLang==='bn',m.photoUrl,m.text) || '' : '';
+          return `<div class="msg-row msg-row--user"><div class="bubble-user">${voiceTag}${photoTag}<div>${esc(m.text)}</div></div></div>${lab}`;
         }
         return `
           <div class="msg-row msg-row--ai ${m._fresh ? 'msg-row--fresh' : ''}">
             <div class="ai-msg-wrap">
               <div class="ai-avatar" aria-hidden="true"><img src="bondhu-logo.png" alt="Bondhu" /></div>
-              <div class="ai-bubble">${buildAiBubbleHtml(m, idx)}</div>
+              <div class="ai-bubble">${buildAiBubbleHtml(m, idx)}${m.mode==='engine'?'':reactionAnswer(m,idx,proj)}${suggestedLesson(m,idx,proj)}</div>
             </div>
           </div>`;
       }).join('');
@@ -3964,6 +3988,7 @@
         html += thinkBubbleHtml();
       }
       thread.innerHTML = html;
+      window.BondhuSims?.mountSlots(thread);
       if (changedProject) animateEntrance(thread);
       else if (proj.messages.length > previousCount) animateEntrance(thread.lastElementChild);
 
@@ -4264,8 +4289,8 @@
     document.getElementById('coachAradRow').innerHTML = isBnR ? `ত্রিকোণমিতি অ. ১০, <strong style="color:#B45309;">${toBnDigits(aradTrig)}%</strong>` : `Trig Ch. 10, <strong style="color:#B45309;">${aradTrig}%</strong>`;
     document.getElementById('coachNusratRow').innerHTML = isBnR ? `হিসাব সমীকরণ অ. ২, <strong style="color:#D97706;">${toBnDigits(nusAcc)}%</strong>` : `Accounting Eq. Ch. 2, <strong style="color:#D97706;">${nusAcc}%</strong>`;
     document.getElementById('waText').innerHTML = state.lang === 'bn'
-      ? `<strong>${p.parent.bn}</strong>,<br/><strong>${p.fullName.bn}</strong> এই সপ্তাহে <strong>${totalM} মিনিট</strong> পড়েছে (প্রস্তুতি: <strong style="color:#15803D;">${score}%</strong>, সম্ভাব্য GPA: <strong style="color:#1D4ED8;">${liveGpa}</strong>)।<br/>• মনোযোগ প্রয়োজন: <strong style="color:#B45309;">${weak.name.bn} (${weak.mastery}%)</strong><br/>• ভালো দখল: <strong style="color:#15803D;">${strong.name.bn} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(শিক্ষার্থীর ব্যক্তিগত ডাউট চ্যাট গোপন রাখা হয়েছে)</span>`
-      : `<strong>${p.parent.en}</strong>,<br/><strong>${p.fullName.en}</strong> studied <strong>${totalM} mins</strong> this week (Readiness: <strong style="color:#15803D;">${score}%</strong>, Predicted GPA: <strong style="color:#1D4ED8;">${liveGpa}</strong>).<br/>• Needs Focus: <strong style="color:#B45309;">${weak.name.en} (${weak.mastery}%)</strong><br/>• Mastered: <strong style="color:#15803D;">${strong.name.en} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(Private doubts and wrong attempts remain hidden)</span>`;
+      ? `<strong>${p.parent.bn}</strong>,<br/><strong>${p.fullName.bn}</strong> এই সপ্তাহে <strong>${totalM} মিনিট</strong> পড়েছে (প্রস্তুতি: <strong style="color:#15803D;">${score}%</strong>, সম্ভাব্য GPA: <strong style="color:#1f6b66;">${liveGpa}</strong>)।<br/>• মনোযোগ প্রয়োজন: <strong style="color:#B45309;">${weak.name.bn} (${weak.mastery}%)</strong><br/>• ভালো দখল: <strong style="color:#15803D;">${strong.name.bn} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(শিক্ষার্থীর ব্যক্তিগত ডাউট চ্যাট গোপন রাখা হয়েছে)</span>`
+      : `<strong>${p.parent.en}</strong>,<br/><strong>${p.fullName.en}</strong> studied <strong>${totalM} mins</strong> this week (Readiness: <strong style="color:#15803D;">${score}%</strong>, Predicted GPA: <strong style="color:#1f6b66;">${liveGpa}</strong>).<br/>• Needs Focus: <strong style="color:#B45309;">${weak.name.en} (${weak.mastery}%)</strong><br/>• Mastered: <strong style="color:#15803D;">${strong.name.en} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(Private doubts and wrong attempts remain hidden)</span>`;
 
     if (isBnR) { const wa = document.getElementById('waText'); wa.innerHTML = dg(wa.innerHTML, 'bn'); }
     document.getElementById('smsText').innerHTML =
@@ -4338,7 +4363,13 @@
       const v = t()[el.dataset.i18n];
       if (typeof v === 'string') el.textContent = v;
     });
+    // Optional features (feat-*.js) draw their parts after each render.
+    (window.BondhuApp ? window.BondhuApp.hooks : []).forEach((fn) => { try { fn({ lang: state.lang, view: state.view }); } catch (e) { console.error(e); } });
   }
+
+  // Small, read-only window for the optional features: language, screen, navigation, re-render.
+  window.BondhuApp = { hooks: [], lang: () => state.lang, view: () => state.view, examDate: () => state.examDate,
+    go: (v) => go(v), render: () => render(), onRender(fn) { this.hooks.push(fn); } };
 
   function bind() {
     const setLang = (l) => { state.lang = l; render(); };
@@ -4592,6 +4623,7 @@
       document.getElementById('mockStageResult').classList.toggle('hidden', stage !== 'result');
       const prStage = document.getElementById('mockStagePractice');
       if (prStage) prStage.classList.toggle('hidden', stage !== 'practice');
+      document.querySelectorAll('[data-extra-mock-stage]').forEach((el) => el.classList.toggle('hidden', stage !== el.dataset.extraMockStage));
     }
 
     function openMockSetup() {
