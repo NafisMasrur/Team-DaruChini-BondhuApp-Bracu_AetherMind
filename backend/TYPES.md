@@ -4,7 +4,7 @@ Built from every exercise in both the Bangla-version and English-version 2026 NC
 Each type has a recognizer (Bangla, Banglish, English), a SymPy solver that does the arithmetic, a hint, and step-by-step working in both languages.
 The AI (when a key is set) only reads a problem into a type and its numbers; it never computes the answer.
 
-**56 types.** Tested with 124 problems written fresh, not copied from the book, in Bangla, Banglish and English (tests/test_new_types.py), plus 40 textbook-style cases (tests/test_solvers.py) and the word problems in tests/test_limitations.py. Every expected answer was checked by hand.
+**59 types.** Tested with 124 problems written fresh, not copied from the book, in Bangla, Banglish and English (tests/test_new_types.py), plus 40 textbook-style cases (tests/test_solvers.py) and the word problems in tests/test_limitations.py. Every expected answer was checked by hand.
 
 | Ch | Chapter | Types | Coverage |
 |---|---|---|---|
@@ -12,7 +12,7 @@ The AI (when a key is set) only reads a problem into a type and its numbers; it 
 | 2 | সেট ও ফাংশন (Sets and functions) | `sets`, `venn_count`, `function_value`, `cartesian_product`, `relation_domain_range`, `set_builder` | Covered: union/intersection/complement/power set, Venn counts, set-builder to list, Cartesian product, relations (domain, range), f(a) and f(x)=0. |
 | 3 | বীজগাণিতিক রাশি (Algebraic expressions) | `factorise`, `conditional_value`, `prove_identity`, `expand`, `algebraic_simplify`, `difference_of_squares`, `remainder_theorem` | Covered: squares and cubes by formula, simplify, difference of two squares, factorising, remainder and factor theorem, value from conditions (a+b, ab ...), identity proofs. |
 | 4 | সূচক ও লগারিদম (Exponents and logarithms) | `logarithm`, `simplify`, `log_expression`, `scientific_form`, `log_from_given` | Covered: index laws, exponential equations, log values, log simplify and prove, log from given log2/log3, scientific form, characteristic. |
-| 5 | এক চলকবিশিষ্ট সমীকরণ (Equations in one variable) | `equation_one_var`, `word_problem`, `word_ages`, `word_digits`, `word_boat`, `word_work`, `word_interest`, `word_mixture` | Covered: linear, quadratic, fractional, exponential and surd equations; word problems on ages, two-digit numbers, boat and stream, work and time (pipes and tanks, people × days), simple and compound interest, and mixing two kinds at different prices, all without the AI key. Word problems worded in other ways still need the AI key to set up the equations. |
+| 5 | এক চলকবিশিষ্ট সমীকরণ (Equations in one variable) | `equation_one_var`, `word_problem`, `word_ages`, `word_digits`, `word_boat`, `word_work`, `word_interest`, `word_mixture`, `word_train`, `word_meeting`, `word_profit` | Covered: linear, quadratic, fractional, exponential and surd equations; word problems on ages, two-digit numbers, boat and stream, work and time (pipes and tanks, people × days), simple and compound interest, mixing two kinds at different prices, trains (pole, platform or bridge, two trains), meeting and overtaking, and profit, loss and discount, all without the AI key. Word problems worded in other ways still need the AI key to set up the equations. |
 | 6 | রেখা, কোণ ও ত্রিভুজ (Lines, angles and triangles) | `pythagoras`, `polygon_angles`, `triangle_angles`, `angle_pair`, `triangle_inequality` | Covered: angle sums, isosceles and exterior angles, complementary and supplementary pairs, triangle inequality, Pythagoras, polygon angles. Not covered: the theorem proofs (Bondhu shows the book's proof page instead). |
 | 7 | ব্যবহারিক জ্যামিতি (Practical geometry) | none | Not solvable by code: these are ruler-and-compass constructions. Bondhu can show the book's steps from the OCR'd page. |
 | 8 | বৃত্ত (Circle) | `circle_numbers` | Covered: chord, radius and distance; centre vs circumference angle; cyclic quadrilateral; tangent length. Not covered: the theorem proofs. |
@@ -30,7 +30,7 @@ The AI (when a key is set) only reads a problem into a type and its numbers; it 
 
 1. Geometry proofs and constructions (chapters 7 and 15, and the proof parts of 6, 8 and 14). These need a diagram and a written argument. Bondhu shows the matching book page instead.
 2. Reading values off a graph that is only given as a picture. Bondhu draws graphs, histograms, frequency polygons, ogives and pie charts itself, but it cannot read numbers from a photo of someone else's graph.
-3. Word problems that are not one of the kinds above (ages, digits, boat and stream, work and time, interest, mixture). With the Gemini key the AI writes the equations and SymPy solves them (`word_problem`); without it Bondhu says it doesn't recognise the problem.
+3. Word problems that are not one of the kinds above (ages, digits, boat and stream, work and time, interest, mixture, trains, meeting and overtaking, profit-loss-discount). With the Gemini key the AI writes the equations and SymPy solves them (`word_problem`); without it Bondhu says it doesn't recognise the problem.
 
 Multi-part creative questions (সৃজনশীল প্রশ্ন) are split into ক/খ/গ/ঘ and answered part by part (see SCIENCE_TYPES.md).
 
@@ -67,6 +67,9 @@ Multi-part creative questions (সৃজনশীল প্রশ্ন) are spl
 | `word_boat` | 5 | নৌকা ও স্রোত | Boat and stream | A boat goes 24 km downstream in 2 hours and 16 km upstream in 2 hours. Find the speed of the boat and of the stream. |
 | `word_interest` | 5 | সরল ও চক্রবৃদ্ধি মুনাফা | Simple and compound interest | Find the simple interest on Tk 5000 at 8% per annum for 3 years. |
 | `word_mixture` | 5 | মিশ্রণ | Mixtures | In what ratio must rice at Tk 60 per kg be mixed with rice at Tk 45 per kg to cost Tk 50 per kg? |
+| `word_meeting` | 5 | মিলিত হওয়া ও ধরে ফেলা | Meeting and overtaking | Two towns are 120 km apart. Two cyclists start towards each other at 15 km/h and 25 km/h. When do they meet? |
+| `word_profit` | 5 | লাভ-ক্ষতি ও ছাড় | Profit, loss and discount | A watch is bought for Tk 800 and sold for Tk 920. Find the profit percentage. |
+| `word_train` | 5 | ট্রেন সংক্রান্ত সমস্যা | Train problems | A train 150 m long runs at 54 km/h. How long will it take to cross a platform 300 m long? |
 | `word_work` | 5 | কাজ ও সময় (নল-চৌবাচ্চা সহ) | Work and time (pipes and tanks) | A can do a piece of work in 10 days and B in 15 days. In how many days can they do it together? |
 | `word_problem` | 5 | কথায় লেখা সমস্যা (সমীকরণ গঠন) | Word problems (forming equations) | Sum of the ages of father and son is 70 years. 7 years ago the ratio of their ages was 5:2. Find their present ages. |
 | `angle_pair` | 6 | পূরক ও সম্পূরক কোণ | Complementary and supplementary angles | If ∠C and ∠D are supplementary and ∠C − ∠D = 60°, find the angles |

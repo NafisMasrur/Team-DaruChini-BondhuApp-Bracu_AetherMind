@@ -46,6 +46,26 @@ NUMERIC = [
     ("At what rate of simple interest will Tk 2000 give an interest of Tk 480 in 3 years?", "word_interest", 8),
     ("শতকরা বার্ষিক ৫ টাকা হারে কত টাকার ৪ বছরের মুনাফা ৬০০ টাকা হবে?", "word_interest", 3000),
     ("১০০০০ টাকার ১০% হারে ২ বছরের চক্রবৃদ্ধি মুনাফা কত?", "word_interest", 2100),
+    # trains
+    ("A train 150 m long is running at 54 km/h. How long will it take to cross a platform 300 m long?", "word_train", 30),
+    ("৭২ কিমি/ঘণ্টা বেগে চলমান ২০০ মিটার লম্বা একটি ট্রেন একটি খুঁটি কত সেকেন্ডে অতিক্রম করবে?", "word_train", 10),
+    ("A train running at 72 km/h crosses a pole in 9 seconds. Find the length of the train.", "word_train", 180),
+    ("A train 200 m long crosses a bridge in 30 seconds at a speed of 36 km/h. Find the length of the bridge.", "word_train", 100),
+    ("A train 120 m long passes a pole in 6 seconds. Find the speed of the train.", "word_train", 72),
+    ("Two trains 100 m and 150 m long are moving in opposite directions at 40 km/h and 50 km/h. In how much time will they cross each other?", "word_train", 10),
+    ("Two trains 100 m and 150 m long are moving in the same direction at 60 km/h and 42 km/h. In how much time will the faster train cross the other?", "word_train", 50),
+    # meeting and overtaking
+    ("Two towns are 120 km apart. Two cyclists start from them at the same time towards each other at 15 km/h and 25 km/h. When do they meet?", "word_meeting", 3),
+    ("A man walks at 5 km/h. Two hours later another man starts from the same place at 9 km/h. When will he catch up?", "word_meeting", 2.5),
+    ("দুটি স্থানের দূরত্ব ১০০ কিমি। দুইজন একই সময়ে পরস্পরের দিকে ঘণ্টায় ২০ কিমি ও ৩০ কিমি বেগে রওনা দিলে কত ঘণ্টা পরে মিলিত হবে?", "word_meeting", 2),
+    # profit, loss and discount
+    ("A watch is bought for Tk 800 and sold for Tk 920. Find the profit percentage.", "word_profit", 15),
+    ("একটি পণ্য ১০% ক্ষতিতে বিক্রয় করা হলো। আরও ৯০ টাকা বেশিতে বিক্রয় করলে ৫% লাভ হতো। পণ্যটির ক্রয়মূল্য কত?", "word_profit", 600),
+    ("A shirt costing Tk 500 is sold at a profit of 20%. Find the selling price.", "word_profit", 600),
+    ("By selling a book for Tk 450 a shopkeeper loses 10%. Find the cost price.", "word_profit", 500),
+    ("The marked price of a fan is Tk 2000. A discount of 15% is given. Find the selling price.", "word_profit", 1700),
+    ("একজন দোকানদার ক্রয়মূল্যের চেয়ে ২০% বেশি দাম লিখে ১০% ছাড়ে বিক্রি করলে তার শতকরা কত লাভ হয়?", "word_profit", 8),
+    ("৫০০ টাকায় একটি জিনিস কিনে ৪৫০ টাকায় বিক্রি করলে শতকরা কত ক্ষতি হয়?", "word_profit", -10),
 ]
 
 TEXT = [
@@ -110,6 +130,7 @@ def test_redox_names_the_agents():
     ("৫০০ গ্রাম পানির তাপমাত্রা ২০ °C থেকে ৮০ °C করতে কত তাপ লাগবে?", "phy_heat"),          # 'মাত্রা' inside 'তাপমাত্রা' is not 'dimension'
     ("A force of 20 N pushes a box 15 m. How much work is done?", "phy_work"),             # physics work is not a 'work and time' problem
     ("Two resistors of 4 Ω and 6 Ω are connected in series. Find the equivalent resistance.", "phy_network"),
+    ("A thing is bought and sold at 28% loss. Find the ratio of buying and selling price.", "profit_loss_ratio"),
 ])
 def test_new_types_do_not_take_other_questions(q, tid):
     r = solve(q)

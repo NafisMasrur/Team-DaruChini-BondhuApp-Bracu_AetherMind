@@ -27,7 +27,7 @@ SCIENCE_ORDER = ["chem_stoichiometry", "chem_bond_energy", "chem_balance", "chem
                  "phy_free_fall", "phy_motion", "phy_speed", "phy_density"]
 NEW_FIRST = ["phy_logic_gate", "phy_number_system", "phy_dimension", "phy_vt_graph", "phy_half_life", "phy_hydraulic", "phy_mixing",
              "phy_expansion_av", "phy_network_mixed", "chem_electrolysis", "chem_redox", "chem_dot_cross",
-             "word_boat", "word_work", "word_interest", "word_mixture"]
+             "word_train", "word_meeting", "word_boat", "word_work", "word_interest", "word_profit", "word_mixture"]
 ORDER = NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
          "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",

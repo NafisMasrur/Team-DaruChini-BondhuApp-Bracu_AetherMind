@@ -4,7 +4,7 @@ Bondhu reads the numbers and units in a question (Bangla, Banglish or English), 
 
 Questions about ideas, not numbers ("ত্বরণ কাকে বলে?", "why…?", "explain…") are answered from the book's own text and show the chapter and page. The text comes from OCR of all four books: Physics and Chemistry, Bangla and English versions, 3,672 passages.
 
-**Tests:** 60 fresh problems that are not from the books (`tests/test_science.py`), plus the types added later in `tests/test_limitations.py`. The full backend suite is 554 tests and all pass.
+**Tests:** 60 fresh problems that are not from the books (`tests/test_science.py`), plus the types added later in `tests/test_limitations.py`. The full backend suite is 572 tests and all pass.
 
 Legend: ✅ solved with steps · 📖 answered from the book text with chapter and page · ❌ not covered yet
 
@@ -49,4 +49,4 @@ Paste the whole question: the stem plus ক/খ/গ/ঘ (or a/b/c/d). Bondhu spl
 
 - Answers to idea questions are only as good as the OCR text and the search. A few Bangla questions land on a nearby page instead of the best one. The English books' OCR is weaker than the Bangla books'.
 - When a question names quantities in an unusual way, the solver may not tell which number is which. It then says it doesn't recognise the problem; it does not guess.
-- Math word problems on boat and stream, work and time, interest and mixtures are now solved without the AI (see TYPES.md, chapter 5). Word problems worded in other ways still need the AI key.
+- Math word problems on boat and stream, work and time, interest, mixtures, trains, meeting and overtaking, and profit-loss-discount are now solved without the AI (see TYPES.md, chapter 5). Word problems worded in other ways still need the AI key.

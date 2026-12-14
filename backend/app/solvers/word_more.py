@@ -433,3 +433,322 @@ def _solve_mixture(p: dict) -> Result:
 register(Solver("word_mixture", 5, "মিশ্রণ (দুই দামের জিনিস মেশানো)", "Mixtures (mixing two kinds at different prices)",
                 {"a": "price of kind 1", "b": "price of kind 2", "mean": "price of the mixture", "total": "optional total quantity"},
                 _rec_mixture, _solve_mixture, ["In what ratio must rice at Tk 60 per kg be mixed with rice at Tk 45 per kg so that the mixture costs Tk 50 per kg?"]))
+
+
+# ================================================================ trains (pole, platform or bridge, another train, a man walking)
+
+LEN_M = r"(\d+(?:\.\d+)?)\s*(?:metres?|meters?|m|মিটার|মি)(?![a-z/ঀ-৿])(?!\s*/|\s*per|\s*প্রতি)"
+SECS = r"(\d+(?:\.\d+)?)\s*(seconds?|secs?|s|সেকেন্ডে|সেকেন্ড|minutes?|mins?|মিনিটে|মিনিট)(?![a-z])"
+PLATFORM = ["platform", "bridge", "tunnel", "প্ল্যাটফর্ম", "প্লাটফর্ম", "সেতু", "ব্রিজ", "সুড়ঙ্গ", "সুড়ঙ্গ", "টানেল"]
+POINT = ["pole", "post", "tree", "man standing", "signal", "lamp", "খুঁটি", "খুটি", "গাছ", "দাঁড়িয়ে থাকা", "দাঁড়িয়ে থাকা", "ল্যাম্প", "সিগন্যাল"]
+OPPOSITE = ["opposite", "towards each other", "toward each other", "বিপরীত", "পরস্পরের দিকে", "মুখোমুখি"]
+SAME_DIR = ["same direction", "একই দিকে", "overtake", "অতিক্রম করে যায়"]
+
+
+def _speeds_ms(t: str):
+    out = []
+    for m in list(re.finditer(SPEED, t)) + list(re.finditer(SPEED_BN, t)):
+        v = float(m.group(1))
+        out.append((v if "m/s" in m.group(0) else v / 3.6, m.start(), m.end(), "m/s" in m.group(0)))
+    return sorted(out, key=lambda x: x[1])
+
+
+def _rec_train(text: str):
+    t = _t(text)
+    if not has(t, "train", "ট্রেন", "রেলগাড়ি", "রেলগাড়ী"):
+        return None
+    speeds = _speeds_ms(t)
+    taken = [(a, b) for _, a, b, _ in speeds]
+    lens = [(float(m.group(1)), m.start()) for m in re.finditer(LEN_M, t) if not any(a <= m.start() < b for a, b in taken)]
+    times = [(float(m.group(1)) * (60 if m.group(2).startswith(("min", "মিনি")) else 1), m.start()) for m in re.finditer(SECS, t)
+             if not any(a <= m.start() < b for a, b in taken)]
+    two_trains = has(t, "two trains", "another train", "other train", "দুটি ট্রেন", "দুইটি ট্রেন", "অন্য একটি ট্রেন", "অপর একটি ট্রেন", "দুটি রেলগাড়ি")
+    plat = has(t, *PLATFORM)
+    L = Lp = L2 = None
+    for v, pos in lens:
+        before = t[max(0, pos - 35):pos]
+        after = t[pos:pos + 30]
+        is_plat = plat and (any(w in before[-25:] for w in PLATFORM) or (re.search(r"[ঀ-৿]", after) and any(w in after for w in PLATFORM)))
+        if is_plat and Lp is None:
+            Lp = v
+        elif L is None:
+            L = v
+        elif two_trains and L2 is None:
+            L2 = v
+        elif plat and Lp is None:
+            Lp = v
+    v1 = speeds[0][0] if speeds else None
+    v2 = speeds[1][0] if len(speeds) > 1 else None
+    tt = times[0][0] if times else None
+    opposite = has(t, *OPPOSITE)
+    # what is asked
+    tail = t[max([t.rfind(w) for w in ("find", "what", "how", "কত", "নির্ণয়", "নির্ণয়", "বের কর")] + [0]) - 30:] if True else t
+    want = "t"
+    if re.search(r"(length|দৈর্ঘ্য)\D{0,25}(platform|bridge|tunnel|প্ল্যাটফর্ম|প্লাটফর্ম|সেতু|ব্রিজ)|(platform|bridge|tunnel|প্ল্যাটফর্ম|প্লাটফর্ম|সেতু|ব্রিজ)\S*\s*(?:টির|এর)?\s*(length|দৈর্ঘ্য)", tail):
+        want = "Lp"
+    elif re.search(r"length|দৈর্ঘ্য|how long is the train|long is", tail) and L is None:
+        want = "L"
+    elif re.search(r"speed|বেগ|গতি", tail) and v1 is None:
+        want = "v"
+    if not plat:
+        Lp = 0.0
+    if two_trains and L2 is None and want != "L":
+        return None
+    known = {"L": L, "Lp": Lp, "v": v1, "t": tt}
+    missing = [k for k, v in known.items() if v is None]
+    if missing != [want] and not (want == "t" and missing == ["t"]):
+        if len(missing) == 1:
+            want = missing[0]
+        else:
+            return None
+    if want == "v" and v2 is not None:
+        return None
+    return {"L": L, "Lp": Lp, "L2": L2, "v1": v1, "v2": v2, "t": tt, "want": want, "opposite": opposite, "two_trains": two_trains,
+            "kmh": not (speeds and speeds[0][3])}
+
+
+def _solve_train(p: dict) -> Result:
+    L, Lp, L2, v1, v2, tt, want = (p.get(k) for k in ("L", "Lp", "L2", "v1", "v2", "t", "want"))
+    steps = [Step("ট্রেন কোনো কিছু পার হতে মোট যায় = ট্রেনের দৈর্ঘ্য + যা পার হলো তার দৈর্ঘ্য (খুঁটি বা মানুষের দৈর্ঘ্য ধরা হয় ০)।",
+                  "To pass something the train covers its own length + the length of what it passes (a pole or a man counts as 0).")]
+    if p.get("kmh") and v1 is not None:
+        steps.append(Step(bn(f"বেগ মি/সে এ: কিমি/ঘণ্টা × 5/18 → {_f(v1 * 3.6)} কিমি/ঘণ্টা = {_f(v1)} মি/সে" + (f", {_f(v2 * 3.6)} কিমি/ঘণ্টা = {_f(v2)} মি/সে" if v2 else "")),
+                          f"Speed in m/s: km/h × 5/18 → {_f(v1 * 3.6)} km/h = {_f(v1)} m/s" + (f", {_f(v2 * 3.6)} km/h = {_f(v2)} m/s" if v2 else "")))
+    v = v1
+    if v2 is not None and v1 is not None:
+        v = v1 + v2 if p["opposite"] else abs(v1 - v2)
+        steps.append(Step(bn(f"আপেক্ষিক বেগ = {_f(v1)} {'+' if p['opposite'] else '−'} {_f(v2)} = {_f(v)} মি/সে ({'বিপরীত দিকে বেগ যোগ' if p['opposite'] else 'একই দিকে বেগ বিয়োগ'})"),
+                          f"Relative speed = {_f(v1)} {'+' if p['opposite'] else '−'} {_f(v2)} = {_f(v)} m/s ({'opposite directions add' if p['opposite'] else 'same direction subtract'})"))
+    extra = (Lp or 0) + (L2 or 0)
+    if want == "t":
+        d = L + extra
+        tt = d / v
+        steps.append(Step(bn(f"মোট দূরত্ব = {_f(L)} + {_f(extra)} = {_f(d)} মি; সময় = {_f(d)} ÷ {_f(v)} = {_f(tt)} সেকেন্ড"), f"Distance = {_f(L)} + {_f(extra)} = {_f(d)} m; time = {_f(d)} ÷ {_f(v)} = {_f(tt)} s"))
+        return Result("word_train", f"{_f(tt)} s", bn(f"{_f(tt)} সেকেন্ড"), steps, "সময় = (ট্রেনের দৈর্ঘ্য + অন্যটির দৈর্ঘ্য) ÷ বেগ", "time = (train + other length) ÷ speed", tt)
+    d = v * tt if v is not None else None
+    if want == "v":
+        d = L + extra
+        v = d / tt
+        steps.append(Step(bn(f"বেগ = {_f(d)} ÷ {_f(tt)} = {_f(v)} মি/সে = {_f(v * 3.6)} কিমি/ঘণ্টা"), f"Speed = {_f(d)} ÷ {_f(tt)} = {_f(v)} m/s = {_f(v * 3.6)} km/h"))
+        return Result("word_train", f"{_f(v * 3.6)} km/h ({_f(v)} m/s)", bn(f"{_f(v * 3.6)} কিমি/ঘণ্টা ({_f(v)} মি/সে)"), steps, "বেগ = মোট দূরত্ব ÷ সময়", "speed = total distance ÷ time", v * 3.6)
+    steps.append(Step(bn(f"মোট দূরত্ব = বেগ × সময় = {_f(v)} × {_f(tt)} = {_f(d)} মি"), f"Distance = speed × time = {_f(v)} × {_f(tt)} = {_f(d)} m"))
+    if want == "L":
+        L = d - extra
+        steps.append(Step(bn(f"ট্রেনের দৈর্ঘ্য = {_f(d)} − {_f(extra)} = {_f(L)} মি"), f"Length of the train = {_f(d)} − {_f(extra)} = {_f(L)} m"))
+        return Result("word_train", f"length of the train = {_f(L)} m", bn(f"ট্রেনের দৈর্ঘ্য = {_f(L)} মিটার"), steps, "দূরত্ব = বেগ × সময়", "distance = speed × time", L)
+    Lp = d - L - (L2 or 0)
+    steps.append(Step(bn(f"প্ল্যাটফর্ম/সেতুর দৈর্ঘ্য = {_f(d)} − {_f(L)} = {_f(Lp)} মি"), f"Length of the platform/bridge = {_f(d)} − {_f(L)} = {_f(Lp)} m"))
+    return Result("word_train", f"length of the platform/bridge = {_f(Lp)} m", bn(f"প্ল্যাটফর্ম/সেতুর দৈর্ঘ্য = {_f(Lp)} মিটার"), steps, "দূরত্ব = বেগ × সময়", "distance = speed × time", Lp)
+
+
+register(Solver("word_train", 5, "ট্রেন সংক্রান্ত সমস্যা", "Train problems", {"L": "train length m", "Lp": "platform or bridge length m", "L2": "other train m",
+                "v1": "m/s", "v2": "m/s", "t": "s", "want": "t|L|Lp|v", "opposite": "bool"}, _rec_train, _solve_train,
+                ["A train 150 m long is running at 54 km/h. How long will it take to cross a platform 300 m long?",
+                 "৭২ কিমি/ঘণ্টা বেগে চলমান ২০০ মিটার লম্বা একটি ট্রেন একটি খুঁটি কত সেকেন্ডে অতিক্রম করবে?"]))
+
+
+# ================================================================ meeting and overtaking
+
+KMD = r"(\d+(?:\.\d+)?)\s*(?:km|kilomet(?:re|er)s?|কিমি|কিলোমিটার)(?!\s*/|/|\s*per|\s*প্রতি)"
+LATER = r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|ঘণ্টা|ঘন্টা|minutes?|mins?|মিনিট)\s*(?:later|after|পরে|পর)"
+
+
+def _rec_meeting(text: str):
+    t = _t(text)
+    if has(t, "train", "ট্রেন", "boat", "নৌকা", "stream", "স্রোত"):
+        return None
+    towards = has(t, "towards each other", "toward each other", "পরস্পরের দিকে", "পরস্পর অভিমুখে", "মুখোমুখি", "opposite direction", "বিপরীত দিকে")
+    chase = has(t, "overtake", "catch up", "catch", "ধরবে", "ধরে ফেলবে", "ধরতে", "নাগাল")
+    if not (towards or chase or has(t, "meet", "মিলিত", "দেখা হবে", "দেখা হয়")):
+        return None
+    for w, n in (("one", 1), ("two", 2), ("three", 3), ("four", 4), ("five", 5), ("six", 6), ("half an", 0.5), ("এক", 1), ("দুই", 2), ("তিন", 3), ("চার", 4)):
+        t = re.sub(r"(?<![a-zঀ-৿])" + w + r"(?=\s*(?:hours?|ঘণ্টা|ঘন্টা))", str(n), t)
+    speeds = []
+    pair = re.search(r"(?:ঘণ্টায়|ঘন্টায়|ঘণ্টায়|ঘন্টায়|per hour)\s*(\d+(?:\.\d+)?)\s*(?:কিমি|কিলোমিটার|km)\s*(?:ও|এবং|and)\s*(\d+(?:\.\d+)?)\s*(?:কিমি|কিলোমিটার|km)", t)
+    if pair:
+        speeds = [(float(pair.group(1)), pair.start(), pair.end()), (float(pair.group(2)), pair.start(), pair.end())]
+    else:
+        for m in list(re.finditer(SPEED, t)) + list(re.finditer(SPEED_BN, t)):
+            speeds.append((float(m.group(1)), m.start(), m.end()))
+    speeds.sort(key=lambda x: x[1])
+    if len(speeds) != 2:
+        return None
+    taken = [(a, b) for _, a, b in speeds]
+    dists = [float(m.group(1)) for m in re.finditer(KMD, t) if not any(a <= m.start() < b for a, b in taken)]
+    later = re.search(LATER, t)
+    a, b = speeds[0][0], speeds[1][0]
+    if chase and later:
+        h = float(later.group(1)) / (60 if later.group(2).startswith(("min", "মিনি")) else 1)
+        return {"mode": "chase", "a": a, "b": b, "head_h": h}
+    if chase and dists:
+        return {"mode": "chase", "a": a, "b": b, "head_km": dists[0]}
+    if dists and (towards or not chase):
+        return {"mode": "towards", "a": a, "b": b, "d": dists[0]}
+    return None
+
+
+def _solve_meeting(p: dict) -> Result:
+    a, b = p["a"], p["b"]
+    if p["mode"] == "towards":
+        d = p["d"]
+        h = d / (a + b)
+        steps = [Step("পরস্পরের দিকে চললে প্রতি ঘণ্টায় দূরত্ব কমে দুজনের বেগের যোগফল পরিমাণ।", "Moving towards each other, the gap closes by the sum of the speeds every hour."),
+                 Step(bn(f"সময় = {_f(d)} ÷ ({_f(a)} + {_f(b)}) = {_frac(h)} ঘণ্টা"), f"Time = {_f(d)} ÷ ({_f(a)} + {_f(b)}) = {_frac(h)} h"),
+                 Step(bn(f"প্রথমজন যায় {_f(a)} × {_frac(h)} = {_f(a * h)} কিমি, দ্বিতীয়জন {_f(b * h)} কিমি"), f"The first goes {_f(a)} × {_frac(h)} = {_f(a * h)} km, the second {_f(b * h)} km")]
+        return Result("word_meeting", f"They meet after {_frac(h)} h, {_f(a * h)} km from the first one's start", bn(f"{_frac(h)} ঘণ্টা পরে মিলিত হবে, প্রথমজনের যাত্রাস্থান থেকে {_f(a * h)} কিমি দূরে"),
+                      steps, "দূরত্ব ÷ বেগের যোগফল", "distance ÷ sum of speeds", h)
+    slow, fast = (a, b) if a < b else (b, a)
+    if fast == slow:
+        raise ValueError("never catches up")
+    head = p.get("head_km")
+    steps = [Step("একই দিকে চললে প্রতি ঘণ্টায় ব্যবধান কমে বেগের পার্থক্য পরিমাণ।", "Moving the same way, the gap closes by the difference of the speeds every hour.")]
+    if head is None:
+        head = slow * p["head_h"]
+        steps.append(Step(bn(f"পরেরজন রওনা দেওয়ার সময় আগেরজন এগিয়ে আছে {_f(slow)} × {_f(p['head_h'])} = {_f(head)} কিমি"), f"When the second starts, the first is {_f(slow)} × {_f(p['head_h'])} = {_f(head)} km ahead"))
+    h = head / (fast - slow)
+    steps.append(Step(bn(f"ধরতে সময় = {_f(head)} ÷ ({_f(fast)} − {_f(slow)}) = {_frac(h)} ঘণ্টা"), f"Time to catch up = {_f(head)} ÷ ({_f(fast)} − {_f(slow)}) = {_frac(h)} h"))
+    steps.append(Step(bn(f"ততক্ষণে দ্রুতজন যায় {_f(fast * h)} কিমি"), f"By then the faster one has gone {_f(fast * h)} km"))
+    return Result("word_meeting", f"Catches up after {_frac(h)} h, {_f(fast * h)} km from the start", bn(f"{_frac(h)} ঘণ্টা পরে ধরবে, যাত্রাস্থান থেকে {_f(fast * h)} কিমি দূরে"),
+                  steps, "ব্যবধান ÷ বেগের পার্থক্য", "gap ÷ difference of speeds", h)
+
+
+register(Solver("word_meeting", 5, "মিলিত হওয়া ও ধরে ফেলা", "Meeting and overtaking", {"mode": "towards|chase", "a": "km/h", "b": "km/h", "d": "km apart", "head_h": "hours later", "head_km": "km ahead"},
+                _rec_meeting, _solve_meeting, ["Two towns are 120 km apart. Two cyclists start from them at the same time towards each other at 15 km/h and 25 km/h. When do they meet?",
+                                               "A man walks at 5 km/h. Two hours later another man starts from the same place at 9 km/h. When will he catch up?"]))
+
+
+# ================================================================ profit, loss and discount
+
+PCT = r"(\d+(?:\.\d+)?)\s*%|শতকরা\s*(\d+(?:\.\d+)?)\s*(?:টাকা)?"
+CPW = ["cost price", "cost", "bought", "buys", "purchase", "ক্রয়মূল্য", "ক্রয়মূল্য", "কেনা", "কিনে", "কিনল", "ক্রয় করে", "ক্রয় করে", "ক্রয়", "ক্রয়"]
+SPW = ["selling price", "sold", "sells", "sell", "বিক্রয়মূল্য", "বিক্রয়মূল্য", "বিক্রি", "বিক্রয়", "বিক্রয়"]
+MPW = ["marked", "list price", "printed", "লিখিত", "ধার্য", "গায়ে লেখা", "গায়ে লেখা"]
+PROFW = ["profit", "gain", "লাভ", "মুনাফা"]
+LOSSW = ["loss", "lose", "ক্ষতি"]
+DISCW = ["discount", "ছাড়", "ছাড়", "কমিশন", "রেয়াত", "রেয়াত"]
+MOREW = ["more", "বেশি", "বেশিতে", "অধিক"]
+
+
+def _kind_at(t, pos, end, groups, bangla):
+    before, after = t[max(0, pos - 30):pos], t[end:end + 18]
+    best = None
+    for name, words in groups:
+        for w in words:
+            i = before.rfind(w)
+            if i >= 0:
+                d = len(before) - i
+                if best is None or d < best[0]:
+                    best = (d, name)
+            j = after.find(w)
+            if j >= 0 and (bangla or j < 4):
+                if best is None or j + (0 if bangla else 2) < best[0]:
+                    best = (j + (0 if bangla else 2), name)
+    return best[1] if best else None
+
+
+def _rec_profit(text: str):
+    t = _t(text).replace(",", "")
+    if not has(t, *(PROFW + LOSSW + DISCW)) or has(t, "ratio", "অনুপাত", "interest", "সুদ", "per annum", "বার্ষিক"):
+        return None
+    bangla = bool(re.search(r"[ঀ-৿]", t))
+    pcts, monies = [], []
+    for m in re.finditer(PCT, t):
+        k = _kind_at(t, m.start(), m.end(), [("profit", PROFW), ("loss", LOSSW), ("disc", DISCW), ("markup", ["above", "বেশি দাম", "বেশি লিখে", "higher"])], bangla)
+        pcts.append((float(m.group(1) or m.group(2)), k, (m.start(), m.end())))
+    spans = [s for _, _, s in pcts]
+    for m in re.finditer(MONEY, t):
+        if any(a <= m.start() < b + 6 for a, b in spans):
+            continue
+        k = _kind_at(t, m.start(), m.end(), [("more", MOREW), ("CP", CPW), ("SP", SPW), ("MP", MPW), ("profit_amt", PROFW), ("loss_amt", LOSSW)], bangla)
+        monies.append((float(m.group(1) or m.group(2)), k))
+    if not pcts and len(monies) < 2:
+        return None
+    p = {"CP": None, "SP": None, "MP": None, "profit": None, "loss": None, "disc": None, "markup": None, "more": None, "profit_amt": None, "loss_amt": None}
+    for v, k in monies:
+        if k and p.get(k) is None:
+            p[k] = v
+    for v, k, _ in pcts:
+        if k and p.get(k) is None:
+            p[k] = v
+    if all(v is None for v in p.values()):
+        return None
+    p["want_cp"] = bool(re.search(r"(cost price|ক্রয়মূল্য|ক্রয়মূল্য|কেনা দাম|ক্রয়মূল্য)\D{0,15}(find|what|কত|নির্ণয়)|(find|what is) the cost", t))
+    return p
+
+
+def _solve_profit(p: dict) -> Result:
+    CP, SP, MP = p.get("CP"), p.get("SP"), p.get("MP")
+    pr, ls, dc, mk, more = p.get("profit"), p.get("loss"), p.get("disc"), p.get("markup"), p.get("more")
+    steps = [Step("লাভ = বিক্রয়মূল্য − ক্রয়মূল্য; লাভ বা ক্ষতি শতকরা হিসাব হয় ক্রয়মূল্যের উপর; ছাড় হিসাব হয় লিখিত দামের উপর।",
+                  "Profit = selling price − cost price; profit or loss % is on the cost price; a discount is on the marked price.")]
+    # sold at x% loss; Tk y more would have given z% profit
+    if more is not None and (ls is not None or pr is not None) and CP is None:
+        pct = [v for v in (p.get("loss"), p.get("profit")) if v is not None]
+        if ls is not None and pr is not None:
+            change = ls + pr
+            what = f"{_f(ls)}% ক্ষতি থেকে {_f(pr)}% লাভ", f"from {_f(ls)}% loss to {_f(pr)}% profit"
+        else:
+            raise ValueError("need both percentages")
+        CP = more * 100 / change
+        steps.append(Step(bn(f"{what[0]}: পার্থক্য {_f(change)}% = {_f(more)} টাকা"), f"Going {what[1]} is a change of {_f(change)}% of the cost = Tk {_f(more)}"))
+        steps.append(Step(bn(f"ক্রয়মূল্য = {_f(more)} × 100 ÷ {_f(change)} = {_f(CP)} টাকা"), f"Cost price = {_f(more)} × 100 ÷ {_f(change)} = Tk {_f(CP)}"))
+        return Result("word_profit", f"Cost price = Tk {_f(CP)}", bn(f"ক্রয়মূল্য = {_f(CP)} টাকা"), steps, "দুই অবস্থার শতকরা পার্থক্য = বাড়তি টাকা", "The % difference between the two cases = the extra money", CP)
+    if MP is None and mk is not None and CP is not None:
+        MP = CP * (1 + mk / 100)
+        steps.append(Step(bn(f"লিখিত দাম = {_f(CP)} × (100 + {_f(mk)})/100 = {_f(MP)} টাকা"), f"Marked price = {_f(CP)} × (100 + {_f(mk)})/100 = Tk {_f(MP)}"))
+    if dc is not None and MP is not None and SP is None:
+        SP = MP * (1 - dc / 100)
+        steps.append(Step(bn(f"বিক্রয়মূল্য = {_f(MP)} × (100 − {_f(dc)})/100 = {_f(SP)} টাকা"), f"Selling price = {_f(MP)} × (100 − {_f(dc)})/100 = Tk {_f(SP)}"))
+    if mk is not None and dc is not None and CP is None and SP is None:
+        f = (1 + mk / 100) * (1 - dc / 100)
+        g = (f - 1) * 100
+        steps.append(Step(bn(f"ক্রয়মূল্য ১০০ ধরলে লিখিত দাম {_f(100 + mk)}, বিক্রয়মূল্য {_f(100 * f)}"), f"Take cost = 100: marked price {_f(100 + mk)}, selling price {_f(100 * f)}"))
+        en = f"{'Profit' if g >= 0 else 'Loss'} = {_f(abs(g))}%"
+        return Result("word_profit", en, bn(f"{'লাভ' if g >= 0 else 'ক্ষতি'} = {_f(abs(g))}%"), steps, "ক্রয়মূল্য ১০০ ধরে হিসাব করো।", "Take the cost price as 100.", round(g, 4))
+    if CP is not None and SP is None:
+        if pr is not None:
+            SP = CP * (1 + pr / 100)
+            steps.append(Step(bn(f"বিক্রয়মূল্য = {_f(CP)} × (100 + {_f(pr)})/100 = {_f(SP)} টাকা"), f"Selling price = {_f(CP)} × (100 + {_f(pr)})/100 = Tk {_f(SP)}"))
+        elif ls is not None:
+            SP = CP * (1 - ls / 100)
+            steps.append(Step(bn(f"বিক্রয়মূল্য = {_f(CP)} × (100 − {_f(ls)})/100 = {_f(SP)} টাকা"), f"Selling price = {_f(CP)} × (100 − {_f(ls)})/100 = Tk {_f(SP)}"))
+        elif p.get("profit_amt") is not None:
+            SP = CP + p["profit_amt"]
+        elif p.get("loss_amt") is not None:
+            SP = CP - p["loss_amt"]
+        else:
+            raise ValueError("not enough data")
+        if pr is not None or ls is not None:
+            return Result("word_profit", f"Selling price = Tk {_f(SP)}", bn(f"বিক্রয়মূল্য = {_f(SP)} টাকা"), steps, "বিক্রয়মূল্য = ক্রয়মূল্য × (100 ± লাভ বা ক্ষতি%)/100",
+                          "SP = CP × (100 ± profit or loss %)/100", SP)
+    if CP is None and SP is not None:
+        if pr is not None:
+            CP = SP * 100 / (100 + pr)
+            steps.append(Step(bn(f"ক্রয়মূল্য = {_f(SP)} × 100 ÷ (100 + {_f(pr)}) = {_f(CP)} টাকা"), f"Cost price = {_f(SP)} × 100 ÷ (100 + {_f(pr)}) = Tk {_f(CP)}"))
+        elif ls is not None:
+            CP = SP * 100 / (100 - ls)
+            steps.append(Step(bn(f"ক্রয়মূল্য = {_f(SP)} × 100 ÷ (100 − {_f(ls)}) = {_f(CP)} টাকা"), f"Cost price = {_f(SP)} × 100 ÷ (100 − {_f(ls)}) = Tk {_f(CP)}"))
+        elif p.get("profit_amt") is not None:
+            CP = SP - p["profit_amt"]
+        elif p.get("loss_amt") is not None:
+            CP = SP + p["loss_amt"]
+        else:
+            if dc is not None and MP is not None:
+                return Result("word_profit", f"Selling price = Tk {_f(SP)}", bn(f"বিক্রয়মূল্য = {_f(SP)} টাকা"), steps, "ছাড় লিখিত দামের উপর", "The discount is on the marked price", SP)
+            raise ValueError("not enough data")
+        return Result("word_profit", f"Cost price = Tk {_f(CP)}", bn(f"ক্রয়মূল্য = {_f(CP)} টাকা"), steps, "ক্রয়মূল্য ১০০ ধরে হিসাব করো।", "Take the cost price as 100.", CP)
+    if CP is None or SP is None:
+        raise ValueError("not enough data")
+    g = SP - CP
+    pct = g / CP * 100
+    word = ("লাভ", "Profit") if g >= 0 else ("ক্ষতি", "Loss")
+    steps.append(Step(bn(f"{word[0]} = {_f(SP)} − {_f(CP)} = {_f(abs(g))} টাকা"), f"{word[1]} = {_f(SP)} − {_f(CP)} = Tk {_f(abs(g))}"))
+    steps.append(Step(bn(f"শতকরা {word[0]} = {_f(abs(g))} × 100 ÷ {_f(CP)} = {_f(abs(pct))}%"), f"{word[1]} % = {_f(abs(g))} × 100 ÷ {_f(CP)} = {_f(abs(pct))}%"))
+    return Result("word_profit", f"{word[1]} = Tk {_f(abs(g))} ({_f(abs(pct))}%)", bn(f"{word[0]} = {_f(abs(g))} টাকা ({_f(abs(pct))}%)"), steps,
+                  "শতকরা লাভ = লাভ × 100 ÷ ক্রয়মূল্য", "Profit % = profit × 100 ÷ cost price", round(pct, 4))
+
+
+register(Solver("word_profit", 5, "লাভ-ক্ষতি ও ছাড়", "Profit, loss and discount",
+                {"CP": "Tk", "SP": "Tk", "MP": "marked Tk", "profit": "%", "loss": "%", "disc": "%", "markup": "% above cost", "more": "extra Tk in the 'had it been sold for more' kind"},
+                _rec_profit, _solve_profit, ["A watch is bought for Tk 800 and sold for Tk 920. Find the profit percentage.",
+                                             "একটি পণ্য ১০% ক্ষতিতে বিক্রয় করা হলো। আরও ৯০ টাকা বেশিতে বিক্রয় করলে ৫% লাভ হতো। পণ্যটির ক্রয়মূল্য কত?"]))
