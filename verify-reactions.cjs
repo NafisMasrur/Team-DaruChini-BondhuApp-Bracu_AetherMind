@@ -24,3 +24,39 @@ console.log('PASS',presets.length,'presets, custom equations, charge, enthalpy a
 const passage='HBr(g) + H₂O(l) ——» HBr (aq) HI(g) + H₂O(l) ৭৯ HI(aq) ক্যালসিয়াম কার্বনেটের মধ্যে হাইড্রোক্লোরিক এসিড যোগ করলেও কার্বন ডাই-অক্সাইড গ্যাস উৎপন্ন হয়।';
 assert.equal(parse(match(passage)).eq,'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)');
 assert.equal(parse(match('HI + H2O')).R[1].charge,-1);
+
+// Reactants only: products from checked rules, any letter case, honest "no reaction" with nearby suggestions.
+const {predict,fixCase}=window.ReactionLab;
+for(const [typed,fixed] of [['h2so4','H2SO4'],['cuso4','CuSO4'],['co2','CO2'],['Co2','CO2'],['NACL','NaCl'],['ca(oh)2','Ca(OH)2'],['(nh4)2so4','(NH4)2SO4'],['CuSO4','CuSO4'],['Zn','Zn'],['pbi2','PbI2']])assert.equal(fixCase(typed),fixed,typed);
+const eqOf=t=>{const r=predict(t);assert(r&&r.ok,t);return {...r,eq:parse(r.eq).eq}};
+const cases={
+ 'zn + h2so4':['Zn(s) + H₂SO₄(aq) → ZnSO₄(aq) + H₂(g)','metalAcid',9],
+ 'naoh + hcl':['NaOH(aq) + HCl(aq) → NaCl(aq) + H₂O(l)','neutral',9],
+ 'caco3 + hcl':['CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)','carbonate',9],
+ 'zn + cuso4':['Zn(s) + CuSO₄(aq) → ZnSO₄(aq) + Cu(s)','displace',7],
+ 'agno3 + nacl':['AgNO₃(aq) + NaCl(aq) → AgCl(s) + NaNO₃(aq)','ppt',7],
+ 'bacl2 + h2so4':['BaCl₂(aq) + H₂SO₄(aq) → BaSO₄(s) + 2HCl(aq)','ppt',7],
+ 'ch4 + o2':['CH₄(g) + 2O₂(g) → CO₂(g) + 2H₂O(l)','combust',11],
+ 'mg + o2':['2Mg(s) + O₂(g) → 2MgO(s)','synth',7],
+ 'caco3':['CaCO₃(s) → CaO(s) + CO₂(g)','decomp',7],
+ 'cuo + h2':['CuO(s) + H₂(g) → Cu(s) + H₂O(g)','reduce',10],
+ 'cl2 + kbr':['Cl₂(g) + 2KBr(aq) → 2KCl(aq) + Br₂(aq)','displace',7],
+ 'co2 + ca(oh)2':['CO₂(g) + Ca(OH)₂(aq) → CaCO₃(s) + H₂O(l)','neutral',9],
+ 'na + h2o':['2Na(s) + 2H₂O(l) → 2NaOH(aq) + H₂(g)','water',7],
+ 'n2 + h2':['N₂(g) + 3H₂(g) ⇌ 2NH₃(g)','synth',7],
+ 'h2so4 + zn ->':['H₂SO₄(aq) + Zn(s) → ZnSO₄(aq) + H₂(g)','metalAcid',9]
+};
+for(const [t,[eq,type,ch]] of Object.entries(cases)){const r=eqOf(t);assert.equal(r.eq,eq,t);assert.equal(r.type,type,t);assert.equal(r.ch,ch,t);assert(r.reason[0]&&r.observe[0],t)}
+// the screenshot: both already hold sulfate, so no reaction, and ways to make ZnSO4 come first
+const same=predict('h2so4+znso4');
+assert(same.none&&/সালফেট/.test(same.reason[0])&&same.making.f==='ZnSO4');
+assert.equal(same.suggestions[0].eq,'Zn(s) + H₂SO₄(aq) → ZnSO₄(aq) + H₂(g)');
+for(const t of ['cu + hcl','cu + znso4','nacl + kno3','hcl + h2so4','ag + o2'])assert(predict(t).none&&predict(t).suggestions.length,t);
+for(const t of ['hno3 + cu','zn + naoh','xyz + abc','zn + h2so4 + o2'])assert(!predict(t).ok&&!predict(t).none&&predict(t).suggestions.length,t);
+assert.equal(predict('Zn + CuSO4 -> ZnSO4 + Cu'),null);
+// redox: who is oxidised and reduced, from oxidation numbers
+const zn=parse(predict('zn + cuso4').eq).changes;
+assert.deepEqual(zn.map(c=>[c.e,c.x,c.y]),[['Zn',0,2],['Cu',2,0]]);
+assert.deepEqual(parse(predict('agno3 + nacl').eq).changes,[]);
+assert.equal(parse('Fe2(SO4)3 + Zn -> ZnSO4 + FeSO4',true).changes.length,2);
+console.log('PASS reactant-only prediction, no-reaction suggestions, letter case and redox');
