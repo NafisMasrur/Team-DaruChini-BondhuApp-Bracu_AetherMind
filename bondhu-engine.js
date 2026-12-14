@@ -1,0 +1,78 @@
+// Local-only bridge to the Bondhu backend (FastAPI). It turns on only when this page is served by the
+// local backend (http://127.0.0.1:8000 or localhost) and /health answers. Anywhere else it stays off and
+// the prototype keeps its built-in demo answers.
+(function () {
+  'use strict';
+  const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) && location.protocol.startsWith('http');
+  const API = window.BONDHU_API || (LOCAL ? location.origin : null);
+  const engine = { on: false, ready: null, ask: null };
+
+  async function api(path, opts = {}) {
+    const headers = {};
+    const token = localStorage.getItem('bondhu_local_token');
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    const res = await fetch(API + path, { method: opts.method || 'GET', headers, body: opts.form || (opts.body && JSON.stringify(opts.body)) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.detail || `Error ${res.status}`); e.status = res.status; throw e; }
+    return data;
+  }
+
+  // A demo student account on this computer only (random number + PIN kept in localStorage).
+  async function signIn() {
+    if (localStorage.getItem('bondhu_local_token')) {
+      try { await api('/me'); return; } catch (_) { localStorage.removeItem('bondhu_local_token'); }
+    }
+    let acc = JSON.parse(localStorage.getItem('bondhu_local_account') || 'null');
+    if (!acc) {
+      acc = { phone: '017' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), pin: '1234' };
+      localStorage.setItem('bondhu_local_account', JSON.stringify(acc));
+    }
+    let r;
+    try { r = await api('/auth/login', { method: 'POST', body: acc }); }
+    catch (_) { r = await api('/auth/register', { method: 'POST', body: { ...acc, name: 'Local Demo', klass: 10 } }); }
+    localStorage.setItem('bondhu_local_token', r.token);
+  }
+
+  engine.ready = !API ? Promise.resolve(false) : fetch(API + '/health')
+    .then((r) => (r.ok ? signIn().then(() => true) : false))
+    .catch(() => false)
+    .then((ok) => { engine.on = ok; if (ok) console.info('[Bondhu] Local engine connected:', API); return ok; });
+
+  // Once the student says "in bangla" / "বাংলায় বলো" (or "in English"), every later answer comes in that language.
+  engine.replyLang = () => localStorage.getItem('bondhu_reply_lang');
+  engine.ask = async function (text, lang) {
+    const body = { text };
+    const pref = engine.replyLang();
+    if (pref) body.language = pref;
+    else if (lang === 'bn' || lang === 'en') body.language = lang;
+    let data;
+    try { data = await api('/ask', { method: 'POST', body }); }
+    catch (e) {
+      if (e.status !== 401) throw e;
+      localStorage.removeItem('bondhu_local_token'); await signIn();
+      data = await api('/ask', { method: 'POST', body });
+    }
+    if (data && (data.set_language === 'bn' || data.set_language === 'en')) localStorage.setItem('bondhu_reply_lang', data.set_language);
+    return data;
+  };
+  // Photo -> text only (the student checks/fixes the text, then it goes through ask() like typed text).
+  engine.readPhoto = async function (blob) {
+    const type = ['image/png', 'image/jpeg', 'image/webp'].includes(blob.type) ? blob.type : 'image/png';
+    const f = new FormData();
+    f.append('image', blob, blob.name || ('photo.' + type.split('/')[1]));
+    return api('/ask/photo/read', { method: 'POST', form: f });
+  };
+  engine.report = (doubtId) => api(`/ask/${doubtId}/report`, { method: 'POST' });
+  // Any other JSON call for the optional features (feat-*.js); signs in again once if the session expired.
+  engine.call = async function (path, opts = {}) {
+    try { return await api(path, opts); }
+    catch (e) {
+      if (e.status !== 401) throw e;
+      localStorage.removeItem('bondhu_local_token'); await signIn();
+      return api(path, opts);
+    }
+  };
+
+  window.BondhuEngine = engine;
+})();

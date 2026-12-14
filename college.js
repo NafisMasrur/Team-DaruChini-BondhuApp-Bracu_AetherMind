@@ -1,0 +1,555 @@
+/* /college: institution authority and teacher portal. Teachers see only their assigned sections; the API enforces this. */
+(() => {
+  'use strict';
+  const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput} = Portal;
+  const VIEWS = [['overview', 'Overview'], ['sections', 'Classes & Sections'], ['students', 'Students'], ['attendance', 'Attendance'],
+    ['exams', 'Exams'], ['reports', 'Learning Reports'], ['consultations', 'Consultations'], ['settings', 'Settings', true]];
+  const NAV_ICON = {
+    overview: '<path d="M4 10.5 12 4l8 6.5v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/>',
+    sections: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    students: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
+    attendance: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/>',
+    exams: '<path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/>',
+    reports: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    consultations: '<path d="M5 17.5v-10A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5Z"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'};
+  let list = [], current = null, view = VIEWS.some(v => v[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'overview', sections = [];
+  const C = path => '/campus/' + current.id + path;
+  const isAdmin = () => current?.role === 'admin';
+  const el = (tag, attrs = {}, html = '') => { const n = document.createElement(tag); Object.assign(n, attrs); if (html) n.innerHTML = html; return n; };
+  const button = (text, fn, cls = '') => { const b = el('button', {type: 'button', className: cls, textContent: text}); b.onclick = safe(fn); return b; };
+  const sectionOptions = (sel, withAll = true) => { sel.replaceChildren(...(withAll ? [new Option('সব section', '')] : []), ...sections.map(s => new Option(s.label, s.id))); return sel; };
+
+  // ------------------------------------------------------------ shell
+  async function load() {
+    const mine = await api('/campus/mine');
+    list = mine.institutions.filter(i => i.role === 'admin' || i.role === 'teacher');
+    if (!list.length) return showSetup(true);
+    $('setup').hidden = true; $('app').hidden = false;
+    const saved = Number(localStorage.getItem('bondhu_college_campus'));
+    current = list.find(i => i.id === saved) || list[0];
+    $('switcher').replaceChildren(...list.map(i => new Option(i.name + ' · ' + (i.role === 'admin' ? 'Admin' : 'Teacher'), i.id)));
+    $('switcher').value = current.id;
+    $('switcherBox').hidden = list.length < 2;
+    buildNav();
+    await go(view);
+  }
+  function buildNav(pending) {
+    $('sideNav').replaceChildren(...VIEWS.filter(v => !v[2] || isAdmin()).map(([k, n]) => {
+      const b = el('button', {type: 'button', className: 'nav-item'}, `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k] || ''}</svg><span>${esc(n)}</span>${k === 'students' && pending ? `<span class="count">${bn(pending)}</span>` : ''}`);
+      b.dataset.go = k; b.onclick = safe(() => go(k));
+      if (k === view) b.setAttribute('aria-current', 'page');
+      return b;
+    }));
+    $('roleLine').textContent = (isAdmin() ? 'Institution admin' : 'Teacher: শুধু assigned section') + ' · ' + current.name;
+  }
+  async function go(name) {
+    if (name === 'settings' && !isAdmin()) name = 'overview';
+    view = name;
+    document.querySelectorAll('#sideNav [data-go]').forEach(b => b.dataset.go === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    document.querySelector('#sideNav [aria-current=page]')?.scrollIntoView?.({inline: 'center', block: 'nearest', behavior: Portal.reduced() ? 'auto' : 'smooth'});
+    const title = $('pageTitle');
+    title.textContent = VIEWS.find(v => v[0] === name)[1];
+    title.style.animation = 'none'; void title.offsetWidth; title.style.animation = '';
+    if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+    const box = $('view');
+    const ticket = ++renderTicket;
+    box.className = '';
+    box.replaceChildren(Portal.skeleton(['students', 'reports', 'consultations', 'settings', 'attendance'].includes(name) ? 'list' : 'cards'));
+    const out = document.createElement('div');
+    try {
+      sections = await api(C('/sections'));
+      await RENDER[name](out);
+    } catch (e) {
+      if (ticket !== renderTicket) return;
+      if (e.session) throw e;
+      box.replaceChildren(Portal.errorState(e, () => go(name)));
+      return;
+    }
+    if (ticket !== renderTicket) return;   // the user already moved to another page
+    box.replaceChildren(...out.childNodes);
+    box.className = 'view-enter';
+    Portal.reveal(box);
+  }
+  let renderTicket = 0;
+  $('switcher').onchange = safe(async () => {
+    current = list.find(i => i.id === Number($('switcher').value));
+    localStorage.setItem('bondhu_college_campus', current.id);
+    buildNav(); await go(view);
+  });
+  $('signOut').onclick = e => { e.preventDefault(); Portal.signOut(); };
+  $('newInst').onclick = () => showSetup(false);
+
+  function showSetup(first) {
+    $('app').hidden = !first ? false : true;
+    const box = $('setup');
+    box.hidden = false;
+    box.innerHTML = `<div class="panel auth"><h1>${first ? 'প্রতিষ্ঠান তৈরি করো' : 'নতুন প্রতিষ্ঠান'}</h1>
+      <p>${first ? 'এই account কোনো প্রতিষ্ঠানের admin বা teacher নয়। নতুন প্রতিষ্ঠান তৈরি করো, অথবা আপনার admin-কে বলুন এই নম্বরটি staff হিসেবে যোগ করতে।' : ''}</p>
+      <form id="createForm"><label>স্কুল / কলেজ / কোচিংয়ের নাম<input name="name" required minlength="2" maxlength="120"></label>
+      <label>ধরন<select name="kind"><option value="school">স্কুল</option><option value="college">কলেজ</option><option value="coaching">কোচিং</option></select></label>
+      <p class="muted" style="font-size:13px">৭ দিনের local pilot। কোনো payment নেওয়া হয় না।</p>
+      <div class="row"><button>তৈরি করো</button>${first ? '' : '<button type="button" class="ghost" id="cancelSetup">বাতিল</button>'}</div></form></div>`;
+    if (!first) { $('app').hidden = true; $('cancelSetup').onclick = () => { box.hidden = true; $('app').hidden = false; }; }
+    $('createForm').onsubmit = safe(async e => {
+      const f = new FormData(e.target);
+      const r = await api('/campus', 'POST', {name: f.get('name'), kind: f.get('kind')});
+      localStorage.setItem('bondhu_college_campus', r.id);
+      view = 'sections';
+      toast('প্রতিষ্ঠান তৈরি হয়েছে। এখন class ও section যোগ করুন।');
+      await load();
+    });
+  }
+
+  // ------------------------------------------------------------ views
+  const RENDER = {};
+
+  RENDER.overview = async box => {
+    const o = await api(C('/overview'));
+    buildNav(o.pending);
+    const a = o.attendance;
+    const expired = o.access_until * 1000 < Date.now(), soon = !expired && o.access_until * 1000 - Date.now() < 2 * 86400e3;
+    box.innerHTML = `<p class="greeting"><strong>${esc(o.name)}</strong> · ${esc(KIND[o.kind] || o.kind)} · ${expired ? '<span class="badge expired">Trial শেষ হয়েছে</span>' : 'Trial শেষ ' + esc(day(o.access_until)) + (soon ? ' <span class="badge pending">শীঘ্রই শেষ</span>' : '')}</p>
+      ${expired ? '<p class="empty" style="margin-bottom:14px">Trial শেষ হয়েছে: নতুন পরীক্ষা, attendance ও নতুন enrollment বন্ধ। পুরোনো report দেখা যাবে।</p>' : ''}
+      <div class="grid"><div class="card"><div class="stat">${bn(a.present + a.late)} / ${bn(a.total)}<small>আজকের উপস্থিতি (${bn(a.marked)} জনের নেওয়া হয়েছে)</small></div></div>
+      <div class="card"><div class="stat">${bn(o.upcoming.length)}<small>Upcoming / চলমান পরীক্ষা</small></div></div>
+      ${o.pending !== null ? `<div class="card"><div class="stat">${bn(o.pending)}<small>Enrollment অনুমোদনের অপেক্ষায়</small></div></div>` : ''}
+      <div class="card"><div class="stat">${bn(o.follow_up)}<small>Follow-up দরকার (topic)</small></div></div>
+      <div class="card"><div class="stat">${bn(o.students)}<small>Active শিক্ষার্থী · ${bn(o.sections)}টি section</small></div></div></div>`;
+    const next = el('div', {className: 'panel'}, '<h3>Upcoming exams</h3>' + (o.upcoming.length ? o.upcoming.map(e => `<p class="tight">${badge(e.phase)} <strong>${esc(e.title)}</strong> · ${esc(e.classroom)} · ${esc(when(e.opens_at))}</p>`).join('') : '<p>কোনো পরীক্ষা নির্ধারিত নেই।</p>'));
+    next.style.marginTop = '16px';
+    const quick = el('div', {className: 'row'});
+    if (o.pending) quick.append(button('Pending enrollment দেখুন', () => go('students')));
+    quick.append(button('Attendance নিন', () => go('attendance'), 'ghost'), button('Learning reports', () => go('reports'), 'ghost'));
+    if (!sections.length && isAdmin()) quick.prepend(button('প্রথম section তৈরি করুন', () => go('sections')));
+    box.append(next, quick);
+  };
+
+  RENDER.sections = async box => {
+    if (isAdmin()) {
+      const form = el('form', {className: 'panel'}, `<h3>নতুন class / section</h3><div class="filters">
+        <label>Class<input name="klass" required maxlength="20" placeholder="10"></label>
+        <label>Group<select name="group"><option value="Science">Science</option><option value="Business Studies">Business Studies</option><option value="Humanities">Humanities</option><option value="">নেই</option></select></label>
+        <label>Section<input name="section" required maxlength="20" placeholder="A"></label>
+        <label>Code-এর মেয়াদ (ঐচ্ছিক)<input name="expires" type="datetime-local"></label></div><button>Section ও secret code তৈরি করুন</button>`);
+      form.onsubmit = safe(async e => {
+        const f = new FormData(e.target);
+        await api(C('/sections'), 'POST', {klass: f.get('klass'), group: f.get('group'), section: f.get('section'), code_expires_at: fromLocalInput(f.get('expires'))});
+        toast('Section তৈরি হয়েছে। Code শিক্ষার্থীদের দিন।'); await go('sections');
+      });
+      box.append(form);
+    }
+    if (!sections.length) { box.append(el('p', {className: 'empty', textContent: isAdmin() ? 'এখনো কোনো section নেই।' : 'আপনাকে এখনো কোনো section assign করা হয়নি।'})); return; }
+    const grid = el('div', {className: 'grid'});
+    for (const s of sections) {
+      const card = el('div', {className: 'card'}, `<div class="row between"><h3 class="tight">${esc(s.label)}</h3>${s.code_state ? badge(s.code_state === 'open' ? 'open-code' : s.code_state, s.code_state === 'open' ? 'Code চালু' : s.code_state === 'disabled' ? 'Code বন্ধ' : 'মেয়াদ শেষ') : ''}</div>
+        <p class="tight">${bn(s.active)} জন enrolled${s.pending ? ' · ' + bn(s.pending) + ' জন অপেক্ষায়' : ''}</p>
+        <p class="tight">Teacher: ${s.teachers.length ? s.teachers.map(t => esc(t.name) + (t.subject ? ' (' + esc(t.subject) + ')' : '')).join(', ') : '<span class="muted">কেউ নেই</span>'}</p>`);
+      if (s.code) {
+        const codeRow = el('div', {className: 'row'}, `<span class="code">${esc(s.code)}</span>`);
+        codeRow.style.margin = '10px 0';
+        codeRow.append(button('Copy', async () => {
+          try { await navigator.clipboard.writeText(s.code); }
+          catch { const r = document.createRange(); r.selectNodeContents(codeRow.firstChild); getSelection().removeAllRanges(); getSelection().addRange(r); throw new Error('Copy করা যায়নি। Code select করা আছে, Ctrl+C চাপুন।'); }
+          codeRow.firstChild.classList.remove('flash'); void codeRow.offsetWidth; codeRow.firstChild.classList.add('flash');
+          toast('Code copy হয়েছে।');
+        }, 'ghost small'));
+        card.append(codeRow);
+        card.append(el('p', {className: 'tight muted', textContent: s.code_expires_at ? 'মেয়াদ: ' + when(s.code_expires_at) : 'মেয়াদ নির্ধারিত নেই'}));
+        const ctl = el('details', {className: 'expand'}, '<summary style="margin-top:8px">Code ও teacher পরিচালনা</summary>');
+        const body = el('div', {className: 'body'});
+        const exp = el('input', {type: 'datetime-local', value: toLocalInput(s.code_expires_at)});
+        const row = el('div', {className: 'row'});
+        row.append(button(s.code_active ? 'Code বন্ধ করুন' : 'Code চালু করুন', async () => { await api(C(`/sections/${s.id}/code`), 'PATCH', {active: !s.code_active}); toast(s.code_active ? 'Code বন্ধ হয়েছে। এই code দিয়ে আর কেউ যোগ দিতে পারবে না।' : 'Code আবার চালু হয়েছে।'); await go('sections'); }, 'ghost small'),
+          button('নতুন code তৈরি করুন', async () => { if (!confirm('নতুন code তৈরি করলে পুরোনো code ' + s.code + ' আর কাজ করবে না। চালিয়ে যাবেন?')) return; await api(C(`/sections/${s.id}/code`), 'PATCH', {regenerate: true}); toast('নতুন code তৈরি হয়েছে। পুরোনো code আর কাজ করবে না।'); await go('sections'); }, 'ghost small'));
+        const expRow = el('div', {className: 'row'});
+        expRow.append(button('মেয়াদ রাখুন', async () => { if (!exp.value) throw new Error('তারিখ ও সময় দিন।'); await api(C(`/sections/${s.id}/code`), 'PATCH', {expires_at: fromLocalInput(exp.value)}); toast('Code-এর মেয়াদ রাখা হয়েছে।'); await go('sections'); }, 'ghost small'),
+          button('মেয়াদ তুলে দিন', async () => { await api(C(`/sections/${s.id}/code`), 'PATCH', {clear_expiry: true}); toast('মেয়াদ তুলে দেওয়া হয়েছে।'); await go('sections'); }, 'ghost small'));
+        const lab = el('label', {textContent: 'Code-এর মেয়াদ'}); lab.append(exp);
+        const tForm = el('form', {}, `<div class="filters"><label>Teacher-এর Bondhu নম্বর<input name="phone" required placeholder="01712345678"></label><label>Subject<input name="subject" maxlength="40" placeholder="গণিত"></label></div><button class="ghost small">Teacher assign করুন</button>`);
+        tForm.onsubmit = safe(async e => { const f = new FormData(e.target); await api(C(`/sections/${s.id}/teachers`), 'POST', {phone: f.get('phone'), subject: f.get('subject')}); toast('Teacher assign হয়েছে।'); await go('sections'); });
+        const tList = el('div');
+        for (const t of s.teachers) { const r = el('div', {className: 'row'}, `<span>${esc(t.name)} ${t.subject ? '· ' + esc(t.subject) : ''}</span>`); r.append(button('সরান', async () => { if (!confirm(t.name + '-কে এই section থেকে সরাবেন?')) return; await api(C(`/sections/${s.id}/teachers/${t.user_id}`), 'DELETE'); toast('Teacher সরানো হয়েছে।'); await go('sections'); }, 'danger small')); tList.append(r); }
+        body.append(row, lab, expRow, el('hr'), tList, tForm);
+        ctl.append(body); card.append(ctl);
+      }
+      grid.append(card);
+    }
+    box.append(grid);
+  };
+
+  RENDER.students = async box => {
+    let status = isAdmin() ? 'pending' : 'active';
+    const tabs = el('div', {className: 'subtabs'});
+    const filters = el('div', {className: 'filters'});
+    const search = el('input', {type: 'search', placeholder: 'নাম বা roll খুঁজুন'});
+    const secSel = sectionOptions(el('select'));
+    filters.append(search, secSel);
+    const table = el('div', {className: 'table-wrap'});
+    const panel = el('div', {className: 'panel'});
+    if (isAdmin()) panel.append(tabs);
+    panel.append(filters, table);
+    box.append(panel);
+    let rows = [];
+    const drawTabs = () => { tabs.replaceChildren(...[['pending', 'অনুমোদনের অপেক্ষায়'], ['active', 'Enrolled'], ['rejected', 'Rejected']].map(([k, n]) => { const b = button(n, async () => { status = k; await refresh(); }); b.setAttribute('aria-selected', k === status); return b; })); };
+    async function refresh() {
+      drawTabs();
+      rows = await api(C('/students?status=' + status + (secSel.value ? '&section_id=' + secSel.value : '')));
+      draw();
+    }
+    function draw() {
+      const q = search.value.trim().toLowerCase();
+      const shown = rows.filter(r => !q || (r.name + ' ' + r.roll).toLowerCase().includes(q));
+      if (status !== 'pending') shown.sort((a, b) => a.classroom.localeCompare(b.classroom) || a.roll.localeCompare(b.roll, undefined, {numeric: true}));
+      if (!shown.length) { table.innerHTML = `<p class="empty">${status === 'pending' ? 'কোনো request অপেক্ষায় নেই।' : 'কেউ নেই।'}</p>`; return; }
+      const t = el('table', {}, `<thead><tr><th>নাম</th><th>Roll</th><th>Section</th><th>মোবাইল</th><th>${status === 'pending' ? 'Request' : 'Status'}</th>${isAdmin() ? '<th>Action</th>' : ''}</tr></thead>`);
+      const tb = el('tbody');
+      for (const r of shown) {
+        const tr = el('tr', {}, `<td><strong>${esc(r.name)}</strong></td><td>${esc(r.roll)}${r.roll_taken ? '<br><span class="badge needs_support">এই roll আগেই আছে</span>' : ''}</td><td>${esc(r.classroom)}</td><td>${esc(r.phone)}</td><td>${status === 'pending' ? esc(when(r.requested_at)) : badge(r.status)}</td>`);
+        if (isAdmin()) {
+          const td = el('td'); const act = el('div', {className: 'row'});
+          if (r.status === 'pending') {
+            act.append(button('Approve', async () => { await api(C(`/students/${r.enrollment_id}/decision`), 'POST', {action: 'approve'}); toast(r.name + ' enrolled।'); await refresh(); }, 'small'),
+              el('input', {className: 'reject-note', placeholder: 'Reject-এর কারণ (ঐচ্ছিক)', maxLength: 300}),
+              button('Reject', async () => { const note = tr.querySelector('.reject-note').value; await api(C(`/students/${r.enrollment_id}/decision`), 'POST', {action: 'reject', note}); toast('Reject করা হয়েছে।'); await refresh(); }, 'danger small'));
+          } else if (r.status === 'active') {
+            const move = sectionOptions(el('select'), false); move.value = r.section_id; move.style.minWidth = '160px'; move.setAttribute('aria-label', 'Section transfer');
+            const roll = el('input', {value: r.roll, maxLength: 30, size: 6}); roll.setAttribute('aria-label', 'Roll'); roll.style.width = '80px';
+            act.append(move, roll, button('Save', async () => { await api(C(`/students/${r.enrollment_id}`), 'PATCH', {section_id: Number(move.value), roll: roll.value}); toast('হালনাগাদ হয়েছে।'); await refresh(); }, 'ghost small'));
+          }
+          td.append(act); tr.append(td);
+        }
+        tb.append(tr);
+      }
+      t.append(tb);
+      const count = el('p', {className: 'tight muted', textContent: `মোট ${bn(shown.length)} জন${q ? ' (খোঁজ অনুযায়ী)' : ''}`}); count.style.margin = '0 0 8px';
+      table.replaceChildren(count, t);
+    }
+    search.oninput = draw; secSel.onchange = safe(refresh);
+    await refresh();
+  };
+
+  RENDER.attendance = async box => {
+    if (!sections.length) { box.append(el('p', {className: 'empty', textContent: 'আগে section তৈরি বা assign করুন।'})); return; }
+    const panel = el('div', {className: 'panel'});
+    const filters = el('div', {className: 'filters'});
+    const secSel = sectionOptions(el('select'), false);
+    const date = el('input', {type: 'date', value: today()});
+    filters.append(secSel, date);
+    const reg = el('div', {className: 'table-wrap'});
+    const allPresent = button('সবাইকে উপস্থিত করুন (যাদের নেওয়া হয়নি)', async () => {
+      const left = rows.filter(r => !r.status);
+      if (!left.length) { toast('সবার attendance আগেই নেওয়া হয়েছে।'); return; }
+      for (const r of left) await api(C(`/attendance/${date.value}/${r.user_id}`), 'PUT', {status: 'present'});
+      toast(`${bn(left.length)} জনকে উপস্থিত করা হয়েছে।`);
+      await refresh();
+    }, 'ghost small');
+    panel.append(el('h3', {textContent: 'Attendance নিন'}), filters, allPresent, reg);
+    const rep = el('div', {className: 'panel'}, '<h3>গত ৩০ দিনের report</h3>');
+    const repBody = el('div', {className: 'table-wrap'}); rep.append(repBody);
+    box.append(panel, rep);
+    let rows = [];
+    async function refresh() {
+      rows = await api(C(`/attendance/${date.value}?section_id=${secSel.value}`));
+      if (!rows.length) { reg.innerHTML = '<p class="empty">এই section-এ কোনো enrolled শিক্ষার্থী নেই।</p>'; }
+      else {
+        const t = el('table', {}, '<thead><tr><th>Roll</th><th>নাম</th><th>অবস্থা</th></tr></thead>');
+        const tb = el('tbody');
+        for (const r of rows) {
+          const tr = el('tr', {}, `<td>${esc(r.roll)}</td><td>${esc(r.name)}</td>`);
+          const td = el('td'); const g = el('div', {className: 'row'});
+          for (const s of ['present', 'absent', 'late', 'excused']) {
+            const b = button(STATUS[s], async () => { await api(C(`/attendance/${date.value}/${r.user_id}`), 'PUT', {status: s}); r.status = s; [...g.children].forEach(x => x.className = 'small ' + (x === b ? '' : 'ghost')); }, 'small ' + (r.status === s ? '' : 'ghost'));
+            b.setAttribute('aria-pressed', r.status === s); g.append(b);
+          }
+          td.append(g); tr.append(td); tb.append(tr);
+        }
+        t.append(tb); reg.replaceChildren(t);
+      }
+      const summary = await api(C(`/attendance-report?section_id=${secSel.value}&days=30`));
+      repBody.innerHTML = summary.length ? `<table><thead><tr><th>Roll</th><th>নাম</th><th>উপস্থিত</th><th>অনুপস্থিত</th><th>দেরি</th><th>ছুটি</th><th>হার</th></tr></thead><tbody>${summary.map(r => `<tr><td>${esc(r.roll)}</td><td>${esc(r.name)}</td><td>${bn(r.present)}</td><td>${bn(r.absent)}</td><td>${bn(r.late)}</td><td>${bn(r.excused)}</td><td>${r.rate === null ? '—' : bn(r.rate) + '%'}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">কোনো তথ্য নেই।</p>';
+    }
+    secSel.onchange = safe(refresh); date.onchange = safe(refresh);
+    await refresh();
+  };
+
+  RENDER.exams = async box => {
+    const exams = await api(C('/exams'));
+    const panel = el('div', {className: 'panel'}, '<h3>পরীক্ষা</h3>');
+    if (!exams.length) panel.append(el('p', {className: 'empty', textContent: 'এখনো কোনো পরীক্ষা নেই।'}));
+    for (const e of exams) {
+      const d = el('details', {className: 'card expand'}, `<summary><div class="row between"><span><strong>${esc(e.title)}</strong> · ${esc(e.classroom)}</span>${badge(e.phase)}</div>
+        <p class="tight">${bn(e.count)}টি প্রশ্ন · ${bn(e.duration_minutes)} মিনিট · ${esc(when(e.opens_at))} – ${esc(when(e.closes_at))} · ${bn(e.submitted)} জন জমা দিয়েছে</p></summary><div class="body">লোড হচ্ছে…</div>`);
+      d.style.marginBottom = '10px';
+      d.ontoggle = safe(async () => {
+        if (!d.open || d.dataset.loaded) return;
+        d.dataset.loaded = '1';
+        const r = await api(C(`/exams/${e.id}/results`));
+        d.querySelector('.body').innerHTML = r.rows.length ? `<table><thead><tr><th>Roll</th><th>নাম</th><th>নম্বর</th><th>উত্তর দেয়নি</th></tr></thead><tbody>${r.rows.sort((a, b) => a.roll.localeCompare(b.roll, undefined, {numeric: true})).map(x => `<tr><td>${esc(x.roll)}</td><td>${esc(x.name)}</td><td>${x.submitted ? bn(x.score) + ' / ' + bn(r.total) : 'চলছে'}</td><td>${x.submitted ? bn(x.unanswered) : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">কেউ এখনো পরীক্ষা শুরু করেনি।</p>';
+      });
+      panel.append(d);
+    }
+    const qb = el('div', {className: 'panel'}, `<div class="row between"><div><h3 class="tight">📚 অধ্যায়ভিত্তিক প্রশ্ন ব্যাংক</h3>
+      <p class="tight">গণিত, পদার্থবিজ্ঞান ও রসায়নের প্রতিটি অধ্যায়ে রেডিমেড ৩০ MCQ + ৫ সৃজনশীল প্রশ্ন, আর নিজের মতো প্রশ্ন তৈরি। প্রশ্নপত্র প্রিন্ট করুন বা MCQ সরাসরি পরীক্ষায় নিন।</p></div>
+      <a class="btn" href="questions.html?mode=teacher">প্রশ্ন তৈরি করুন</a></div>`);
+    box.append(qb, panel, examBuilder());
+  };
+
+  function examBuilder() {
+    const wrap = el('details', {className: 'panel expand'}, '<summary><h3 class="tight">+ নতুন পরীক্ষা তৈরি করুন</h3></summary>');
+    if (!sections.length) { wrap.append(el('p', {textContent: 'আগে section দরকার।'})); return wrap; }
+    const form = el('form', {className: 'body'}, `<p>MCQ · প্রতিটি প্রশ্নে topic ও প্রশ্নের ধরন দিন, যাতে report-এ কোন জায়গায় সাহায্য দরকার বোঝা যায়। শিক্ষকের তৈরি প্রশ্ন board প্রশ্ন হিসেবে দেখানো হয় না।</p>
+      <div class="filters"><label>শিরোনাম<input name="title" required minlength="2" maxlength="120"></label><label>Section<select name="section"></select></label>
+      <label>সময় (মিনিট)<input name="duration" type="number" min="1" max="240" value="20" required></label>
+      <label>খুলবে<input name="opens" type="datetime-local" required></label><label>বন্ধ হবে<input name="closes" type="datetime-local" required></label></div>
+      <div class="qs"></div><div class="row"><button type="button" class="ghost add">+ প্রশ্ন যোগ করুন</button><button>Publish করুন</button></div>`);
+    sectionOptions(form.section, false);
+    const now = new Date(); form.opens.value = toLocalInput(now.getTime() / 1000); form.closes.value = toLocalInput(now.getTime() / 1000 + 86400);
+    const qs = form.querySelector('.qs');
+    const SIMS = [['', 'নেই'], ['trig_height', 'উচ্চতা ও কোণ'], ['mole_mass', 'ভর ও মোল'], ['ohm', 'Ohm-এর সূত্র'], ['motion', 'গতি'], ['freefall', 'মুক্তভাবে পড়া'], ['incline', 'আনত তলে বল'], ['quadratic', 'দ্বিঘাত লেখচিত্র']];
+    function addQ(pre) {
+      const f = el('fieldset', {}, `<legend>প্রশ্ন ${bn(qs.children.length + 1)}${pre ? (pre.verified ? ' · NCTB সেট (যাচাইকৃত)' : ' · NCTB সেট (AI-তৈরি, দেখে নিন)') : ''}</legend><label>প্রশ্ন<textarea data-k="text" required maxlength="3000"></textarea></label>
+        <div class="filters"><label>Subject<select data-k="subject">${Object.entries(SUBJECT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        <label>Topic<input data-k="topic" required maxlength="100" placeholder="উচ্চতা ও দূরত্ব"></label><label>প্রশ্নের ধরন<input data-k="question_type" required maxlength="100" placeholder="একটি কোণ দিয়ে উচ্চতা নির্ণয়"></label></div>
+        <label>Options (প্রতি লাইনে একটি)<textarea data-k="options" required></textarea></label><label>সঠিক option নম্বর<input data-k="correct" type="number" min="1" max="6" value="1" required></label>
+        <details><summary>“বুঝিয়ে দাও”-এর জন্য concept, সমাধান, ভিডিও ও simulation (ঐচ্ছিক)</summary>
+        <label>Concept<textarea data-k="concept" maxlength="3000"></textarea></label><label>ধাপে ধাপে সমাধান (প্রতি লাইনে একটি ধাপ)<textarea data-k="solution" maxlength="3000"></textarea></label>
+        <div class="filters"><label>YouTube video ID<input data-k="video_id" pattern="[A-Za-z0-9_\\-]{11}" placeholder="১১ অক্ষরের ID"></label><label>শুরু (সেকেন্ড)<input data-k="video_start" type="number" min="0" value="0"></label>
+        <label>Simulation<select data-k="simulation_id">${SIMS.map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label></div></details>`);
+      f.append(button('প্রশ্ন সরান', () => f.remove(), 'danger small'));
+      if (pre) {
+        const set = (k, v) => { const i = f.querySelector(`[data-k="${k}"]`); if (i) i.value = v ?? ''; };
+        set('text', pre.text); set('subject', pre.subject); set('topic', pre.topic); set('question_type', pre.question_type);
+        set('options', pre.options.join('\n')); set('correct', pre.correct + 1); set('concept', pre.concept); set('solution', pre.solution);
+      }
+      qs.append(f);
+    }
+    // NCTB topic-wise sets (topic-sets.js, loaded only when needed): premade 30 MCQ per chapter or a random mix
+    function addMany(items, title) {
+      const blank = [...qs.children].filter(f => !f.querySelector('[data-k="text"]').value.trim());
+      blank.forEach(f => f.remove());
+      const room = 100 - qs.children.length;
+      if (!items.length) { if (!qs.children.length) addQ(); throw new Error('এই নির্বাচনে কোনো প্রশ্ন পাওয়া যায়নি।'); }
+      items.slice(0, room).forEach(addQ);
+      const tIn = form.querySelector('[name=title]'); if (title && !tIn.value.trim()) tIn.value = title.slice(0, 120);
+      wrap.open = true;
+      toast(`${bn(Math.min(items.length, room))}টি প্রশ্ন যোগ হয়েছে। Publish করার আগে দেখে নিন।${items.length > room ? ' (পরীক্ষায় সর্বোচ্চ ১০০টি)' : ''}`);
+    }
+    const bank = el('details', {className: 'card expand nctb-bank'}, `<summary><strong>📚 NCTB অধ্যায়ভিত্তিক প্রশ্ন সেট থেকে যোগ করুন</strong>
+      <p class="tight">প্রতিটি অধ্যায়ে রেডিমেড ৩০ MCQ, অথবা নির্দিষ্ট সংখ্যক এলোমেলো প্রশ্ন। সৃজনশীল প্রশ্ন (CQ) প্রিন্ট করতে <a href="questions.html?mode=teacher" target="_blank">প্রশ্ন ব্যাংক</a> খুলুন।</p></summary>
+      <div class="body"><div class="filters"><label>Subject<select data-b="subject"></select></label><label>অধ্যায়<select data-b="chapter"></select></label>
+      <label>এলোমেলো কয়টি<input data-b="n" type="number" min="1" max="100" value="20"></label></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input data-b="v" type="checkbox" style="width:auto;margin:0"> শুধু যাচাইকৃত প্রশ্ন</label>
+      <p class="tight muted" data-b="info"></p><div class="row" style="margin-top:8px"></div></div>`);
+    bank.style.margin = '12px 0';
+    const B = k => bank.querySelector(`[data-b="${k}"]`);
+    function loadSets() {
+      if (window.BONDHU_TOPIC_SETS) return Promise.resolve(window.BONDHU_TOPIC_SETS);
+      return new Promise((ok, fail) => { const sc = document.createElement('script'); sc.src = 'topic-sets.js'; sc.onload = () => ok(window.BONDHU_TOPIC_SETS); sc.onerror = () => fail(new Error('topic-sets.js লোড হয়নি')); document.head.append(sc); });
+    }
+    const usable = q => q && q.stem?.bn && Array.isArray(q.opts) && q.opts.length >= 2 && q.opts.length <= 6 && new Set(q.opts).size === q.opts.length && q.opts.includes(q.correct);
+    const toItem = (q, chName) => ({text: q.stem.bn, subject: q.chapter.split('-')[0], topic: chName.slice(0, 100), question_type: (q.qtype || 'প্রশ্ন').slice(0, 100), options: q.opts,
+      correct: q.opts.indexOf(q.correct), concept: (q.hint?.bn || '').slice(0, 3000), solution: (q.steps || []).join('\n').slice(0, 3000), verified: !!q.verified});
+    bank.ontoggle = safe(async () => {
+      if (!bank.open || bank.dataset.ready) return;
+      const D = await loadSets();
+      bank.dataset.ready = '1';
+      const byId = Object.fromEntries(D.mcq.map(q => [q.id, q]));
+      const fillCh = () => { const s = D.subjects.find(x => x.id === B('subject').value); B('chapter').replaceChildren(...s.chapters.map(c => new Option(`অধ্যায় ${bn(c.no)}: ${c.name.bn}`, c.key))); info(); };
+      const ch = () => D.subjects.flatMap(s => s.chapters).find(c => c.key === B('chapter').value);
+      const info = () => { const c = ch(); B('info').textContent = `রেডিমেড সেট: ${bn(c.mcq_set.length)} MCQ (যাচাইকৃত ${bn(c.set_verified)}, AI-তৈরি ${bn(c.set_generated)}) · মোট পুল ${bn(D.mcq.filter(q => q.chapter === c.key).length)} MCQ`; };
+      B('subject').replaceChildren(...D.subjects.map(s => new Option(s.name.bn, s.id)));
+      B('subject').onchange = fillCh; B('chapter').onchange = info; fillCh();
+      const row = bank.querySelector('.body > .row');
+      row.append(button('রেডিমেড সেট যোগ করুন', () => {
+        const c = ch(); const items = c.mcq_set.map(id => byId[id]).filter(q => usable(q) && (!B('v').checked || q.verified)).map(q => toItem(q, c.name.bn));
+        addMany(items, `${c.name.bn} · অধ্যায়ভিত্তিক পরীক্ষা`);
+      }), button('এলোমেলো প্রশ্ন যোগ করুন', () => {
+        const c = ch(); const n = Math.max(1, Math.min(100, Number(B('n').value) || 20));
+        const pool = D.mcq.filter(q => q.chapter === c.key && usable(q) && (!B('v').checked || q.verified));
+        const groups = {}; pool.forEach(q => (groups[q.qtype] = groups[q.qtype] || []).push(q));
+        const lists = Object.values(groups).map(l => l.sort(() => Math.random() - 0.5)).sort(() => Math.random() - 0.5), out = [];
+        for (let i = 0; out.length < n && lists.some(l => i < l.length); i++) lists.forEach(l => { if (out.length < n && i < l.length) out.push(l[i]); });
+        addMany(out.map(q => toItem(q, c.name.bn)), `${c.name.bn} · অনুশীলন পরীক্ষা`);
+      }, 'ghost'));
+    });
+    form.querySelector('.qs').before(bank);
+    form.querySelector('.add').onclick = () => addQ(); addQ();
+    // questions sent from questions.html ("MCQ গুলো Exam-এ পাঠাও")
+    try {
+      const imp = JSON.parse(localStorage.getItem('bondhu_exam_import') || 'null');
+      if (imp && Array.isArray(imp.items) && Date.now() - imp.at < 6 * 3600e3) { localStorage.removeItem('bondhu_exam_import'); setTimeout(safe(() => addMany(imp.items, imp.title)), 0); }
+    } catch { localStorage.removeItem('bondhu_exam_import'); }
+    form.onsubmit = safe(async e => {
+      const fd = new FormData(form);
+      const questions = [...qs.children].map(f => {
+        const q = Object.fromEntries([...f.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value]));
+        q.options = q.options.split('\n').map(v => v.trim()).filter(Boolean); q.correct = Number(q.correct) - 1; q.video_start = Number(q.video_start) || 0;
+        q.video_id = q.video_id.trim() || null; q.simulation_id = q.simulation_id || null; return q;
+      });
+      if (!questions.length) throw new Error('অন্তত একটি প্রশ্ন দিন।');
+      await api(C('/exams'), 'POST', {title: fd.get('title'), section_id: Number(fd.get('section')), duration_minutes: Number(fd.get('duration')),
+        opens_at: fromLocalInput(fd.get('opens')), closes_at: fromLocalInput(fd.get('closes')), questions});
+      toast('পরীক্ষা publish হয়েছে।'); await go('exams');
+    });
+    wrap.append(form);
+    return wrap;
+  }
+
+  function consultForm(r, after) {
+    const f = el('form', {className: 'explain'}, `<div class="filters"><label>অবস্থা<select name="status"><option value="open">Follow-up বাকি</option><option value="scheduled">Scheduled</option><option value="resolved">সমাধান হয়েছে</option></select></label>
+      <label>তারিখ ও সময়<input name="when" type="datetime-local"></label></div>
+      <label>শিক্ষার্থীর জন্য বার্তা (শিক্ষার্থী দেখবে)<input name="message" maxlength="500" placeholder="মঙ্গলবার ক্লাসের পর, রুম ৩"></label>
+      <label>Teacher-এর private note (শিক্ষার্থী দেখবে না)<textarea name="note" maxlength="1000"></textarea></label><button class="small">Save</button>`);
+    const s = r.support || r;
+    f.status.value = s.status || 'scheduled'; if (f.status.value === 'open') f.status.value = 'scheduled';
+    f.when.value = toLocalInput(s.scheduled_at); f.message.value = s.student_message || ''; f.note.value = s.note || '';
+    f.onsubmit = safe(async () => {
+      await api(C('/support'), 'PUT', {user_id: r.user_id, topic: r.topic, question_type: r.question_type, status: f.status.value,
+        scheduled_at: fromLocalInput(f.when.value), student_message: f.message.value, note: f.note.value});
+      toast('Consultation save হয়েছে। শিক্ষার্থী Teacher Support-এ দেখবে।'); await after();
+    });
+    return f;
+  }
+
+  RENDER.reports = async box => {
+    const panel = el('div', {className: 'panel'}, '<p>Student, topic ও প্রশ্নের ধরন অনুযায়ী evidence। উত্তর না দেওয়া প্রশ্ন আলাদা গোনা হয়। ৩টির কম প্রশ্ন হলে সেটি প্রাথমিক সংকেত, চূড়ান্ত মূল্যায়ন নয়।</p>');
+    const filters = el('div', {className: 'filters'});
+    const search = el('input', {type: 'search', placeholder: 'নাম, roll, topic বা ধরন'});
+    const secSel = sectionOptions(el('select'));
+    const sig = el('select'); sig.append(new Option('সব signal', ''), ...['needs_support', 'early_signal', 'on_track'].map(k => new Option(STATUS[k], k)));
+    filters.append(search, secSel, sig);
+    const exportBtn = button('CSV export', () => {
+      const cols = ['name', 'roll', 'classroom', 'subject', 'topic', 'question_type', 'correct', 'incorrect', 'unanswered', 'accuracy', 'signal'];
+      const cell = v => '"' + String(v ?? '').replace(/^[=+@-]/, "'$&").replaceAll('"', '""') + '"';
+      const csv = [cols, ...rows.map(r => cols.map(k => r[k]))].map(x => x.map(cell).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'}));
+      const a = el('a', {href: url, download: 'bondhu-learning-report.csv'}); a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'ghost small');
+    const out = el('div');
+    panel.append(filters, exportBtn, out); box.append(panel);
+    let rows = [];
+    const difficult = el('div', {className: 'panel'});
+    box.append(difficult);
+    async function refresh() {
+      const filter = secSel.value ? '?section_id=' + secSel.value : '';
+      const [report, questions] = await Promise.all([api(C('/report' + filter)), api(C('/difficult-questions' + filter))]);
+      rows = report.students;
+      draw();
+      difficult.replaceChildren(el('h3', {textContent: 'যে প্রশ্নে পুরো class-এর সাহায্য দরকার'}),
+        el('p', {className: 'tight muted', textContent: 'জমা দেওয়া পরীক্ষায় যে প্রশ্নে সবচেয়ে বেশি ভুল বা উত্তর দেওয়া হয়নি, সেগুলো আগে।'}));
+      if (!questions.length) difficult.append(el('p', {className: 'empty', textContent: 'জমা দেওয়া পরীক্ষায় এখনো কোনো ভুল বা উত্তর না দেওয়া প্রশ্ন নেই।'}));
+      const QPAGE = 10;
+      let qShown = 0;
+      const qMore = button('', () => qPage(), 'ghost');
+      const qPage = () => {
+        for (const question of questions.slice(qShown, qShown + QPAGE)) addQuestion(question);
+        qShown = Math.min(questions.length, qShown + QPAGE);
+        qMore.textContent = `আরও প্রশ্ন দেখাও (বাকি ${bn(questions.length - qShown)})`;
+        qMore.hidden = qShown >= questions.length;
+        difficult.append(qMore);
+        Portal.reveal(difficult);
+      };
+      function addQuestion(question) {
+        const detail = el('details', {className: 'card expand'});
+        detail.style.marginTop = '10px';
+        const sum = el('summary', {}, `<div class="row between"><span><strong>${esc(question.exam)}</strong> · প্রশ্ন ${bn(question.index + 1)}${question.classroom ? ' · <span class="muted">' + esc(question.classroom) + '</span>' : ''}</span>${badge(question.support_rate >= 60 ? 'needs_support' : 'early_signal', bn(question.support_rate) + '% সাহায্য দরকার')}</div>
+          <div class="meter" style="margin-top:8px"><span style="width:${question.support_rate}%"></span></div>`);
+        const body = el('div', {className: 'body'});
+        body.append(el('p', {className: 'tight', textContent: question.question}));
+        body.append(el('p', {className: 'tight muted', textContent: question.topic + ' / ' + question.question_type}));
+        body.append(el('p', {className: 'tight', textContent: `${bn(question.responses)}টি উত্তর · ${bn(question.incorrect)}টি ভুল · ${bn(question.unanswered)}টি উত্তর দেওয়া হয়নি`}));
+        const who = el('ul', {className: 'tight'});
+        for (const learner of question.learners) who.append(el('li', {textContent: learner.name + ' — ' + (STATUS[learner.outcome] || learner.outcome) + (learner.answer ? ' · বেছে নিয়েছে: ' + learner.answer : '')}));
+        body.append(who);
+        detail.append(sum, body);
+        difficult.append(detail);
+      }
+      if (questions.length) qPage();
+    }
+    function draw() {
+      const q = search.value.trim().toLowerCase();
+      const shown = rows.filter(r => (!sig.value || r.signal === sig.value) && (!q || [r.name, r.roll, r.topic, r.question_type].join(' ').toLowerCase().includes(q)))
+        .sort((a, b) => ({needs_support: 0, early_signal: 1, on_track: 2}[a.signal] - {needs_support: 0, early_signal: 1, on_track: 2}[b.signal]) || a.accuracy - b.accuracy);
+      out.replaceChildren();
+      if (!shown.length) { out.append(el('p', {className: 'empty', textContent: rows.length ? 'Filter-এ কিছু মেলেনি।' : 'শিক্ষার্থীরা পরীক্ষা জমা দিলে এখানে evidence দেখাবে। কোনো বানানো ফল দেখানো হয় না।'})); return; }
+      // 40+ students give hundreds of student-topic rows: show them a page at a time
+      const PAGE = 30;
+      out.append(el('p', {className: 'tight muted', textContent: `${bn(shown.length)}টি student-topic সারি · বেশি সাহায্য দরকার ${bn(shown.filter(r => r.signal === 'needs_support').length)} · নজর রাখো ${bn(shown.filter(r => r.signal === 'early_signal').length)}`}));
+      out.lastChild.style.margin = '4px 0 10px';
+      const list = el('div');
+      out.append(list);
+      let drawn = 0;
+      const more = button('', () => page(), 'ghost');
+      const page = () => {
+        const next = shown.slice(drawn, drawn + PAGE);
+        next.forEach((r, i) => { const c = topicCard(r); c.style.setProperty('--i', Math.min(i, 10)); list.append(c); });
+        drawn += next.length;
+        more.textContent = `আরও ${bn(Math.min(PAGE, shown.length - drawn))}টি দেখাও (বাকি ${bn(shown.length - drawn)})`;
+        more.hidden = drawn >= shown.length;
+      };
+      out.append(more);
+      page();
+    }
+    function topicCard(r) {
+      {
+        const card = el('details', {className: 'card expand topic-card ' + r.signal}, `<summary><div class="row between"><span><strong>${esc(r.name)}</strong> · Roll ${esc(r.roll)} · <span class="muted">${esc(r.classroom)}</span></span>${badge(r.signal)}</div>
+          <p class="tight"><strong>${esc(r.topic)}</strong> — ${esc(r.question_type)} · ${esc(SUBJECT[r.subject] || r.subject)}</p>
+          <p class="tight">${bn(r.evidence_count)}টির মধ্যে ${bn(r.incorrect)}টি ভুল, ${bn(r.unanswered)}টি unanswered · ${bn(r.accuracy)}% · Consultation: ${badge(r.support.status)}</p></summary>`);
+        card.style.marginBottom = '10px';
+        const body = el('div', {className: 'body'});
+        card.append(body);
+        card.addEventListener('toggle', () => {   // the form is built only when a teacher opens the card
+          if (card.open && !body.childElementCount) body.append(el('p', {className: 'tight', innerHTML: '<strong>Consultation schedule করুন</strong>'}), consultForm(r, refresh));
+        });
+        return card;
+      }
+    }
+    search.oninput = draw; sig.onchange = draw; secSel.onchange = safe(refresh);
+    await refresh();
+  };
+
+  RENDER.consultations = async box => {
+    const rows = await api(C('/consultations'));
+    const panel = el('div', {className: 'panel'}, '<p>Learning Reports থেকে schedule করা consultation। Private note শুধু staff দেখতে পান; বার্তা ও সময় শিক্ষার্থীর Teacher Support-এ যায়।</p>');
+    if (!rows.length) panel.append(el('p', {className: 'empty', textContent: 'এখনো কোনো consultation নেই। Learning Reports-এ “Consultation schedule করুন” ব্যবহার করুন।'}));
+    for (const r of rows) {
+      const d = el('details', {className: 'card expand'}, `<summary><div class="row between"><span><strong>${esc(r.name)}</strong> · Roll ${esc(r.roll)} · <span class="muted">${esc(r.classroom)}</span></span>${badge(r.status)}</div>
+        <p class="tight">${esc(r.topic)} — ${esc(r.question_type)}${r.scheduled_at ? ' · 🗓 ' + esc(when(r.scheduled_at)) : ''}</p>${r.note ? `<p class="tight muted">Private note: ${esc(r.note)}</p>` : ''}</summary>`);
+      d.style.marginBottom = '10px';
+      const body = el('div', {className: 'body'}); body.append(consultForm(r, () => go('consultations'))); d.append(body);
+      panel.append(d);
+    }
+    box.append(panel);
+  };
+
+  RENDER.settings = async box => {
+    const [s, help] = await Promise.all([api(C('/staff')), api('/campus/help-credits')]);
+    const staff = el('div', {className: 'panel'}, `<h3>Staff ও permissions</h3><p>Admin: পুরো প্রতিষ্ঠান, code, enrollment approval ও settings। Teacher: শুধু assigned section-এর attendance, পরীক্ষা, report ও consultation।</p>
+      <div class="table-wrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>ভূমিকা</th><th></th></tr></thead><tbody></tbody></table></div>`);
+    const tb = staff.querySelector('tbody');
+    for (const r of s.staff) {
+      const tr = el('tr', {}, `<td>${esc(r.name)}${r.owner ? ' <span class="badge">Owner</span>' : ''}</td><td>${esc(r.phone)}</td><td>${r.role === 'admin' ? 'Admin' : 'Teacher'}</td>`);
+      const td = el('td'); if (!r.owner) td.append(button('সরান', async () => { if (!confirm(r.name + '-কে staff থেকে সরাবেন? তাঁর সব section assignment-ও মুছে যাবে।')) return; await api(C('/staff/' + r.user_id), 'DELETE'); toast('Staff থেকে সরানো হয়েছে।'); await go('settings'); }, 'danger small'));
+      tr.append(td); tb.append(tr);
+    }
+    const add = el('form', {}, `<div class="filters"><label>Bondhu account-এর মোবাইল<input name="phone" required placeholder="01712345678"></label><label>ভূমিকা<select name="role"><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label></div><button class="ghost">Staff যোগ করুন</button>`);
+    add.onsubmit = safe(async e => { const f = new FormData(e.target); await api(C('/staff'), 'POST', {phone: f.get('phone'), role: f.get('role')}); toast('যোগ হয়েছে। Section assign করুন Classes & Sections থেকে।'); await go('settings'); });
+    staff.append(add);
+    const sub = el('div', {className: 'panel'}, `<h3>Institution subscription</h3><p>${esc(s.name)} · ${esc(KIND[s.kind] || s.kind)} · ৭ দিনের local pilot, শেষ হবে ${esc(day(s.access_until))}।</p>
+      <p>Payment এখনো যুক্ত নয়, কোনো টাকা নেওয়া হয় না। Institution access-এ পরীক্ষা, attendance, report ও consultation থাকে। শিক্ষার্থীর নিজের ফল, ভুলের report ও consultation দেখা সবসময় ফ্রি; নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা প্রতি account-এ ${bn(help.free_total)}টি ফ্রি${help.reset === 'lifetime' ? ' (মোট, reset হয় না)' : ''}, এরপর personal plan।</p>`);
+    box.append(staff, sub);
+  };
+
+  // ------------------------------------------------------------ start
+  async function start() {
+    try { await load(); }
+    catch (e) {
+      if (e.status === 401) { Portal.authForm(load, 'প্রতিষ্ঠানের পোর্টাল'); return; }
+      const box = $('setup'); box.hidden = false; $('app').hidden = true;
+      const wrap = document.createElement('div'); wrap.style.cssText = 'max-width:480px;margin:10vh auto'; wrap.append(Portal.errorState(e, async () => { box.hidden = true; await start(); }));
+      box.replaceChildren(wrap);
+    }
+  }
+  if (Portal.token()) start(); else Portal.authForm(load, 'প্রতিষ্ঠানের পোর্টাল');
+})();

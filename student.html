@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bondhu · আমার প্রতিষ্ঠান</title>
+<link rel="icon" href="bondhu-logo.png"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="ui.css">
+<script src="portal-common.js" defer></script>
+<script src="videos.js" defer></script><script src="related-videos.js" defer></script>
+<script src="student.js" defer></script></head>
+<body class="student">
+<div id="auth" hidden></div>
+<div class="shell" id="app" hidden>
+  <aside class="side">
+    <a class="brand" href="/"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>বন্ধু বোঝে তোমাকে</small></div></a>
+    <nav id="sideNav" aria-label="Student navigation"></nav>
+    <div class="side-foot"><a href="/">← Bondhu মূল অ্যাপ</a></div>
+  </aside>
+  <main>
+    <div class="top"><h1 id="pageTitle">Home</h1>
+      <div class="switcher" id="switcherBox" hidden><label for="switcher" class="tight">প্রতিষ্ঠান</label><select id="switcher"></select></div></div>
+    <section id="v-home" data-view></section>
+    <section id="v-inst" data-view hidden></section>
+    <section id="v-exams" data-view hidden></section>
+    <section id="v-report" data-view hidden></section>
+    <section id="v-learn" data-view hidden></section>
+    <section id="v-profile" data-view hidden></section>
+    <section id="v-sitting" data-view hidden>
+      <div class="panel"><div class="sitting-head"><div class="row between"><h2 id="sittingTitle" class="tight">পরীক্ষা</h2><strong id="timer" class="timer" role="timer" aria-label="সময় বাকি"></strong></div>
+        <div class="progress"><span id="answeredCount"></span><div class="meter"><span id="answeredBar" style="width:0"></span></div></div>
+        <p id="saveState" class="tight" style="font-size:13px;margin-top:4px" aria-live="polite">Option বাছাই করলেই উত্তর save হয়।</p></div>
+        <form id="sittingForm"><div id="sittingQuestions"></div><button id="submitExam">জমা দাও</button></form>
+        <div id="result"></div><button class="ghost" id="backFromSitting" type="button">← Exams-এ ফিরে যাও</button></div>
+    </section>
+  </main>
+  <nav class="bottom-nav" id="bottomNav" aria-label="Student navigation"></nav>
+</div>
+</body></html>
