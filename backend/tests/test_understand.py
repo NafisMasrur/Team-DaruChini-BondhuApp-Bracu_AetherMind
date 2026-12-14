@@ -94,6 +94,9 @@ def test_garbled_or_unitless_numbers_are_marked():
     ("a = 2 m s^-2", "a = 2 m/s²"),
     ("a = 2 m/s^2", "a = 2 m/s²"),
     ("a = 2 m/s²", "a = 2 m/s²"),
+    # a raised ² read as "?": only mid-sentence, a real question mark at the end stays
+    ("an acceleration of 5 m/s? for 8 s", "an acceleration of 5 m/s² for 8 s"),
+    ("What is 5 m/s?", "What is 5 m/s?"),
     ("৫ মি/সে2 ত্বরণে", "5 মি/সে² ত্বরণে"),
     ("a car at 72 kmh-1", "a car at 72 km/h"),
     ("Water at 25oC and 100 º C", "Water at 25°C and 100°C"),
@@ -147,3 +150,33 @@ def test_photo_read_page_of_problems_has_no_card(client, auth, monkeypatch):
                                                              "problems": ["x+1=2", "x+2=5"]})
     d = client.post("/ask/photo/read", headers=auth, files={"image": ("q.png", b"\x89PNG fake", "image/png")}).json()
     assert d["understood"] is None and len(d["problems"]) == 2
+
+
+def test_formula_the_readings_disagree_on_is_marked():
+    text = "How many moles are there in 49 g of HOSOH?"
+    u = understand(text, sure=False, readings=[text, text.replace("HOSOH", "H2SO4"), text.replace("HOSOH", "HSO")])
+    sub = next(g for g in u["given"] if g["name_en"] == "substance")
+    assert sub["confidence"] == "low" and sub["editable"] and text[sub["start"]:sub["end"]] == "HOSOH"
+
+
+# ---- real photos (generated from printed text), read on this computer
+from pathlib import Path  # noqa: E402
+
+PHOTOS = Path(__file__).parent / "photos"
+needs_ocr = pytest.mark.skipif(not ocr.engines()["tesseract"], reason="Tesseract is not installed here")
+
+
+@needs_ocr
+@pytest.mark.parametrize("name", ["bn_physics_car.png", "en_physics_car.png"])
+def test_physics_photo_is_understood_and_solved(client, auth, name):
+    if name.startswith("bn") and not ocr.engines()["tesseract_bangla"]:
+        pytest.skip("no Bangla OCR here")
+    r = client.post("/ask/photo/read", headers=auth, files={"image": (name, (PHOTOS / name).read_bytes(), "image/png")})
+    d = r.json()
+    u = d["understood"]
+    assert u and u["structured"] and u["topic"]["id"] == "phy_motion", d
+    assert {(g["symbol"], g["value"]) for g in u["given"]} >= {("u", "0"), ("a", "5"), ("t", "8")}
+    assert next(g for g in u["given"] if g["symbol"] == "a")["unit"] == "m/s²"
+    assert u["find"]["symbol"] == "s"
+    a = client.post("/ask", headers=auth, json={"text": d["read_text"], "language": "en"}).json()
+    assert "160" in a["answer"], a.get("answer")
