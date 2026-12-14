@@ -78,6 +78,9 @@ class CampusExam(Base):
     closes_at: Mapped[float]
     questions: Mapped[list] = mapped_column(JSON)
     section_id: Mapped[int | None] = mapped_column(ForeignKey('campus_sections.id'), nullable=True)
+    # when a student who submitted may see answers and solutions: 'close' (after the exam window, the default)
+    # or 'submit' (right after their own submission, for practice tests)
+    release_after: Mapped[str] = mapped_column(String(10), default='close')
 
 
 class CampusSitting(Base):
@@ -137,7 +140,7 @@ _ADDED_COLUMNS = {
     'campus_enrollments': [('section_id', 'INTEGER'), ('roll', "VARCHAR(30) NOT NULL DEFAULT ''"),
                            ('status', "VARCHAR(12) NOT NULL DEFAULT 'active'"), ('requested_at', 'FLOAT'),
                            ('decided_at', 'FLOAT'), ('decision_note', "VARCHAR(300) NOT NULL DEFAULT ''")],
-    'campus_exams': [('section_id', 'INTEGER')],
+    'campus_exams': [('section_id', 'INTEGER'), ('release_after', "VARCHAR(10) NOT NULL DEFAULT 'close'")],
     'campus_interventions': [('student_message', "VARCHAR(500) NOT NULL DEFAULT ''"), ('scheduled_at', 'FLOAT')],
     'campus_recovery_credits': [('created_at', 'FLOAT NOT NULL DEFAULT 0')],
 }

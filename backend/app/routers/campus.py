@@ -82,13 +82,42 @@ class StudentChange(BaseModel):
     roll: str | None = Field(default=None, min_length=1, max_length=30)
 
 
+class RubricStep(BaseModel):
+    step: str = Field(min_length=1, max_length=500)
+    marks: float = Field(gt=0, le=10)
+
+
+class CqPart(BaseModel):
+    """One subpart of a CQ (সৃজনশীল) question: ক, খ, গ or ঘ, with its marks and a step-by-step rubric."""
+    label: Literal['ক', 'খ', 'গ', 'ঘ']
+    text: str = Field(min_length=1, max_length=2000)
+    marks: float = Field(gt=0, le=10)
+    level: str = Field(default='', max_length=30)        # জ্ঞানমূলক | অনুধাবন | প্রয়োগ | উচ্চতর দক্ষতা
+    topic: str = Field(default='', max_length=100)       # empty: the question's topic
+    rubric: list[RubricStep] = Field(default_factory=list, max_length=12)
+    answer: str = Field(default='', max_length=3000)     # model answer, shown after the exam closes
+
+
 class Item(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
     subject: Literal['math', 'higher_math', 'physics', 'chemistry']
     topic: str = Field(min_length=1, max_length=100)
     question_type: str = Field(min_length=1, max_length=100)
-    options: list[str] = Field(min_length=2, max_length=6)
-    correct: int = Field(ge=0, le=5)
+    kind: Literal['mcq', 'cq'] = 'mcq'
+    options: list[str] = Field(default_factory=list, max_length=6)
+    correct: int = Field(default=0, ge=0, le=5)
+    parts: list[CqPart] = Field(default_factory=list, max_length=4)
+    # question metadata used by the academic reports (all optional)
+    level: str = Field(default='', max_length=10)          # SSC | HSC
+    paper: str = Field(default='', max_length=30)          # ১ম পত্র | ২য় পত্র
+    chapter: str = Field(default='', max_length=120)
+    chapter_no: int | None = Field(default=None, ge=1, le=20)
+    subtopic: str = Field(default='', max_length=120)
+    difficulty: Literal['', 'easy', 'medium', 'hard'] = ''
+    concept_tested: str = Field(default='', max_length=300)
+    marks: float = Field(default=1, gt=0, le=40)
+    book_ref: str = Field(default='', max_length=300)
+    distractors: dict[str, str] = Field(default_factory=dict, max_length=6)   # wrong option -> concept | calculation | unit | reading
     concept: str = Field(default='', max_length=3000)
     solution: str = Field(default='', max_length=3000)  # step-by-step, one step per line
     video_id: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_-]{11}$')
@@ -97,7 +126,11 @@ class Item(BaseModel):
 
     @model_validator(mode='after')
     def valid_options(self):
-        if self.correct >= len(self.options) or len(set(self.options)) != len(self.options) or any(not x.strip() or len(x) > 1000 for x in self.options):
+        if self.kind == 'cq':
+            if not self.parts or len({p.label for p in self.parts}) != len(self.parts):
+                raise ValueError('A CQ question needs its parts (ক, খ, গ, ঘ), each once')
+            return self
+        if len(self.options) < 2 or self.correct >= len(self.options) or len(set(self.options)) != len(self.options) or any(not x.strip() or len(x) > 1000 for x in self.options):
             raise ValueError('Provide distinct nonempty options and a valid correct option')
         return self
 
@@ -110,6 +143,7 @@ class ExamIn(BaseModel):
     opens_at: float
     closes_at: float
     questions: list[Item] = Field(min_length=1, max_length=100)
+    release_after: Literal['close', 'submit'] = 'close'
 
     @model_validator(mode='after')
     def dates(self):
@@ -238,10 +272,30 @@ def exam_for_student(db, exam_id, user) -> tuple[CampusExam, Campus]:
 
 
 def finish(s, e):
+    """Grade the MCQs. A CQ waits for the teacher's marks ('pending'), or is 'unanswered' if nothing was written."""
+    written = _cq_written(s)
     s.result = [dict(question=i, subject=q['subject'], topic=q['topic'], question_type=q['question_type'],
-                     outcome='unanswered' if str(i) not in s.answers else 'correct' if s.answers[str(i)] == q['correct'] else 'incorrect')
+                     outcome=('pending' if i in written else 'unanswered') if q.get('kind') == 'cq' else
+                     'unanswered' if str(i) not in s.answers else 'correct' if s.answers[str(i)] == q['correct'] else 'incorrect')
                 for i, q in enumerate(e.questions)]
     s.submitted_at = time.time()
+
+
+def _cq_written(s) -> set[int]:
+    """Question indexes of the CQs this sitting has any written answer for."""
+    from sqlalchemy.orm import object_session
+    from ..academic_models import CqAnswer
+    db = object_session(s)
+    if db is None or s.id is None:
+        return set()
+    return {a.question_index for a in db.scalars(select(CqAnswer).where(CqAnswer.sitting_id == s.id)) if a.text.strip()}
+
+
+def released(e, s) -> bool:
+    """May this submitted sitting see answers and solutions yet?"""
+    if s is None or s.submitted_at is None:
+        return False
+    return (getattr(e, 'release_after', 'close') == 'submit') or time.time() >= e.closes_at
 
 
 def phase(e, now=None) -> str:
@@ -587,7 +641,7 @@ def exams(campus_id: int, user: User = Depends(current_user), db: Session = Depe
         item['sitting_id'] = s.id if s else None
         item['submitted'] = bool(s and s.submitted_at)
         item['score'] = sum(r['outcome'] == 'correct' for r in s.result) if s and s.submitted_at else None
-        item['explain_ready'] = bool(s and s.submitted_at and time.time() >= e.closes_at)
+        item['explain_ready'] = released(e, s)
         out.append(item)
     return out
 
@@ -652,7 +706,20 @@ def start(exam_id: int, user: User = Depends(current_user), db: Session = Depend
         db.commit()
     return dict(sitting_id=s.id, deadline=s.deadline, server_time=time.time(), submitted=s.submitted_at is not None,
                 answers=s.answers, result=s.result,
-                questions=[{k: q[k] for k in ('text', 'options', 'subject', 'topic', 'question_type')} for q in e.questions])
+                questions=[student_question(q) for q in e.questions])
+
+
+def student_question(q) -> dict:
+    """What a student sees while sitting the exam: never the answer, the rubric or the model answer."""
+    out = {k: q.get(k, '') for k in ('text', 'subject', 'topic', 'question_type')}
+    out['kind'] = q.get('kind', 'mcq')
+    out['marks'] = q.get('marks', 1)
+    if out['kind'] == 'cq':
+        out['options'] = []
+        out['parts'] = [{k: p.get(k) for k in ('label', 'text', 'marks')} for p in q.get('parts', [])]
+    else:
+        out['options'] = q['options']
+    return out
 
 
 def sitting_for(db, sid, user):
@@ -672,7 +739,7 @@ def save(sid: int, body: Answers, user: User = Depends(current_user), db: Sessio
         db.commit()
         raise HTTPException(409, 'Time expired; saved answers submitted')
     for k, v in body.answers.items():
-        if not k.isdigit() or str(int(k)) != k or int(k) >= len(e.questions) or v < 0 or v >= len(e.questions[int(k)]['options']):
+        if not k.isdigit() or str(int(k)) != k or int(k) >= len(e.questions) or v < 0 or v >= len(e.questions[int(k)].get('options', [])):
             raise HTTPException(422, 'Invalid answer index')
     s.answers = body.answers
     db.commit()
@@ -709,6 +776,8 @@ def difficult_questions(campus_id: int, section_id: int | None = None,
         if sitting.submitted_at is None:
             continue
         for result in sitting.result:
+            if result['outcome'] not in ('correct', 'incorrect', 'unanswered'):
+                continue   # a CQ still waiting for marks, or with partial marks (see the academic reports)
             index = result['question']
             question = exam.questions[index]
             row = questions.setdefault((exam.id, index), dict(
@@ -719,7 +788,7 @@ def difficult_questions(campus_id: int, section_id: int | None = None,
             if result['outcome'] != 'correct':
                 chosen = sitting.answers.get(str(index))
                 row['learners'].append(dict(name=student.name, outcome=result['outcome'],
-                    answer=question['options'][chosen] if chosen is not None else None))
+                    answer=question['options'][chosen] if chosen is not None and question.get('options') else None))
     rows = []
     for row in questions.values():
         row['responses'] = row['correct'] + row['incorrect'] + row['unanswered']
@@ -747,10 +816,10 @@ def my_report(campus_id: int, user: User = Depends(current_user), db: Session = 
     for s, e in db.execute(select(CampusSitting, CampusExam).join(CampusExam, CampusExam.id == CampusSitting.exam_id)
                            .where(CampusExam.campus_id == campus_id, CampusSitting.user_id == user.id, CampusSitting.submitted_at.is_not(None))):
         for r in s.result:
-            if r['outcome'] != 'correct':
+            if r['outcome'] in ('incorrect', 'unanswered') and e.questions[r['question']].get('kind') != 'cq':
                 items.append(dict(sitting_id=s.id, exam=e.title, index=r['question'], text=e.questions[r['question']]['text'],
                                   topic=r['topic'], question_type=r['question_type'], outcome=r['outcome'],
-                                  explain_ready=time.time() >= e.closes_at))
+                                  explain_ready=released(e, s)))
     data['mistakes'] = items
     return data
 
@@ -771,6 +840,8 @@ def evidence(db, campus_id, student_id=None, sections=None):
         if s.submitted_at is None:
             continue
         for r in s.result:
+            if r['outcome'] not in ('correct', 'incorrect', 'unanswered'):
+                continue   # CQ marks (pending or partial) are counted by the academic reports
             key = (u.id, r['subject'], r['topic'], r['question_type'])
             g = groups.setdefault(key, dict(user_id=u.id, name=u.name, roll=m.roll if m else '', section_id=m.section_id if m else None,
                                             classroom=m.classroom if m else e.classroom, subject=r['subject'], topic=r['topic'],
@@ -846,14 +917,14 @@ def recovery(sid: int, user: User = Depends(current_user), db: Session = Depends
     s, e = sitting_for(db, sid, user)
     if s.submitted_at is None:
         raise HTTPException(409, 'Submit the exam first')
-    if time.time() < e.closes_at:
+    if not released(e, s):
         raise HTTPException(409, 'Solutions release after the exam window closes')
     opened = set(db.scalars(select(RecoveryCredit.question_index).where(RecoveryCredit.user_id == user.id, RecoveryCredit.sitting_id == sid)))
     help_ = credits(db, user)
     items = []
     for index, question in enumerate(e.questions):
-        if s.result[index]['outcome'] == 'correct':
-            continue
+        if s.result[index]['outcome'] == 'correct' or question.get('kind') == 'cq':
+            continue   # CQs are reviewed in the result dashboard with their model answer and rubric
         item = dict(index=index, question=question['text'], topic=question['topic'], outcome=s.result[index]['outcome'],
                     question_type=question['question_type'], unlocked=help_['paid'] or index in opened)
         if item['unlocked']:

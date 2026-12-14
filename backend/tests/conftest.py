@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-DB = ROOT / "test.db"
+DB = Path(os.environ.get("BONDHU_TEST_DB") or ROOT / "test.db")  # another file lets two test runs go side by side
 if DB.exists():
     DB.unlink()
 os.environ["DATABASE_URL"] = f"sqlite:///{DB}"

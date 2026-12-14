@@ -9,7 +9,7 @@ from .config import settings
 from .db import Base, engine
 from .campus_models import upgrade_schema
 from .routers import account, ask, check, math, plan, practice, report
-from .routers import campus, misread
+from .routers import academic, campus, misread
 
 logging.basicConfig(level=logging.INFO)
 
@@ -25,8 +25,9 @@ app = FastAPI(title="Bondhu API", version="0.1.0", lifespan=lifespan,
               description="Backend for Bondhu, a Bangla-first study friend for class 9 to 12 students.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=False,
                    allow_methods=["*"], allow_headers=["*"])
-for r in (account, check, plan, practice, ask, math, report, campus, misread):
+for r in (account, check, plan, practice, ask, math, report, campus, academic, misread):
     app.include_router(r.router)
+app.include_router(academic.notes_router)
 # Optional features (spaced review, XP, heatmap, custom exam): mounted if their module exists,
 # answering only while their FEATURE_<NAME> switch is on.
 for _mod in features.installed().values():
