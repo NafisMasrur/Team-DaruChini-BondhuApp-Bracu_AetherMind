@@ -2581,7 +2581,86 @@
 
   // ---- Photo questions (local engine): paste (Ctrl+V), drag and drop, or upload -> read on this computer ->
   // the student checks the text -> solved like a typed question.
-  let photoDraft = null; // { url, blob, name, status: 'reading' | 'ready' | 'error', text, note, error }
+  let photoDraft = null; // { url, blob, name, status: 'reading' | 'ready' | 'error', text, note, error, understood, edits, editText }
+
+  // "তোমার প্রশ্নটি আমি এভাবে বুঝেছি": the backend's reading of the question (subject, chapter, given values, what to
+  // find) for the student to confirm before solving. Shown only for one structured question read cleanly; a theory
+  // question, a garbled reading or a page of several problems keeps the plain editable text box.
+  function photoUnderstood(d) {
+    const u = d.understood;
+    if (!u || !u.structured || d.editText || d.note === 'unreadable' || d.note === 'garbled' || (d.problems || []).length > 1) return null;
+    return u;
+  }
+
+  // the question text with the student's edited values put back in their places (last place first, so the rest stay put)
+  function photoEditedText(d) {
+    const u = d.understood;
+    if (!u) return d.text || '';
+    let t = u.text || d.text || '';
+    const edits = Object.entries(d.edits || {})
+      .map(([i, v]) => ({ g: u.given[+i], v: String(v).trim() }))
+      .filter((e) => e.g && e.g.editable && e.g.start != null && e.v && e.v !== e.g.value)
+      .sort((a, b) => b.g.start - a.g.start);
+    for (const { g, v } of edits) {
+      if (t.slice(g.start, g.end) === g.value) t = t.slice(0, g.start) + v + t.slice(g.end);
+      else t = t.replace(g.value, v);
+    }
+    if (d.edits && d.edits.expr != null && u.expression && d.edits.expr.trim() && d.edits.expr.trim() !== u.expression) {
+      t = t.replace(u.expression, d.edits.expr.trim());
+    }
+    return t;
+  }
+
+  function photoCardHtml(d, u, bn) {
+    const L = (b, e) => (bn ? b : e);
+    const subj = bn ? u.subject_bn : u.subject_en;
+    const chap = u.chapter ? (bn || !u.chapter.en ? u.chapter.bn : u.chapter.en) : '';
+    const chapNo = u.chapter ? (bn ? toBnDigits(u.chapter.no) : u.chapter.no) : '';
+    const topic = u.topic ? (bn ? u.topic.bn : u.topic.en) : '';
+    const why = {
+      ocr_disagree: L('ছবিটা কয়েকবার পড়ে এটা আলাদা আলাদা এসেছে', 'Reading the photo several times gave different results here'),
+      garbled: L('এটা ঝাপসা পড়া গেছে', 'This looked smudged in the photo'),
+      no_unit: L('এর একক খুঁজে পাইনি', 'No unit was found for this'),
+      not_used: L('এটা কোন রাশি তা নিশ্চিত নই', "I'm not sure which quantity this is"),
+    };
+    const rows = (u.given || []).map((g, i) => {
+      const low = g.confidence === 'low';
+      const name = (bn ? g.name_bn : g.name_en) || (bn ? 'মান' : 'value');
+      const val = (d.edits || {})[i] != null ? d.edits[i] : g.value;
+      const box = low
+        ? 'background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;'
+        : 'background:#fff;border:1px solid #a7cfc6;color:#0f3b37;';
+      const field = g.editable
+        ? `<input type="text" class="photoGivenVal" data-i="${i}" value="${esc(val)}"${/^[\d০-৯.,\s×x^-]+$/.test(String(val)) ? ' inputmode="decimal"' : ''} aria-label="${esc(name)}"
+             style="width:${String(val).length + 3}ch;min-width:48px;max-width:160px;box-sizing:border-box;font:inherit;font-size:12.5px;font-weight:700;padding:2px 6px;border-radius:7px;${box}"/>`
+        : `<span style="font-weight:700;color:#0f3b37;">${esc(bn ? toBnDigits(val) : val)}</span>`;
+      const from = g.from_words ? ` <span style="font-size:11px;color:#5b7a76;">(${esc(g.from_words)})</span>` : '';
+      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0;font-size:12.5px;color:#334E6F;">
+          <span>${esc(name)}${g.symbol ? ` <b>${esc(g.symbol)}</b>` : ''} =</span>${field}<span>${esc(g.unit || '')}</span>${from}
+          ${low ? `<span title="${esc(why[g.why] || '')}" style="font-weight:800;color:#B45309;">?</span><span style="font-size:11px;color:#B45309;">${esc(why[g.why] || '')}</span>` : ''}
+        </div>`;
+    }).join('');
+    const expr = u.expression && !(u.given || []).length
+      ? `<div style="margin:3px 0;font-size:12.5px;color:#334E6F;">${L('প্রশ্ন', 'Question')}:
+           <input type="text" class="photoExpr" value="${esc((d.edits || {}).expr != null ? d.edits.expr : u.expression)}"
+             style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;font-weight:700;padding:4px 8px;margin-top:2px;border:1px solid ${d.check ? '#F59E0B' : '#a7cfc6'};border-radius:8px;${d.check ? 'background:#FEF3C7;' : ''}"/></div>`
+      : '';
+    const f = u.find;
+    const find = f ? `<div style="margin-top:5px;font-size:12.5px;font-weight:700;color:#1f6b66;">🎯 ${L('নির্ণয় করতে হবে', 'To find')}: ${esc(bn ? f.name_bn : f.name_en)}${f.symbol ? ` <b>${esc(f.symbol)}</b>` : ''}${f.unit ? ` (${esc(f.unit)})` : ''}${u.confidence && u.confidence.find === 'low' ? ' <span style="color:#B45309;">?</span>' : ''}</div>` : '';
+    const formula = u.formula ? `<div style="margin-top:2px;font-size:11.5px;color:#5b7a76;">${L('সূত্র', 'Formula')}: <span style="font-family:inherit;font-weight:700;">${esc(u.formula)}</span></div>` : '';
+    const anyLow = (u.given || []).some((g) => g.confidence === 'low');
+    return `
+      <div style="font-size:12.5px;font-weight:800;color:#0f3b37;margin-bottom:4px;">🧠 ${L('তোমার প্রশ্নটি আমি এভাবে বুঝেছি', 'This is how I understood your question')}</div>
+      <div style="font-size:11.5px;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj || '')}${chap ? ` · ${L('অধ্যায়', 'Chapter')} ${chapNo}: ${esc(chap)}` : ''}${topic ? ` · ${esc(topic)}` : ''}</div>
+      ${(u.given || []).length ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;">${L('দেওয়া আছে', 'Given')}:</div>` : ''}
+      ${rows}${expr}${find}${formula}
+      ${anyLow ? `<div style="font-size:11px;color:#B45309;margin-top:4px;">${L('হলুদ চিহ্নিত মানগুলো বইয়ের সাথে মিলিয়ে নাও, ভুল হলে ঠিক করে দাও।', 'Check the values marked in yellow against the book and fix them if they are wrong.')}</div>` : ''}
+      <div class="socratic-choice-row" style="margin-top:6px;">
+        <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoConfirm">✓ ${L('ঠিক আছে, সমাধান করো', 'Looks right, solve it')}</button>
+        <button type="button" class="socratic-btn" id="btnPhotoEdit">✎ ${L('সংশোধন করো', 'Correct it')}</button>
+        <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${L('বাতিল', 'Cancel')}</button>
+      </div>`;
+  }
 
   function photoTrayHtml() {
     const d = photoDraft;
@@ -2592,6 +2671,8 @@
       body = `<div style="font-size:12.5px;font-weight:700;color:#1f6b66;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
     } else if (d.status === 'error') {
       body = `<div style="font-size:12.5px;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
+    } else if (photoUnderstood(d)) {
+      body = photoCardHtml(d, photoUnderstood(d), bn);
     } else {
       const unreadable = d.note === 'unreadable';
       const garbled = d.note === 'garbled';
@@ -2638,6 +2719,26 @@
       tray.insertAdjacentHTML('beforeend',BondhuSims.figurePanel(state.lang==='bn',photoDraft.url,photoDraft.text||''));
     const cancel = document.getElementById('btnPhotoCancel');
     if (cancel) cancel.onclick = () => { photoDraft = null; renderPhotoTray(); };
+    document.querySelectorAll('.photoGivenVal').forEach((inp) => {
+      inp.oninput = () => { if (photoDraft) { photoDraft.edits = photoDraft.edits || {}; photoDraft.edits[inp.dataset.i] = inp.value; } };
+    });
+    const exprBox = document.querySelector('.photoExpr');
+    if (exprBox) exprBox.oninput = () => { if (photoDraft) { photoDraft.edits = photoDraft.edits || {}; photoDraft.edits.expr = exprBox.value; } };
+    const confirmBtn = document.getElementById('btnPhotoConfirm');
+    if (confirmBtn) confirmBtn.onclick = () => {
+      const d = photoDraft;
+      const txt = photoEditedText(d).trim();
+      if (!txt) return;
+      photoDraft = null; renderPhotoTray();
+      sendPhotoQuestion(txt, d.url, d.name);
+    };
+    const editBtn = document.getElementById('btnPhotoEdit');
+    if (editBtn) editBtn.onclick = () => {
+      // the plain text box, with any values already changed in the card
+      photoDraft.text = photoEditedText(photoDraft);
+      photoDraft.editText = true;
+      renderPhotoTray();
+    };
     const solve = document.getElementById('btnPhotoSolve');
     if (solve) solve.onclick = () => {
       const one = document.getElementById('photoDraftText');
@@ -2674,7 +2775,7 @@
         .then((r) => {
           if (photoDraft !== mine) return;
           if (!r.read_text) Object.assign(mine, { status: 'error', error: state.lang === 'bn' ? 'ছবিতে কোনো লেখা খুঁজে পাইনি। আলো ঠিক রেখে আবার তোলো, অথবা প্রশ্নটা টাইপ করো।' : "I couldn't find any writing in the photo. Try a clearer photo, or type the question." });
-          else Object.assign(mine, { status: 'ready', text: r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [] });
+          else Object.assign(mine, { status: 'ready', text: r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [], understood: r.understood || null, edits: {} });
           renderPhotoTray();
         })
         .catch((e) => { if (photoDraft === mine) { Object.assign(mine, { status: 'error', error: String(e.message || e) }); renderPhotoTray(); } });
