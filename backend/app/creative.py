@@ -11,7 +11,7 @@ import re
 BN_PARTS = "কখগঘ"
 EN_PARTS = "abcd"
 MARK = re.compile(r"(?:(?<=\s)|^)[\(\[]?([কখগঘ]|[a-dA-D])\s*[\)\].।:]\s*(?=\S)")
-KNOWLEDGE = re.compile(r"(কাকে বলে|কী\s*\??$|কি\s*\??$|কী\?|কি\?|সংজ্ঞা|ব্যাখ্যা|কেন|লিখ|লেখ|উল্লেখ|what is|what are|define|explain|why|state|describe|"
+KNOWLEDGE = re.compile(r"(কাকে বলে|কী\s*\??$|কি\s*\??$|কী\?|কি\?|সংজ্ঞা|ব্যাখ্যা|কেন|লিখ|লেখ|উল্লেখ|পার্থক্য|difference between|differentiate between|distinguish|what is|what are|define|explain|why|state|describe|"
                        r"kake bole|ki\?|ki$|bekkha|keno)", re.I)
 DEF = re.compile(r"\b([A-Z](?:_?\d)?)\s*=\s*([^,;।\n]+?)(?=(?:\s+(?:এবং|ও|and|hole|হলে|,|;))|[,;।\n]|$)")
 

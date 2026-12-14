@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import llm
+from . import features, llm
 from .config import settings
 from .db import Base, engine
 from .campus_models import upgrade_schema
@@ -15,8 +15,9 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine)  # also creates the optional features' own tables (never alters old ones)
     upgrade_schema(engine)
+    features.startup(engine)
     yield
 
 
@@ -26,8 +27,20 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_cr
                    allow_methods=["*"], allow_headers=["*"])
 for r in (account, check, plan, practice, ask, math, report, campus):
     app.include_router(r.router)
+# Optional features (spaced review, XP, heatmap, custom exam): mounted if their module exists,
+# answering only while their FEATURE_<NAME> switch is on.
+for _mod in features.installed().values():
+    for _r in getattr(_mod, "routers", [getattr(_mod, "router", None)]):
+        if _r is not None:
+            app.include_router(_r)
+
+
+@app.get("/features", tags=["meta"])
+def feature_status():
+    """Which optional features are installed and switched on (the app hides the rest)."""
+    return features.status()
 
 
 @app.get("/health", tags=["meta"])
 def health():
-    return {"ok": True, "ai_provider": settings.llm_provider if llm.enabled() else "none"}
+    return {"ok": True, **llm.provider_status()}

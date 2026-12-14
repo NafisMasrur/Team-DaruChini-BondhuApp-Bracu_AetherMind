@@ -1,4 +1,5 @@
 """Shared logic used by several routers."""
+import logging
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -6,6 +7,12 @@ from sqlalchemy.orm import Session
 
 from . import bkt, mathcheck
 from .models import Attempt, Mastery, Question, Topic, User
+
+log = logging.getLogger("bondhu.services")
+
+# Optional features (app/features) add a function here: hook(db, user, question, attempt). Each runs inside
+# record(), after the attempt and mastery are staged and just before the commit, so all land together.
+RECORD_HOOKS: list = []
 
 
 def get_mastery(db: Session, user: User) -> dict[str, Mastery]:
@@ -24,9 +31,10 @@ def is_correct(q: Question, answer: str, expected: str | None = None) -> bool:
 def record(db: Session, user: User, q: Question, answer: str, correct: bool, dont_know: bool, seconds: int,
            source: str, hint_used: bool = False, question_id: str | None = None) -> tuple[float, float]:
     """Save the attempt and update mastery with BKT. Returns (before, after)."""
-    db.add(Attempt(user_id=user.id, question_id=question_id or q.id, topic_id=q.topic_id, source=source,
-                   answer=answer[:200], correct=correct, dont_know=dont_know, hint_used=hint_used,
-                   seconds=max(0, min(seconds, 3600))))
+    attempt = Attempt(user_id=user.id, question_id=question_id or q.id, topic_id=q.topic_id, source=source,
+                      answer=answer[:200], correct=correct, dont_know=dont_know, hint_used=hint_used,
+                      seconds=max(0, min(seconds, 3600)))
+    db.add(attempt)
     m = db.scalar(select(Mastery).where(Mastery.user_id == user.id, Mastery.topic_id == q.topic_id))
     before = m.p_known if m else bkt.DEFAULT.p_init
     after = bkt.update(before, correct, dont_know, qtype=q.qtype, n_options=len(q.options or []) or None)
@@ -36,6 +44,11 @@ def record(db: Session, user: User, q: Question, answer: str, correct: bool, don
     else:
         m.p_known = after
         m.updated_at = datetime.now(timezone.utc)
+    for hook in RECORD_HOOKS:
+        try:
+            hook(db, user, q, attempt)
+        except Exception:  # an optional feature must never lose the student's answer
+            log.exception("Record hook %s failed", getattr(hook, "__name__", hook))
     db.commit()
     return before, after
 

@@ -181,6 +181,14 @@ def _complete_cube_identity(text: str) -> str | None:
 
 
 MISREAD_POWER = re.compile(r"\)\s*[?*®©'\"°]|\(S[a-z]")
+# signs that a reading of printed math is broken even if it happens to solve: a misread power after a bracket,
+# a power read as a plain digit glued to ")" ("(7a + 38)1"), a stray "~" or "?", braces, or brackets that do not match
+GARBLED = re.compile(r"\)\s*[?*®©'\"°]|\(S[a-z]|\)\d|(?:^|\s)[~?](?:\s|$)|[~{}@#]")
+
+
+def garbled(text: str) -> bool:
+    """True if the text read from a photo looks broken, so the student must check it before Bondhu solves it."""
+    return bool(text) and (GARBLED.search(text) is not None or not _balanced(text))
 
 
 def _choose(readings: list[str]) -> tuple[str, bool]:
@@ -307,10 +315,11 @@ def _bangla_lead(text: str) -> str:
 
 def read(image: bytes, mime: str) -> dict:
     """{"text", "engine", "note", "check", "problems"}; raises OcrUnavailable if nothing can read photos here.
-    note: bangla_missing (this computer cannot read Bangla), unreadable, nothing_read. check: ask the student
+    note: bangla_missing (this computer cannot read Bangla), unreadable, garbled (odd marks or brackets that do
+    not match: the student must fix it before solving), nothing_read. check: ask the student
     to look the text over, because the readings disagreed or a part had to be rebuilt. problems: a page with
     several numbered problems or ক/খ/গ parts, one ready-to-solve question each (otherwise a list of one)."""
-    got = _read_plain(image, mime)
+    got = _flag_garbled(_read_plain(image, mime))
     got.setdefault("problems", [got["text"]] if got.get("text") else [])
     if os.getenv("BONDHU_MATH_OCR", "on") == "off" or not engines()["tesseract"]:
         return got
@@ -331,9 +340,18 @@ def read(image: bytes, mime: str) -> dict:
                 "check": len(solved) < len(problems), "problems": problems}
     # one question: the classic reading (many pictures, two engines voting) stays unless it could not be read
     # or does not solve; pix2tex then gets its turn (it reads stacked fractions and powers the others cannot)
-    old_ok = got.get("text") and got.get("note") != "unreadable" and _solves(got["text"])
+    # a garbled reading ("(7a + 38)1 - (5a + 3b)? ~ 62(...)") can still "solve" into a wrong question: it never wins
+    old_ok = got.get("text") and got.get("note") != "unreadable" and not garbled(got["text"]) and _solves(got["text"])
     if solved and not old_ok:
         return {"text": problems[0], "engine": "tesseract + pix2tex", "note": None, "check": False, "problems": problems}
+    return got
+
+
+def _flag_garbled(got: dict) -> dict:
+    """A reading with broken bits (see garbled) gets note "garbled" and check, so the app asks the student to fix
+    the text first instead of solving a misread question and showing a confident wrong answer."""
+    if got.get("text") and got.get("note") in (None, "bangla_missing") and garbled(got["text"]):
+        got = {**got, "note": "garbled", "check": True}
     return got
 
 
