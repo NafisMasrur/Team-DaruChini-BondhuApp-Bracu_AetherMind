@@ -69,10 +69,16 @@ Bondhu works like a structured study companion instead of a generic chatbot. It 
 ## AI & Third-Party Tool Disclosure (AetherMIND Rule §7.2)
 
 - **Round 1 Static Mockup:** Pure vanilla HTML5, CSS3, JavaScript, and inline SVGs (no backend, database, or external API calls).
+- **Final-round build (Dec 2026):**
+  - **Outside AI API:** Google Gemini API (`generativelanguage.googleapis.com`), optional and off unless `GEMINI_API_KEY` is set. It writes friendly explanation sentences, reads photos as a last resort, and makes embeddings. Answers and marks are computed by Bondhu's own rule engine, not by the model.
+  - **Local AI (optional):** Ollama running `qwen3:4b` on the same machine, used instead of Gemini when present.
+  - **OCR:** Tesseract OCR (Bangla + English, Apache 2.0), the OCR built into Windows, and optionally `pix2tex` (MIT) for printed math, all running locally.
+  - **Open-source backend libraries:** FastAPI, Uvicorn, SQLAlchemy, psycopg, SymPy, Pydantic, bcrypt, PyJWT, python-multipart, HTTPX, Pillow, pytest (see `backend/requirements*.txt`). SQLite locally, PostgreSQL optional.
+  - **Linked outside resources:** YouTube (privacy-enhanced `youtube-nocookie.com` embeds) for related lesson videos, NIST Chemistry WebBook links in the reaction lab, and `wa.me` links for WhatsApp sharing. No user data is sent to them.
 - **Fonts:** Self-hosted `Hind Siliguri` and `Plus Jakarta Sans` (SIL Open Font License 1.1) in `fonts/`.
 - **Brand Hero Artwork & Logo (`bondhu-hero.jpg` / `bondhu-logo.png`):** Team DaruChini Robot & Student mascot illustration bundled offline for the static mockup.
 - **Pitch Video B-Roll & Audio Credits:** All illustrative scenes generated with **Google Flow** are visibly labeled on screen (`AI-Generated Illustrative Scene, Google Flow`) and credited on the end card, alongside outro music credit **`"Bondhu"` by Topu** (`0:42` to `1:00`), in accordance with Rule §7.2.
-- **Engineering & Prototyping Assistance:** All market research, field survey work, product architecture, and content verification were completed by **Team DaruChini**. AI tools (**Claude** and **Antigravity**) assisted only with organizing notes and drafting the static HTML/CSS/JS frontend mockup.
+- **Engineering & Prototyping Assistance:** All market research, field survey work, product architecture, and content verification were completed by **Team DaruChini**. AI tools (**Claude** and **Antigravity**) assisted with organizing notes and drafting the static mockup in Round 1. In the final-round build, **Claude Code** also helped write, test and review frontend and backend code under the team's direction; commits it helped with carry a `Co-Authored-By: Claude` trailer.
 
 ---
 
