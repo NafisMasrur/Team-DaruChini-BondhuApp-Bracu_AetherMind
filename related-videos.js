@@ -129,7 +129,7 @@
       html+=suggestion('', '',grade,bn,scope+id,hit);
     }
     for(const [key,t] of chapters){
-      html+='<aside class="rv-section" data-rv-section><div class="rv-head">YouTube · '+esc(bn?t.bn:t.en)+' · '+(bn?'পুরো অধ্যায়':'Chapter overview')+'</div>'+cardHtml(videosFor(key)[0],scope+key,bn,false)+'</aside>';
+      html+='<aside class="rv-section" data-rv-section><div class="rv-head">YouTube · '+esc(bn?t.bn:(t.en||t.bn))+' · '+(bn?'পুরো অধ্যায়':'Chapter overview')+'</div>'+cardHtml(videosFor(key)[0],scope+key,bn,false)+'</aside>';
     }
     return html||'<a class="rv-yt-link" style="display:block;margin-top:10px" href="lessons.html">'+(bn?'এই টপিকের ভিডিও মেলেনি · YouTube লাইব্রেরি দেখো':'No matching video · Browse YouTube lessons')+' ↗</a>';
   }
@@ -140,7 +140,13 @@
     const channel = chUrl
       ? `<a href="${esc(chUrl)}" target="_blank" rel="noopener noreferrer">${esc(v.channel)}</a>`
       : esc(v.channel);
-    const media = isOpen
+    const linkOnly = v.embed === false; // uploader turned off embedding: open on YouTube instead
+    const media = linkOnly
+      ? `<a class="rv-thumb" href="${esc(watchUrl(v))}" target="_blank" rel="noopener noreferrer" aria-label="${isBn ? 'YouTube-এ দেখো' : 'Watch on YouTube'}: ${esc(v.title)}">
+          <img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()" />
+          <span class="rv-play-icon" aria-hidden="true">↗</span>
+        </a>`
+      : isOpen
       ? playerHtml(v, false)
       : `<button type="button" class="rv-thumb" data-rv-play="${esc(v.id)}" data-start="${v.start||0}" data-rv-scope="${esc(scope)}" aria-label="${isBn ? 'ভিডিও চালাও' : 'Play video'}: ${esc(v.title)}">
           <img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()" />
@@ -155,6 +161,7 @@
           <div class="rv-actions">
             <a class="rv-yt-link" href="${esc(watchUrl(v))}" target="_blank" rel="noopener noreferrer">${isBn ? 'YouTube-এ দেখো ↗' : 'Watch on YouTube ↗'}</a>
           </div>
+          ${linkOnly ? `<div class="rv-linkonly">${isBn ? 'এই চ্যানেল ভিডিওটা শুধু YouTube-এ চালানোর অনুমতি দিয়েছে।' : 'This channel allows playback on YouTube only.'}</div>` : ''}
           <div class="rv-offline-msg" hidden>${isBn ? '📶 এখন ইন্টারনেট নেই। নেট এলে এখানে চালাতে পারবে, অথবা পরে YouTube লিংকে দেখো।' : '📶 You are offline. Play it here once you are back online, or use the YouTube link later.'}</div>
         </div>
       </div>`;
@@ -230,6 +237,7 @@
   .rv-actions{margin-top:5px;font-size:11.5px;}
   .rv-offline-msg{margin-top:5px;font-size:11.5px;color:#B45309;font-weight:700;}
   .rv-more-btn{margin-top:8px;font-size:12px;font-weight:700;color:#1D4ED8;background:none;border:1px dashed #9DB7E8;border-radius:8px;padding:5px 10px;cursor:pointer;}
+  .rv-linkonly{margin-top:4px;font-size:11px;color:#64748B;}
   .rv-credit{margin-top:7px;font-size:10.5px;color:#64748B;}
   @media (max-width:420px){.rv-card{grid-template-columns:1fr;}}`;
   const st = document.createElement('style');

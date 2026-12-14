@@ -259,9 +259,7 @@ window.LESSON_TOPICS={
     ],
     "answer": 3,
     "hint": "এমন দুটি সংখ্যা খোঁজো যাদের যোগফল মাঝের পদের সহগ, গুণফল ধ্রুবক পদ।"
-   },
-   "start": 4493,
-   "videoId": "8yL4hz4j-Yk"
+   }
   },
   "(a+b)² − (a−b)²": {
    "count": 10,
@@ -276,18 +274,6 @@ window.LESSON_TOPICS={
     "answer": 3,
     "hint": "(a + b)² − (a − b)² = 4ab"
    }
-  },
-  "ভাগশেষ উপপাদ্য": {
-   "start": 3047,
-   "videoId": "8yL4hz4j-Yk"
-  },
-  "বীজগাণিতিক সরলীকরণ": {
-   "start": 10760,
-   "videoId": "8yL4hz4j-Yk"
-  },
-  "আংশিক ভগ্নাংশ": {
-   "start": 15126,
-   "videoId": "8yL4hz4j-Yk"
   }
  },
  "math-4": {
@@ -3756,9 +3742,23 @@ window.LESSON_TOPICS={
   "ফাংশনের মান": {}
  },
  "higher_math-2": {
-  "ভাগশেষ উপপাদ্য": {},
+  "ভাগশেষ উপপাদ্য": {
+   "start": 3047,
+   "videoId": "8yL4hz4j-Yk"
+  },
   "উৎপাদক উপপাদ্য": {},
-  "আংশিক ভগ্নাংশ": {}
+  "আংশিক ভগ্নাংশ": {
+   "start": 15126,
+   "videoId": "8yL4hz4j-Yk"
+  },
+  "উৎপাদকে বিশ্লেষণ": {
+   "start": 4493,
+   "videoId": "8yL4hz4j-Yk"
+  },
+  "বীজগাণিতিক সরলীকরণ": {
+   "start": 10760,
+   "videoId": "8yL4hz4j-Yk"
+  }
  },
  "higher_math-3": {
   "বৃত্তের জ্যা": {},

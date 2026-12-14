@@ -63,7 +63,8 @@ time{font:600 13px system-ui;font-variant-numeric:tabular-nums;color:#126c64;min
 'use strict';
 const $=id=>document.getElementById(id);
 const subjects={math:'সাধারণ গণিত',higher_math:'উচ্চতর গণিত',physics:'পদার্থবিজ্ঞান',chemistry:'রসায়ন'};
-const lessons=Object.entries(BONDHU_VIDEOS.topics).map(([key,t])=>{
+// Chapters whose video was taken down have an empty list until a new one is added.
+const lessons=Object.entries(BONDHU_VIDEOS.topics).filter(([,t])=>t.videos.length).map(([key,t])=>{
  const level=key.startsWith('hsc-')?'HSC':'SSC';
  const [sub,n,ch]=key.replace('hsc-','').split('-');
  const video=t.videos[0];
@@ -166,7 +167,11 @@ function selectLesson(l,start=0,id=''){
  l.video=l.videos.find(v=>v.id===id)||l.videos[0];
  active=l.parts.find(p=>p.video===l.video&&p.start===start)||l.parts.find(p=>p.video===l.video);
  menus();
- $('title').textContent=l.video.title;$('meta').textContent=l.video.channel+' · '+subjects[l.sub];$('message').textContent='';
+ $('title').textContent=l.video.title;
+ const by=document.createElement(l.video.channel_url?'a':'span');by.textContent=l.video.channel;
+ if(l.video.channel_url){by.href=l.video.channel_url;by.target='_blank';by.rel='noopener noreferrer'}
+ $('meta').replaceChildren('চ্যানেল: ',by,' · '+subjects[l.sub]);
+ $('message').textContent=l.video.embed===false?'এই ভিডিওর চ্যানেল শুধু YouTube-এ চালানোর অনুমতি দিয়েছে, তাই ▶ চাপলে YouTube-এ খুলবে।':'';
  const cover=document.createElement('button');cover.id='cover';cover.setAttribute('aria-label','ভিডিও চালাও');
  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src='https://i.ytimg.com/vi/'+l.video.id+'/hqdefault.jpg';
  const icon=document.createElement('span');icon.textContent='▶';cover.append(img,icon);cover.onclick=play;
@@ -183,6 +188,7 @@ function fail(){
  clearTimeout(watchdog);$('message').textContent='ভিডিও লোড হয়নি। ইন্টারনেট সংযোগ দেখো অথবা উপরের YouTube লিংকটি খোলো।';
 }
 async function play(){
+ if(lesson.video.embed===false){window.open('https://www.youtube.com/watch?v='+lesson.video.id+'&t='+active.start+'s','_blank','noopener');return}
  if(ready){player.seekTo(active.start,true);player.playVideo();return}
  if(player)return;
  const current=version;
