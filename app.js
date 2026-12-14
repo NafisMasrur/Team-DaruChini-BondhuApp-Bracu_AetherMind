@@ -497,20 +497,72 @@
     practice_first: { bn: 'আগে প্র্যাকটিস, পরে ভুল সংশোধন', en: 'Practice first, explain mistakes' }
   };
 
+  // Drawn to the angle: the slope, the arc and where the labels sit all follow θ, so a changed angle or base
+  // ("মান বদলে দেখো") redraws a true picture. The tower stays at x = 244; the triangle fits in 200 × 78 px.
   function trigSvg(base, angle, solvedVal) {
     const hTxt = solvedVal !== null ? `h = ${fmt(solvedVal)} m` : 'h = ?';
+    const rad = (Math.min(89.5, Math.max(0.5, angle)) * Math.PI) / 180;
+    const tanA = Math.tan(rad);
+    const W = 200, H = 78, xT = 244, yG = 100;
+    let bw = W, bh = W * tanA;
+    if (bh > H) { bh = H; bw = H / tanA; }
+    bh = Math.max(2, bh);
+    const x0 = xT - bw, yTop = yG - bh;
+    const r = Math.max(10, Math.min(34, bw * 0.55));
+    const ax = x0 + r * Math.cos(rad), ay = yG - r * Math.sin(rad);
+    // a steep, narrow triangle leaves no room inside the angle: the label then sits just left of it
+    const narrow = bw < 70;
+    const lx = narrow ? x0 - 5 : x0 + (r + 13) * Math.cos(rad / 2), ly = narrow ? yG - 5 : yG - (r + 13) * Math.sin(rad / 2) + 4;
+    const n = (v) => +v.toFixed(1);
+    const baseX = Math.min(280, Math.max(70, (x0 + xT) / 2));
     return `
-      <svg viewBox="0 0 340 124" width="100%" height="118" aria-label="Dynamic right triangle diagram">
+      <svg viewBox="0 0 340 124" width="100%" height="118" aria-label="Dynamic right triangle diagram" data-angle="${angle}" data-base="${base}">
         <rect x="0" y="0" width="340" height="124" rx="10" fill="#F7FAFF" stroke="#D8E4F2"/>
-        <line x1="28" y1="100" x2="296" y2="100" stroke="#071429" stroke-width="2"/>
-        <line x1="244" y1="18" x2="244" y2="100" stroke="#1f6b66" stroke-width="3.8" stroke-linecap="round"/>
-        <line x1="66" y1="100" x2="244" y2="18" stroke="#D97706" stroke-width="2" stroke-dasharray="5 3"/>
-        <path d="M108 100 A 42 42 0 0 0 102 82" fill="none" stroke="#38BDF8" stroke-width="2.4"/>
-        <text x="114" y="94" font-size="11.5" font-weight="800" fill="#B45309">${angle}°</text>
-        <text x="254" y="60" font-size="12" font-weight="800" fill="${solvedVal !== null ? '#15803D' : '#D97706'}">${hTxt}</text>
-        <text x="156" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3354">Base / ছায়া = ${base} m</text>
+        <line x1="28" y1="${yG}" x2="296" y2="${yG}" stroke="#071429" stroke-width="2"/>
+        <line x1="${xT}" y1="${n(yTop)}" x2="${xT}" y2="${yG}" stroke="#1f6b66" stroke-width="3.8" stroke-linecap="round"/>
+        <polyline points="${xT - 8},${yG} ${xT - 8},${yG - 8} ${xT},${yG - 8}" fill="none" stroke="#1E3354" stroke-width="1.2"/>
+        <line x1="${n(x0)}" y1="${yG}" x2="${xT}" y2="${n(yTop)}" stroke="#D97706" stroke-width="2" stroke-dasharray="5 3"/>
+        <path d="M${n(x0 + r)} ${yG} A ${n(r)} ${n(r)} 0 0 0 ${n(ax)} ${n(ay)}" fill="none" stroke="#38BDF8" stroke-width="2.4"/>
+        <text x="${n(lx)}" y="${n(ly)}"${narrow ? ' text-anchor="end"' : ''} font-size="11.5" font-weight="800" fill="#B45309">${angle}°</text>
+        <text x="254" y="${n(Math.max(16, yG - bh / 2 + 4))}" font-size="12" font-weight="800" fill="${solvedVal !== null ? '#15803D' : '#D97706'}">${hTxt}</text>
+        <text x="${n(baseX)}" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3354">Base / ছায়া = ${base} m</text>
         <rect x="16" y="12" width="136" height="30" rx="8" fill="#eef6f3" stroke="#c8e0da"/>
         <text x="84" y="31" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1f6b66">tan θ = Opp / Adj</text>
+      </svg>`;
+  }
+
+  // a circuit for Ohm's law: battery V, resistor R, and the current once it is worked out
+  function ohmCircuitSvg(V, R, I) {
+    return `
+      <svg viewBox="0 0 340 104" width="100%" height="98" aria-label="Dynamic circuit diagram">
+        <rect x="0" y="0" width="340" height="104" rx="10" fill="#F7FAFF" stroke="#D8E4F2"/>
+        <rect x="60" y="24" width="220" height="60" rx="8" fill="none" stroke="#174f50" stroke-width="2.4"/>
+        <rect x="140" y="14" width="60" height="20" rx="4" fill="#FFF7E6" stroke="#D97706" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">R = ${fmt(R)} Ω</text>
+        <rect x="48" y="44" width="24" height="22" fill="#F7FAFF"/>
+        <line x1="50" y1="48" x2="70" y2="48" stroke="#174f50" stroke-width="3"/>
+        <line x1="54" y1="60" x2="66" y2="60" stroke="#174f50" stroke-width="2"/>
+        <text x="80" y="59" font-size="11.5" font-weight="800" fill="#174f50">V = ${fmt(V)} V</text>
+        <polygon points="226,79 238,84 226,89" fill="#1f6b66"/>
+        <text x="200" y="72" text-anchor="middle" font-size="12" font-weight="800" fill="${I !== null ? '#15803D' : '#D97706'}">I = ${I !== null ? `${fmt(I)} A` : '?'}</text>
+      </svg>`;
+  }
+
+  // velocity against time for v = u + at: a straight line from u to v over t seconds
+  function motionGraphSvg(u, a, tm, v) {
+    const lo = Math.min(0, u, v), hi = Math.max(1, u, v);
+    const y = (val) => +(88 - ((val - lo) / (hi - lo || 1)) * 64).toFixed(1);
+    return `
+      <svg viewBox="0 0 340 112" width="100%" height="104" aria-label="Dynamic velocity-time graph">
+        <rect x="0" y="0" width="340" height="112" rx="10" fill="#F7FAFF" stroke="#D8E4F2"/>
+        <line x1="60" y1="${y(0)}" x2="300" y2="${y(0)}" stroke="#071429" stroke-width="1.6"/>
+        <line x1="60" y1="16" x2="60" y2="96" stroke="#071429" stroke-width="1.6"/>
+        <line x1="60" y1="${y(u)}" x2="280" y2="${y(v)}" stroke="#1f6b66" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="60" cy="${y(u)}" r="3.5" fill="#D97706"/><circle cx="280" cy="${y(v)}" r="3.5" fill="#15803D"/>
+        <text x="54" y="${y(u) + 4}" text-anchor="end" font-size="10.5" font-weight="800" fill="#B45309">u = ${fmt(u)}</text>
+        <text x="286" y="${Math.max(14, y(v) - 6)}" font-size="10.5" font-weight="800" fill="#15803D">v = ${fmt(v)} m/s</text>
+        <text x="280" y="107" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3354">t = ${fmt(tm)} s</text>
+        <text x="170" y="14" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1f6b66">v = u + at,  a = ${fmt(a)} m/s²</text>
       </svg>`;
   }
 
@@ -536,6 +588,9 @@
   }
 
   function forceSvg(m, F, f, solvedA) {
+    // arrow lengths follow the forces (the bigger one 80 px), so changed values redraw a true picture
+    const big = Math.max(F, f, 1e-9);
+    const lF = Math.round(F > 0 ? 14 + 66 * (F / big) : 0), lf = Math.round(f > 0 ? 14 + 66 * (f / big) : 0);
     const topLabel = solvedA !== null ? `F_net = ${F} − ${f} = ${fmt(F - f)} N ⇒ a = ${fmt(solvedA)} m/s²` : `F_net = ${F} − ${f} = ?  ⇒  a = ?`;
     return `
       <svg viewBox="0 0 340 104" width="100%" height="98" aria-label="Dynamic force diagram">
@@ -543,19 +598,22 @@
         <line x1="20" y1="80" x2="320" y2="80" stroke="#46616A" stroke-width="2"/>
         <rect x="130" y="36" width="80" height="44" rx="7" fill="#D9EFF2" stroke="#1f6b66" stroke-width="2"/>
         <text x="170" y="62" text-anchor="middle" font-size="12.5" font-weight="800" fill="#071429">${m} kg</text>
-        <line x1="210" y1="58" x2="290" y2="58" stroke="#1f6b66" stroke-width="3"/>
-        <polygon points="290,52 302,58 290,64" fill="#1f6b66"/>
-        <text x="252" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#1f6b66">F = ${F} N</text>
-        <line x1="130" y1="68" x2="54" y2="68" stroke="#D97706" stroke-width="2.5"/>
-        <polygon points="54,63 42,68 54,73" fill="#D97706"/>
-        <text x="86" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">f = ${f} N</text>
+        <line x1="210" y1="58" x2="${210 + lF}" y2="58" stroke="#1f6b66" stroke-width="3"/>
+        <polygon points="${210 + lF},52 ${222 + lF},58 ${210 + lF},64" fill="#1f6b66"/>
+        <text x="${Math.max(252, 210 + lF / 2)}" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#1f6b66">F = ${F} N</text>
+        <line x1="130" y1="68" x2="${130 - lf}" y2="68" stroke="#D97706" stroke-width="2.5"/>
+        <polygon points="${130 - lf},63 ${118 - lf},68 ${130 - lf},73" fill="#D97706"/>
+        <text x="${Math.min(86, 130 - lf / 2)}" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">f = ${f} N</text>
         <text x="170" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="${solvedA !== null ? '#15803D' : '#1f6b66'}">${topLabel}</text>
       </svg>`;
   }
 
-  function analyzeProblem(rawText, forcedKind = null) {
+  // given: values the student changed in a worked solution ("মান বদলে দেখো", live-values.js), by name. They replace
+  // the values read from the text; everything else (steps, diagram, code check) is worked out exactly as before.
+  function analyzeProblem(rawText, forcedKind = null, given = null) {
     const s = normalizeDigits(rawText).toLowerCase();
     const nums = extractNumbers(s);
+    const pick = (k, v) => (given && given[k] != null && Number.isFinite(Number(given[k])) ? Number(given[k]) : v);
 
     if (
       forcedKind === 'accounting' || s.includes('account') || s.includes('asset') || s.includes('liabilit') ||
@@ -564,9 +622,9 @@
       hasBnWord(s, 'হিসাব', 'ের|বিজ্ঞান|বিজ্ঞানের|বিজ্ঞানে') || s.includes('sompod') || s.includes('malikana') || (/\bday\b/.test(s) && nums.length >= 2) ||
       s.includes('profit') || s.includes('sales') || s.includes('বিক্রয়') || s.includes('মুনাফা') || s.includes('bikroy') || s.includes('munafa')
     ) {
-      const isProfit = s.includes('profit') || s.includes('sales') || s.includes('বিক্রয়') || s.includes('মুনাফা') || s.includes('bikroy') || s.includes('munafa');
-      const A = nums[0] || (isProfit ? 80000 : 150000);
-      const L = nums[1] !== undefined ? nums[1] : (isProfit ? 55000 : 60000);
+      const isProfit = given && given.isProfit != null ? !!given.isProfit : s.includes('profit') || s.includes('sales') || s.includes('বিক্রয়') || s.includes('মুনাফা') || s.includes('bikroy') || s.includes('munafa');
+      const A = pick('A', nums[0] || (isProfit ? 80000 : 150000));
+      const L = pick('L', nums[1] !== undefined ? nums[1] : (isProfit ? 55000 : 60000));
       const ans = Math.max(0, A - L);
       const isUnseen = !(A === 150000 && L === 60000);
       if (isProfit) {
@@ -753,6 +811,8 @@
       const baseMatch = s.match(/(?:chhaya|chaya|ছায়া|shadow|base|ভূমি|দৈর্ঘ্য)\s*(?:=|is|হলো)?\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:m\b|meter|metre|মিটার)/i);
       let angle = angMatch ? Number(angMatch[1] || angMatch[2]) : (nums.find((n) => [30, 45, 60].includes(n)) || (nums[1] && nums[1] < 90 ? nums[1] : 30));
       let base = baseMatch ? Number(baseMatch[1] || baseMatch[2]) : (nums.find((n) => n !== angle) || 18);
+      angle = pick('angle', angle);
+      base = pick('base', base);
       if (angle >= 90 || angle <= 0) angle = 30;
       if (!base || base <= 0) base = 18;
       const tanVal = Math.tan((angle * Math.PI) / 180);
@@ -858,9 +918,9 @@
       s.includes('ghorshon') || s.includes('ghorson') || s.includes('toron') || s.includes('tworon') ||
       s.includes('bhor') || s.includes('newton') || /\bbol\b/.test(s)
     ) {
-      const m = nums[0] || 4;
-      const F = nums[1] || 20;
-      const f = nums[2] !== undefined ? nums[2] : 4;
+      const m = pick('m', nums[0] || 4);
+      const F = pick('F', nums[1] || 20);
+      const f = pick('f', nums[2] !== undefined ? nums[2] : 4);
       const fNet = Math.max(0, F - f);
       const ans = +(fNet / m).toFixed(2);
       const isUnseen = !(m === 4 && F === 20 && f === 4);
@@ -946,7 +1006,7 @@
       forcedKind === 'algebra' || s.includes('algebra') || s.includes('bijgonit') || s.includes('বীজগণিত') ||
       s.includes('1/a') || /a\s*\+\s*1\/a/i.test(s) || s.includes('borgo')
     ) {
-      const k = nums.find((n) => n !== 1 && n !== 2) || nums[nums.length - 1] || 4;
+      const k = pick('k', nums.find((n) => n !== 1 && n !== 2) || nums[nums.length - 1] || 4);
       const ans = +(k * k - 2).toFixed(2);
       const isUnseen = k !== 4;
       return {
@@ -1034,8 +1094,8 @@
     ) {
       const vMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:v\b|volt|ভোল্ট)/i);
       const rMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:ω|ohm|ওহম|রোধ)/i);
-      const V = vMatch ? Number(vMatch[1]) : (nums[0] || 12);
-      const R = rMatch ? Number(rMatch[1]) : (nums[1] || 4);
+      const V = pick('V', vMatch ? Number(vMatch[1]) : (nums[0] || 12));
+      const R = pick('R', rMatch ? Number(rMatch[1]) : (nums[1] || 4));
       const ans = +(V / Math.max(0.1, R)).toFixed(2);
       const isUnseen = !(V === 12 && R === 4);
       return {
@@ -1062,8 +1122,8 @@
           en: `Voltage V = ${V} V, Resistance R = ${R} Ω, Current I (Amperes).`,
           banglish: `Voltage V = ${V} V, Resistance R = ${R} Ω, Current I (Amperes).`
         },
-        conceptDiagram: '',
-        solvedDiagram: '',
+        conceptDiagram: ohmCircuitSvg(V, R, null),
+        solvedDiagram: ohmCircuitSvg(V, R, ans),
         conceptSteps: {
           bn: [
             `<strong>সহজ ধারণা:</strong> ভোল্টেজ (<strong>${V} V</strong>) ইলেকট্রনকে সামনে ঠেলে দেয়, আর রোধ (<strong>${R} Ω</strong>) পথে বাধা দেয়। বাধা যত বেশি, কারেন্ট (I) তত কম!`,
@@ -1120,7 +1180,7 @@
       forcedKind === 'optics' || s.includes('mirror') || s.includes('focal') || s.includes('concave') || s.includes('convex') ||
       s.includes('reflection') || s.includes('দর্পণ') || (s.includes('ফোকাস') && nums.length > 0) || s.includes('প্রতিফলন') || s.includes('বক্রতা')
     ) {
-      const R = nums[0] || 20;
+      const R = pick('R', nums[0] || 20);
       const ans = +(R / 2).toFixed(2);
       return {
         kind: 'optics',
@@ -1185,16 +1245,16 @@
       s.includes('displacement') || s.includes('kinematic') || hasBnWord(s, 'বেগ|আদিবেগ|শেষবেগ|গতিবেগ|সরণ|গতি', 'ের|কে') ||
       (hasBnWord(s, 'দূরত্ব', 'ের|কে') && nums.length > 0)
     ) {
-      const u = nums[0] !== undefined ? nums[0] : 0;
-      const a = nums[1] !== undefined ? nums[1] : 4;
-      const tm = nums[2] !== undefined ? nums[2] : 5;
+      const u = pick('u', nums[0] !== undefined ? nums[0] : 0);
+      const a = pick('a', nums[1] !== undefined ? nums[1] : 4);
+      const tm = pick('tm', nums[2] !== undefined ? nums[2] : 5);
       const vAns = +(u + a * tm).toFixed(2);
       const sAns = +(u * tm + 0.5 * a * tm * tm).toFixed(2);
       return {
         kind: 'motion',
         sourceKey: 'motion',
         chapterId: 'force',
-        isUnseen: nums.length > 0,
+        isUnseen: given ? !(u === 0 && a === 4 && tm === 5) : nums.length > 0,
         params: { u, a, tm, sAns },
         answer: vAns,
         unit: { bn: 'm/s', en: 'm/s', banglish: 'm/s' },
@@ -1215,7 +1275,7 @@
           banglish: `Adibeg u = ${u} m/s, acceleration a = ${a} m/s², time t = ${tm} s.`
         },
         conceptDiagram: '',
-        solvedDiagram: '',
+        solvedDiagram: motionGraphSvg(u, a, tm, vAns),
         conceptSteps: {
           bn: [
             `<strong>সহজ ধারণা:</strong> প্রতি সেকেন্ডে বেগ যদি <strong>${a} m/s</strong> করে বাড়ে, তবে <strong>${tm} সেকেন্ডে</strong> মোট বাড়তি বেগ হবে <span class="mono">a × t</span>।`,
@@ -1403,7 +1463,7 @@
       forcedKind === 'ict' || s.includes('binary') || s.includes('বাইনারি') ||
       ((/\bict\b/.test(s) || s.includes('decimal') || s.includes('ডেসিমাল') || s.includes('দশমিক')) && nums.length > 0)
     ) {
-      const nDec = Math.max(1, Math.min(255, Math.floor(nums[0] || 25)));
+      const nDec = Math.max(1, Math.min(255, Math.floor(pick('nDec', nums[0] || 25))));
       const binAns = nDec.toString(2);
       const isUnseen = nDec !== 25;
       return {
@@ -3510,6 +3570,191 @@
       ${activeBox}`;
   }
 
+  // ---- "মান বদলে দেখো": the given values of a worked solution, editable in place (live-values.js) ----
+  // Built-in solutions (analyzeProblem) recompute here at once; local-engine answers ask POST /ask/recompute,
+  // which runs the same checked solver on the question with the new numbers. No AI either way.
+  function liveInputHtml(attrs, raw, label, unit, err, title) {
+    const w = Math.max(4, Math.min(12, String(raw).length + 2));
+    return `<label class="live-field${err ? ' live-field--bad' : ''}" title="${esc(title || label)}">
+        <span class="live-field__name">${esc(label)}</span>
+        <input type="text" ${attrs} value="${esc(raw)}" inputmode="decimal" autocomplete="off" spellcheck="false"
+          aria-label="${esc(label)}" aria-invalid="${err ? 'true' : 'false'}" style="width:${w}ch;"/>
+        ${unit ? `<span class="live-field__unit">${esc(unit)}</span>` : ''}
+      </label>`;
+  }
+
+  function liveBarHtml(fieldsHtml, idx, changed, errs, bn, kind) {
+    const errList = Object.values(errs || {});
+    return `
+      <div class="live-given" data-live-bar="${idx}" data-live-kind="${kind}">
+        <div class="live-given__head">
+          <span>✏️ ${bn ? 'মান বদলে দেখো' : 'Change the values'}</span>
+          <button type="button" class="live-reset" data-live-reset="${idx}" ${changed ? '' : 'hidden'}>↺ ${bn ? 'আগের মানে ফেরো' : 'Reset'}</button>
+        </div>
+        <div class="live-given__fields">${fieldsHtml}</div>
+        <div class="live-given__err" data-live-err="${idx}" role="status" aria-live="polite">${errList.length ? `⚠️ ${esc(errList[0])}` : ''}</div>
+      </div>`;
+  }
+
+  function liveLocalHtml(msg, idx, l) {
+    const p = msg.problem;
+    const BL = window.BondhuLive;
+    if (!BL || !p || !BL.FIELDS[p.kind] || p.answer === null) return '';
+    const bn = l === 'bn';
+    const raws = msg.liveRaw || {};
+    const errs = msg.liveRaw ? BL.validate(p.kind, (msg.liveOrig || p).params, raws, bn).errs : {};
+    const fields = BL.FIELDS[p.kind].map((f) => {
+      const raw = raws[f.k] != null ? raws[f.k] : BL.fmtNum(p.params[f.k]);
+      return liveInputHtml(`class="live-inp" data-live-idx="${idx}" data-live-key="${f.k}"`, raw, BL.label(f, p.params, bn), f.unit, errs[f.k]);
+    }).join('');
+    return liveBarHtml(fields, idx, !!msg.liveOrig, errs, bn, 'local');
+  }
+
+  function liveEngineHtml(d, bn, idx, msg) {
+    const BL = window.BondhuLive;
+    if (!BL || idx == null || !msg) return '';
+    const orig = msg.liveOrig || d;
+    if (!orig.given || !orig.given.length || !orig.solved_text) return '';
+    const raws = msg.liveRaw || {};
+    const errs = msg.liveErr || {};
+    const fields = orig.given.map((g, i) => {
+      const raw = raws[i] != null ? raws[i] : (bn ? toBnDigits(BL.toAscii(g.value)) : BL.toAscii(g.value));
+      const name = bn ? g.name_bn : g.name_en;
+      return liveInputHtml(`class="live-inp" data-live-idx="${idx}" data-live-key="${i}"`, raw, `${name}${g.symbol ? ` ${g.symbol}` : ''}`, g.unit, errs[i]);
+    }).join('');
+    return liveBarHtml(fields, idx, !!msg.liveOrig, errs, bn, 'engine');
+  }
+
+  // the parts of a built-in solution card that carry numbers, redrawn in place (the inputs keep focus)
+  function liveLocalPaint(bubble, p, l) {
+    const set = (sel, html) => { const el = bubble.querySelector(sel); if (el) el.innerHTML = html; };
+    set('[data-live="concept"]', (p.conceptSteps[l] || p.conceptSteps.en)[0]);
+    set('[data-live="meta"]', p.formulaMeta[l] || p.formulaMeta.en);
+    set('[data-live="diagram"]', p.solvedDiagram || '');
+    set('[data-live="steps"]', (p.solveSteps[l] || p.solveSteps.en).map((s) => `<div style="margin-bottom:4px;">${s}</div>`).join(''));
+    set('[data-live="code"]', esc(p.mathCode));
+    const way = bubble.querySelector('.explain-way-box');
+    const active = bubble.querySelector('.explain-way-btn.active');
+    if (way && active && p.explainWays && p.explainWays[active.dataset.wayKey]) {
+      const w = p.explainWays[active.dataset.wayKey];
+      way.innerHTML = w[l] || w.en;
+    }
+  }
+
+  function engineStepsHtml(d) {
+    // The formula a solution uses is what students look for: show it as a highlighted box.
+    // "সূত্র:", "হেরনের সূত্র:", "Formula:", "Heron's formula:", "Identity:", "Rules:"
+    const formulaRe = /^\s*([^:：]{0,25}?(?:সূত্র|formula|identity|rules|dilution))\s*[:：]\s*/i;
+    return (d.steps || []).map((s, idx) => {
+      const txt = String(s);
+      const m = txt.match(formulaRe);
+      if (m) {
+        const label = esc(m[1].trim());
+        return `<div class="ans-step ans-formula" style="--i:${idx};margin:6px 0;padding:8px 11px;background:#FEF3C7;border:1.5px solid #F59E0B;border-left:5px solid #D97706;border-radius:9px;">
+            <div style="font-size:11px;font-weight:800;color:#92400E;letter-spacing:.3px;margin-bottom:2px;">📐 ${label}</div>
+            <div style="font-size:14.5px;font-weight:700;color:#78350F;">${esc(txt.replace(formulaRe, ''))}</div></div>`;
+      }
+      return `<div class="ans-step" style="--i:${idx};margin-bottom:4px;">${esc(txt)}</div>`;
+    }).join('');
+  }
+
+  function liveShowErrs(bar, errs, extra) {
+    bar.querySelectorAll('.live-inp').forEach((inp) => {
+      const bad = !!errs[inp.dataset.liveKey];
+      inp.setAttribute('aria-invalid', bad ? 'true' : 'false');
+      inp.closest('.live-field').classList.toggle('live-field--bad', bad);
+    });
+    const first = Object.values(errs)[0] || extra || '';
+    const box = bar.querySelector('[data-live-err]');
+    if (box) box.textContent = first ? `⚠️ ${first}` : '';
+  }
+
+  function liveEdit(proj, inp) {
+    const idx = parseInt(inp.dataset.liveIdx, 10);
+    const m = proj.messages[idx];
+    const BL = window.BondhuLive;
+    const bar = inp.closest('[data-live-bar]');
+    const bubble = inp.closest('.ai-bubble');
+    if (!m || !BL || !bar || !bubble) return;
+    inp.style.width = `${Math.max(4, Math.min(12, inp.value.length + 2))}ch`;
+    m.liveRaw = {};
+    bar.querySelectorAll('.live-inp').forEach((el) => { m.liveRaw[el.dataset.liveKey] = el.value; });
+    const resetBtn = bar.querySelector('[data-live-reset]');
+    if (m.mode === 'solution') {
+      const l = m.lang || 'bn';
+      const base = m.liveOrig || m.problem;
+      const r = BL.validate(base.kind, base.params, m.liveRaw, l === 'bn');
+      liveShowErrs(bar, r.errs);
+      if (!r.ok) return;
+      const np = analyzeProblem('', base.kind, r.values);   // the same solver, with the student's values
+      if (state.pendingProblem === m.problem) state.pendingProblem = np;
+      if (!m.liveOrig) m.liveOrig = m.problem;
+      m.problem = np;
+      liveLocalPaint(bubble, np, l);
+      if (resetBtn) resetBtn.hidden = false;
+      return;
+    }
+    if (m.mode !== 'engine' || !window.BondhuEngine) return;
+    const orig = m.liveOrig || m.data;
+    const bn = (orig.reply_language || state.lang) === 'bn';
+    const r = BL.validateGiven(orig.given, m.liveRaw, bn);
+    m.liveErr = r.errs;
+    liveShowErrs(bar, r.errs);
+    clearTimeout(m._liveTimer);
+    if (!r.ok) return;
+    const text = BL.applyEdits(orig.solved_text, orig.given, r.values);
+    const ticket = (m._liveTicket = (m._liveTicket || 0) + 1);
+    bar.classList.add('live-given--busy');
+    m._liveTimer = setTimeout(() => {
+      window.BondhuEngine.call('/ask/recompute', { method: 'POST', body: { text, language: orig.reply_language, problem_type: orig.problem_type } })
+        .then((out) => {
+          if (ticket !== m._liveTicket) return;   // a newer edit is on its way
+          bar.classList.remove('live-given--busy');
+          if (!out || !out.ok) {
+            m.liveErr = { _: bn ? 'এই মানগুলো দিয়ে এই প্রশ্নের সমাধান হয় না। অন্য মান দাও।' : 'These values do not give an answer to this question. Try other values.' };
+            liveShowErrs(bar, {}, m.liveErr._);
+            return;
+          }
+          m.liveErr = {};
+          if (!m.liveOrig) m.liveOrig = m.data;
+          m.data = { ...m.liveOrig, steps: out.steps, answer: out.answer, hint: out.hint, figure: out.figure || null, friendly: null };
+          liveEnginePaint(bubble, m.data);
+          if (resetBtn) resetBtn.hidden = !(text !== m.liveOrig.solved_text);
+        })
+        .catch((e) => {
+          if (ticket !== m._liveTicket) return;
+          bar.classList.remove('live-given--busy');
+          liveShowErrs(bar, {}, String(e.message || e));
+        });
+    }, 220);
+  }
+
+  function liveEnginePaint(bubble, d) {
+    const det = bubble.querySelector('.ans-steps');
+    if (det) det.classList.remove('ans-play');   // no replay of the reveal on every keystroke
+    const set = (sel, html) => { const el = bubble.querySelector(sel); if (el) el.innerHTML = html; };
+    set('[data-live="steps"]', engineStepsHtml(d));
+    set('[data-live="figure"]', d.figure && d.figure.svg ? `<div class="deco-visual" style="margin:6px 0;overflow-x:auto;">${d.figure.svg}</div>` : '');
+    set('[data-live="answer"]', `<strong>✅ ${esc(d.answer)}</strong>`);
+    const fr = bubble.querySelector('[data-live="friendly"]');
+    if (fr) fr.remove();   // it described the old numbers
+  }
+
+  function liveReset(proj, idx) {
+    const m = proj.messages[idx];
+    if (!m || !m.liveOrig) return;
+    if (m.mode === 'solution') {
+      if (state.pendingProblem === m.problem) state.pendingProblem = m.liveOrig;
+      m.problem = m.liveOrig;
+    } else {
+      clearTimeout(m._liveTimer);
+      m._liveTicket = (m._liveTicket || 0) + 1;
+      m.data = m.liveOrig;
+    }
+    m.liveOrig = null; m.liveRaw = null; m.liveErr = null;
+    renderChat();
+  }
+
   function reasoningTraceHtml(prob, msgLang) {
     const isBn = msgLang === 'bn';
     const tag = prob.isUnseen
@@ -3539,7 +3784,8 @@
     return `<div class="mini-pill" style="font-size:11px;display:inline-block;margin-top:4px;">📖 NCTB: ${esc(parts.join(', '))}</div>`;
   }
 
-  function engineAnswerHtml(d, isBn) {
+  // liveIdx / liveMsg: the chat message this answer belongs to, so its given values can be changed (top level only)
+  function engineAnswerHtml(d, isBn, liveIdx = null, liveMsg = null) {
     if (!d) return '';
     if (d.kind === 'error') {
       return `<div class="eval-verdict eval-verdict--fix">⚠️ ${isBn ? 'লোকাল সার্ভারে সমস্যা হয়েছে:' : 'The local server had a problem:'} ${esc(d.answer)}</div>`;
@@ -3555,23 +3801,10 @@
       return `
         <p style="margin:0 0 6px;font-size:13px;">📚 ${esc(d.intro || '')}</p>
         <div class="cq-stem-box"><strong>${isBn ? 'প্রশ্ন' : 'Question'}:</strong> ${esc(bq.text)}</div>
-        ${engineAnswerHtml(rest, isBn)}`;
+        ${engineAnswerHtml(rest, isBn, liveIdx, liveMsg)}`;
     }
     if (d.kind === 'math' || d.kind === 'numerical') {
-      // The formula a solution uses is what students look for: show it as a highlighted box.
-      // "সূত্র:", "হেরনের সূত্র:", "Formula:", "Heron's formula:", "Identity:", "Rules:"
-      const formulaRe = /^\s*([^:：]{0,25}?(?:সূত্র|formula|identity|rules|dilution))\s*[:：]\s*/i;
-      const steps = (d.steps || []).map((s, idx) => {
-        const txt = String(s);
-        const m = txt.match(formulaRe);
-        if (m) {
-          const label = esc(m[1].trim());
-          return `<div class="ans-step ans-formula" style="--i:${idx};margin:6px 0;padding:8px 11px;background:#FEF3C7;border:1.5px solid #F59E0B;border-left:5px solid #D97706;border-radius:9px;">
-            <div style="font-size:11px;font-weight:800;color:#92400E;letter-spacing:.3px;margin-bottom:2px;">📐 ${label}</div>
-            <div style="font-size:14.5px;font-weight:700;color:#78350F;">${esc(txt.replace(formulaRe, ''))}</div></div>`;
-        }
-        return `<div class="ans-step" style="--i:${idx};margin-bottom:4px;">${esc(txt)}</div>`;
-      }).join('');
+      const steps = engineStepsHtml(d);
       const nSteps = (d.steps || []).length;
       const fig = d.figure && d.figure.svg ? `<div class="deco-visual" style="margin:6px 0;overflow-x:auto;">${d.figure.svg}</div>` : '';
       return `
@@ -3579,15 +3812,16 @@
           <div class="step-card-head">🧩 ${esc(d.problem_type_name || d.problem_type || '')}</div>
           ${d.hint ? `<div><strong>💡 ${isBn ? 'হিন্ট' : 'Hint'}:</strong> ${esc(d.hint)}</div>` : ''}
         </div>
-        <details class="step-card ans-steps">
+        <details class="step-card ans-steps" ${liveMsg && liveMsg.liveOrig ? 'open' : ''}>
           <summary style="cursor:pointer;font-weight:700;">🪜 ${isBn ? 'ধাপে ধাপে সমাধান ও উত্তর দেখো' : 'Show steps and answer'}</summary>
-          <div style="margin-top:6px;">${steps}</div>
-          ${fig}
-          <div class="eval-verdict eval-verdict--ok ans-step" style="--i:${nSteps};margin-top:6px;"><strong>✅ ${esc(d.answer)}</strong></div>
+          ${liveEngineHtml(d, isBn, liveIdx, liveMsg)}
+          <div style="margin-top:6px;" data-live="steps">${steps}</div>
+          <div data-live="figure">${fig}</div>
+          <div class="eval-verdict eval-verdict--ok ans-step" style="--i:${nSteps};margin-top:6px;" data-live="answer"><strong>✅ ${esc(d.answer)}</strong></div>
           <div class="verified-code ans-step" style="--i:${nSteps + 1};margin-top:6px;">${isBn ? 'যাচাই করেছে' : 'Verified by'}: ${esc(d.verified_by || 'SymPy')}</div>
           ${window.BondhuSims ? window.BondhuSims.slot(d, isBn) : ''}
         </details>
-        ${d.friendly ? `<p style="margin:0;font-size:13px;">${esc(d.friendly)}</p>` : ''}
+        ${d.friendly ? `<p style="margin:0;font-size:13px;" data-live="friendly">${esc(d.friendly)}</p>` : ''}
         ${engineSourceHtml(d.source, isBn)}`;
     }
     if (d.kind === 'passage') {
@@ -3653,7 +3887,7 @@
     return `
       <div style="font-size:11px;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
       ${d.switch_note ? `<div class="boost-pill" style="margin-bottom:6px;">🌐 ${esc(d.switch_note)}</div>` : ''}
-      ${engineAnswerHtml(d, isBn)}
+      ${engineAnswerHtml(d, isBn, msgIdx, msg)}
       ${reactionAnswer(msg,msgIdx,activeProj())}
 
       ${canReport ? `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
@@ -3853,20 +4087,21 @@
         <div class="four-step-stack">
           <div class="step-card">
             <div class="step-card-head">💡 ${h1}</div>
-            <div>${(p.conceptSteps[l] || p.conceptSteps.en)[0]}</div>
+            <div data-live="concept">${(p.conceptSteps[l] || p.conceptSteps.en)[0]}</div>
           </div>
 
           <div class="step-card step-card--formula">
             <div class="step-card-head">📐 ${h2}</div>
             <div class="formula-highlight">${p.formulaExpr}</div>
-            <div style="font-size:12px;color:#1E3354;">${p.formulaMeta[l] || p.formulaMeta.en}</div>
+            <div style="font-size:12px;color:#1E3354;" data-live="meta">${p.formulaMeta[l] || p.formulaMeta.en}</div>
           </div>
 
           <div class="step-card">
             <div class="step-card-head">🪜 ${h3}</div>
-            ${p.solvedDiagram ? `<div class="deco-visual" style="margin:6px 0;">${p.solvedDiagram}</div>` : ''}
-            <div>${(p.solveSteps[l] || p.solveSteps.en).map((s) => `<div style="margin-bottom:4px;">${s}</div>`).join('')}</div>
-            <div class="verified-code" style="margin-top:7px;">${p.mathCode}</div>
+            ${liveLocalHtml(msg, msgIdx, l)}
+            ${p.solvedDiagram ? `<div class="deco-visual" style="margin:6px 0;" data-live="diagram">${p.solvedDiagram}</div>` : ''}
+            <div data-live="steps">${(p.solveSteps[l] || p.solveSteps.en).map((s) => `<div style="margin-bottom:4px;">${s}</div>`).join('')}</div>
+            <div class="verified-code" style="margin-top:7px;" data-live="code">${esc(p.mathCode)}</div>
           </div>
 
           ${explainWayHtml(p, msg, msgIdx, l)}
@@ -4105,6 +4340,14 @@
           m.activeWay = m.activeWay === btn.dataset.wayKey ? '' : btn.dataset.wayKey;
           renderChat();
         });
+      });
+
+      thread.querySelectorAll('.live-inp').forEach((inp) => {
+        inp.addEventListener('input', () => liveEdit(proj, inp));
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      });
+      thread.querySelectorAll('[data-live-reset]').forEach((btn) => {
+        btn.addEventListener('click', () => liveReset(proj, parseInt(btn.dataset.liveReset, 10)));
       });
 
       thread.querySelectorAll('[data-soc-act]').forEach((btn) => {

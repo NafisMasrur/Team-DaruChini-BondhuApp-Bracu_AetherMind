@@ -35,6 +35,12 @@ class AskIn(BaseModel):
     language: str | None = None  # force "bn" or "en"; default: reply in the student's language
 
 
+class RecomputeIn(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)   # the question with the student's changed values
+    language: str | None = None
+    problem_type: str | None = None   # the answer's solver type: a change that leads elsewhere is refused
+
+
 class StepsIn(BaseModel):
     problem: str
     steps: list[str]

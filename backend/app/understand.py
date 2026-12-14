@@ -278,3 +278,53 @@ def understand(text: str, sure: bool = True, readings: list[str] | None = None) 
     conf["overall"] = "low" if lows or conf["find"] == "low" or not sure else "high"
     out["confidence"] = conf
     return out
+
+
+# ---- "মান বদলে দেখো": the given values of a solved answer, for the student to change in place ----------------
+# Math solvers (heights, areas, equations) give no named quantities, so their numbers are taken straight from the
+# text, each with its place. Physics and chemistry use the reading above. The app puts an edited number back in
+# its place and POST /ask/recompute solves the new text with the same solver (no AI).
+DIM_LIMITS = {"angle": (0, 360), "time": (0, 1e7), "mass": (0, 1e9), "len": (0, 1e9), "area": (0, 1e12), "vol": (0, 1e12),
+              "res": (0, 1e12), "den": (0, 1e7)}
+MAX_EDITABLE = 6
+
+
+def editable(text: str) -> list[dict]:
+    """The numbers a student may change in this question, each with its place in the text. [] when there are none
+    (a theory question, or a math expression with no plain numbers worth changing one by one)."""
+    text = (text or "").strip()
+    if not text:
+        return []
+    try:
+        u = understand(text)
+    except Exception:
+        return []
+    if not u["structured"]:
+        return []
+    out = []
+    for g in u["given"]:
+        if not g.get("editable") or g.get("start") is None or g["symbol"] is None and g["why"] == "not_used":
+            continue
+        if not re.fullmatch(r"[\d০-৯.,]+(?:\s*[×x]\s*10\^?-?[\d০-৯]+)?", g["value"].strip()):
+            continue  # a formula like H2O stays as it is
+        out.append({"symbol": g["symbol"], "name_bn": g["name_bn"], "name_en": g["name_en"], "value": g["value"],
+                    "unit": g["unit"], "start": g["start"], "end": g["end"], "min": 0, "max": None})
+    if not out and u["subject"] == "math":
+        found = _found(text)
+        flat = _flat(text)
+        for q in sorted(found + _plain(text, found), key=lambda q: q["start"]):
+            if q["start"] and flat[:q["start"]].rstrip().endswith(("^", "**")):
+                continue  # a power (x^2) is part of the problem's shape, not a given value
+            bn_, en_ = DIM_NAMES.get(q["dim"], ("মান", "value"))
+            lo, hi = DIM_LIMITS.get(q["dim"], (None, None))
+            if q["dim"] == "angle":
+                hi = 90 if u["topic"] and u["topic"]["id"] == "height_distance" else 360
+            out.append({"symbol": None, "name_bn": bn_ if q["dim"] != "num" else "মান", "name_en": en_ if q["dim"] != "num" else "value",
+                        "value": q["value"], "unit": "°" if q["dim"] == "angle" else q["unit"], "start": q["start"], "end": q["end"],
+                        "min": lo, "max": hi})
+    for g in out:
+        if g["unit"].lower() in ("ohm", "ohms", "ওহম"):
+            g["unit"] = "Ω"
+        if g["min"] == 0 and g["symbol"] is not None:
+            g["min"] = None if g["symbol"] in ("u", "v", "a", "q", "s") else 0
+    return out[:MAX_EDITABLE]

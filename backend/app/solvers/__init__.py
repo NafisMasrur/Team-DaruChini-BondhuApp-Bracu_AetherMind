@@ -103,6 +103,11 @@ def solve(text: str, strict: bool = False) -> Result | None:
     return None
 
 
+def solve_rules(text: str) -> Result | None:
+    """The checked rule solvers only, never the AI extractor: used when a student changes a given value."""
+    return _lenient(text)
+
+
 def _lenient(text: str) -> Result | None:
     # The loose ways students type math (x*x, x গুণ x, x2, x**2, x স্কয়ার, a+b whole square) get a second reading.
     # When that reading is pure math ('x square + 2x + 1'), it goes first, so a word like 'square' can't pull

@@ -11,7 +11,7 @@ from ..auth import current_user
 from ..config import settings
 from ..db import get_db
 from ..models import Doubt, NctbChunk, Question, User
-from ..schemas import AskIn
+from ..schemas import AskIn, RecomputeIn
 from ..textutil import detect_language, reply_lang
 from ..sim import sim_for
 
@@ -115,6 +115,10 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
         }
         if d.get("figure"):
             body["figure"] = d["figure"]
+        given = understand.editable(text)
+        if given:   # "মান বদলে দেখো": the student can change these and POST /ask/recompute solves again
+            body["given"] = given
+            body["solved_text"] = text
         sim = sim_for(res.type_id, text)   # interactive simulation (frontend sims.js) started with this question's numbers
         if sim:
             body["sim"] = sim
@@ -281,6 +285,28 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     if creative.is_creative(text):
         return _creative(db, user, text, body.language)
     return answer_question(db, user, text, body.language)
+
+
+@router.post("/recompute")
+def recompute(body: RecomputeIn, user: User = Depends(current_user)):
+    """A student changed a given value in an answer: solve the edited question again with the same checked
+    solver (rules only, no AI, nothing saved). ok is False, with a reason, when the new values do not give an
+    answer of the same type, so the app keeps the last good answer and says why."""
+    text = body.text.strip()
+    lang = body.language if body.language in ("bn", "en") else reply_lang(detect_language(text))
+    try:
+        res = solvers.solve_rules(text)
+    except Exception:
+        res = None
+    if res is None or (body.problem_type and res.type_id != body.problem_type):
+        return {"ok": False, "reason": "no_solution"}
+    d = res.to_dict(lang)
+    out = {"ok": True, "problem_type": res.type_id, "answer": d["answer"], "hint": d["hint"], "steps": d["steps"],
+           "figure": d.get("figure"), "given": understand.editable(text), "solved_text": text, "verified_by": "SymPy"}
+    sim = sim_for(res.type_id, text)
+    if sim:
+        out["sim"] = sim
+    return out
 
 
 @router.post("/creative")
