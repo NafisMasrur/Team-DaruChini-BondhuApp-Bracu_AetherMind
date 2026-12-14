@@ -6,7 +6,7 @@ from .. import creative, theory
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from .. import bookq, llm, ocr, search, solvers
+from .. import bookq, llm, ocr, search, solvers, understand
 from ..auth import current_user
 from ..config import settings
 from ..db import get_db
@@ -320,8 +320,20 @@ async def read_photo(image: UploadFile = File(...), user: User = Depends(current
     data = await image.read()
     got = _read_photo(data, image.content_type)
     _keep_last_photo(data, image.content_type, got)
+    problems = got.get("problems") or ([got["text"]] if got.get("text") else [])
     return {"read_text": got["text"], "ocr_engine": got["engine"], "note": got["note"], "check": got.get("check", False),
-            "problems": got.get("problems") or ([got["text"]] if got.get("text") else [])}
+            "problems": problems, "understood": _understood(got, problems)}
+
+
+def _understood(got: dict, problems: list[str]) -> dict | None:
+    """"তোমার প্রশ্নটি আমি এভাবে বুঝেছি": subject, chapter, given values, what to find (see app/understand.py).
+    Only for one question; a page of several problems keeps its own list. Never breaks reading the photo."""
+    if not got.get("text") or len(problems) > 1 or got.get("note") == "unreadable":
+        return None
+    try:
+        return understand.understand(got["text"], sure=not got.get("check", False), readings=got.get("readings"))
+    except Exception:
+        return None
 
 
 def _keep_last_photo(data: bytes, mime: str, got: dict) -> None:
