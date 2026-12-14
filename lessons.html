@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="bn"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বন্ধু · ভিডিও ক্লাস</title><link rel="stylesheet" href="fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8f7;color:#152e32;font:17px/1.5 'Hind Siliguri',system-ui,sans-serif}
+main{max-width:1280px;padding:22px 4vw 60px;margin:auto}
+header,.row,nav,.topic{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}
+a{color:#08695e;text-decoration:none;font-weight:600}
+header{padding-bottom:17px;border-bottom:1px solid #dce6e4}
+header a{display:flex;align-items:center;gap:10px}header img{width:40px;height:40px;object-fit:contain}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,36px);margin:24px 0 14px}h2{font-size:21px}
+small,#meta,#message{color:#53686c;font-size:14px}button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}input,select{border:1px solid #ccdbd7;border-radius:10px;padding:10px 12px;background:white;min-width:0}
+nav{display:grid;grid-template-columns:105px 1fr 2fr;margin-bottom:18px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,32%);gap:22px;align-items:start}
+#playerBox{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:18px;background:linear-gradient(145deg,#0d353d,#082028);color:white}
+iframe,#cover,#mount{width:100%;height:100%;display:block;border:0}
+#cover{position:relative;background:none;color:white}
+#cover img,#cover:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cover:after{content:"";background:#051e2840}
+#cover span{position:relative;z-index:1;display:inline-block;background:#ed2424;border-radius:16px;font:25px/52px system-ui;width:76px;padding-left:4px}
+#playerBox+div{margin-top:15px}#title{font-size:19px;margin:6px 0}#external{font-size:14px;white-space:nowrap}
+aside{background:white;border:1px solid #dce6e4;border-radius:16px;overflow:hidden}
+aside .row{padding:15px 17px 10px}input{width:calc(100% - 28px);margin:0 14px 10px;background:#f7faf9;font-size:15px}
+#list{max-height:clamp(300px,43vw,520px);overflow:auto;padding:0 7px 8px}
+.topic{width:100%;border:0;border-radius:10px;background:white;text-align:left;padding:12px 10px;line-height:1.35}
+.topic:hover{background:#f1f6f5}.topic[aria-current=true]{background:#dbf5eb;color:#065c50;font-weight:600}
+time{font:600 13px system-ui;font-variant-numeric:tabular-nums;color:#126c64;min-width:62px}
+.topic span{flex:1}.topic[aria-current=true]:after{content:'▶';font-size:12px}
+#list p{padding:14px;font-size:15px;color:#58696d}
+#message{margin-top:6px}
+@media(max-width:790px){.layout{grid-template-columns:1fr;gap:16px}nav{grid-template-columns:100px 1fr;gap:8px}#chapter{grid-column:1/-1}main{padding:12px}h1{margin-top:14px}#title{font-size:16px}#list{max-height:46vh}.row{flex-wrap:wrap}#playerBox{border-radius:12px}}
+@media(min-width:791px){nav:has(#paper:not([hidden])){grid-template-columns:100px 1fr 145px 2fr}}
+.bank{background:white;border:1px solid #dce6e4;border-radius:16px;padding:18px;margin-top:18px}
+#types{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(238px,100%),1fr));gap:9px;margin-top:12px}
+#types button,#exercise button{border:1px solid #d6e7e2;border-radius:10px;background:#f6faf9;text-align:left;padding:11px;overflow-wrap:anywhere}
+#types button:hover,#types button[aria-pressed=true]{background:#dbf5eb;border-color:#22937b}
+#types small{display:block;margin-top:5px}
+#exercise{margin-top:16px;padding:14px;background:#f7faf9;border-radius:12px}
+#exercise button{margin:8px 6px 8px 0;background:white}
+#exercise button:disabled{opacity:1}
+@media(max-width:790px){#paper{grid-column:1/-1}.bank{padding:12px}}
+</style></head>
+<body><main>
+<header><a href="index.html"><img src="bondhu-logo.png" alt="">বন্ধু</a><a href="index.html">← চ্যাটে ফিরো</a></header>
+<h1>ভিডিও ক্লাস</h1>
+<nav aria-label="ক্লাস বেছে নাও"><select id="level" aria-label="স্তর"><option>SSC</option><option>HSC</option></select>
+<select id="subject" aria-label="বিষয়"></select><select id="paper" aria-label="পত্র"><option value="1">প্রথম পত্র</option><option value="2">দ্বিতীয় পত্র</option></select><select id="chapter" aria-label="অধ্যায়"></select></nav>
+<div class="layout"><section>
+<div id="playerBox"></div>
+<div class="row"><strong id="current"></strong><a id="external" target="_blank" rel="noopener noreferrer">YouTube-এ দেখো ↗</a></div>
+<h2 id="title"></h2><div id="meta"></div><p id="message" role="status"></p></section>
+<aside><div class="row"><h2>ভিডিও টাইমলাইন</h2><small id="count"></small></div>
+<input id="search" type="search" placeholder="এই বিষয় ও পত্রে খোঁজো, যেমন ওহম বা pH" aria-label="এই বিষয় ও পত্রে খোঁজো">
+<div id="list"></div></aside></div>
+<section class="bank"><div class="row"><h2>টপিক ও প্রশ্নের ধরন</h2><small id="total"></small></div>
+<div id="types"></div><div id="exercise" hidden></div></section>
+</main><script src="lesson-topics.js"></script><script src="videos.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const subjects={math:'সাধারণ গণিত',higher_math:'উচ্চতর গণিত',physics:'পদার্থবিজ্ঞান',chemistry:'রসায়ন'};
+const lessons=Object.entries(BONDHU_VIDEOS.topics).map(([key,t])=>{
+ const level=key.startsWith('hsc-')?'HSC':'SSC';
+ const [sub,n,ch]=key.replace('hsc-','').split('-');
+ const video=t.videos[0];
+ const name=(ch?'পত্র '+n+' · ':'')+'অধ্যায় '+(ch||n)+' · '+t.bn;
+ const parts=t.videos.flatMap(v=>[{start:0,label:'ক্লাসের শুরু'},...v.segments.slice().sort((a,b)=>a.start-b.start)].map(p=>({...p,video:v})));
+ return {key,level,sub,paper:ch?n:null,name,video,videos:t.videos,parts,en:t.en||''};
+});
+const params=new URLSearchParams(location.search);
+let lesson=lessons.find(l=>l.key===params.get('chapter'))||lessons.find(l=>l.key==='physics-11');
+let active,player,ready=false,api,version=0,watchdog;
+function stamp(t){return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(t<3600?1:0).map(n=>String(n).padStart(2,'0')).join(':')}
+function menus(){
+ $('level').value=lesson.level;
+ $('subject').replaceChildren(...Object.entries(subjects).filter(([s])=>lesson.level==='SSC'||s!=='math').map(([s,label])=>new Option(label,s)));
+ $('subject').value=lesson.sub;
+ $('paper').hidden=!lesson.paper;
+ $('paper').value=lesson.paper||'1';
+ $('chapter').replaceChildren(...lessons.filter(l=>l.level===lesson.level&&l.sub===lesson.sub&&l.paper===lesson.paper).map(l=>new Option(l.name,l.key)));
+ $('chapter').value=lesson.key;
+}
+function mark(part){
+ active=part;
+ $('current').textContent=stamp(part.start)+' · '+part.label;
+ $('external').href='https://www.youtube.com/watch?v='+lesson.video.id+'&t='+part.start+'s';
+ for(const b of $('list').children)if(b.dataset.key)b.setAttribute('aria-current',String(b.dataset.key===lesson.key&&b.dataset.video===lesson.video.id&&Number(b.dataset.start)===part.start));
+ if(location.protocol!=='file:')history.replaceState(null,'','?chapter='+lesson.key+'&v='+lesson.video.id+'&t='+part.start);
+}
+function showTypes(q){
+ const grid=$('types'),box=$('exercise');
+ grid.replaceChildren();box.hidden=true;
+ const scope=q?lessons.filter(l=>l.level===lesson.level&&l.sub===lesson.sub&&l.paper===lesson.paper):[lesson];
+ for(const l of scope){
+  for(const [name,item] of Object.entries(window.LESSON_TOPICS[l.key])){
+   const part=l.parts.find(p=>p.start===item.start&&p.video.id===item.videoId);
+   if(q&&![name,l.name,...(part?.aliases||[])].join(' ').normalize().toLowerCase().includes(q))continue;
+   const b=document.createElement('button'),detail=document.createElement('small');
+   b.textContent=name;
+   detail.textContent=[q?l.name:'',part?'▶ '+stamp(part.start)+' · '+part.video.channel:'',item.sample?'অনুশীলন':'',!part&&!item.sample?'সময় যুক্ত হয়নি':''].filter(Boolean).join(' · ');
+   b.append(detail);grid.append(b);
+   b.onclick=()=>{
+    if(q){selectLesson(l);[...grid.children].find(x=>x.firstChild.textContent===name)?.click();return}
+    for(const other of grid.children)other.setAttribute('aria-pressed',String(other===b));
+    if(part){jump(l,part);$('playerBox').scrollIntoView({block:'center'})}
+    box.replaceChildren();box.hidden=false;
+    const head=document.createElement('strong');head.textContent=name;box.append(head);
+    if(!part){const note=document.createElement('p');note.textContent='এই টপিকের নির্দিষ্ট ভিডিও সময় এখনও যাচাই করা হয়নি।';box.append(note)}
+    if(item.sample){
+     const sample=item.sample,question=document.createElement('p'),feedback=document.createElement('p');
+     question.textContent=sample.text;box.append(question);
+     sample.opts.forEach((v,i)=>{
+      const answer=document.createElement('button');answer.textContent=v;box.append(answer);
+      answer.onclick=()=>{
+       const ok=i===sample.answer;
+       feedback.textContent=(ok?'সঠিক! ':'সঠিক উত্তর — '+sample.opts[sample.answer]+'। ')+sample.hint;
+       for(const option of box.querySelectorAll('button'))option.disabled=true;
+      };
+     });box.append(feedback);
+    }
+    if(!part)box.scrollIntoView({block:'nearest'});
+   };
+  }
+ }
+ $('total').textContent=grid.children.length+'টি ধরন';
+}
+function list(){
+ const q=$('search').value.trim().normalize().toLowerCase();
+ const matches=v=>v.normalize().toLowerCase().includes(q);
+ showTypes(q);
+ const items=[];
+ for(const l of q?lessons.filter(x=>x.level===lesson.level&&x.sub===lesson.sub&&x.paper===lesson.paper):[lesson]){
+  const chapterMatch=matches([l.level,subjects[l.sub],l.name,l.en].join(' '));
+  for(const p of l.parts){
+   if(!chapterMatch&&!matches([p.label,p.video.channel,p.video.title,...(p.aliases||[])].join(' ')))continue;
+   const b=document.createElement('button');b.className='topic';b.dataset.key=l.key;b.dataset.video=p.video.id;b.dataset.start=p.start;
+   const time=document.createElement('time');time.textContent=stamp(p.start);
+   const label=document.createElement('span');label.textContent=p.label;
+   if(l.videos.length>1){const by=document.createElement('small');by.textContent=p.video.channel;label.append(document.createElement('br'),by)}
+   if(q){const small=document.createElement('small');small.textContent=l.level+' · '+subjects[l.sub]+' · '+l.name;label.append(document.createElement('br'),small)}
+   b.append(time,label);b.onclick=()=>{
+    if(q){$('search').value='';list()}
+    jump(l,p);
+   };items.push(b);
+  }
+ }
+ $('count').textContent=q?items.length+'টি ফলাফল':lesson.videos.length+'টি ভিডিও · '+(lesson.parts.length-lesson.videos.length)+'টি সময়';
+ $('list').replaceChildren(...items);
+ if(!items.length||(!q&&lesson.parts.length===1)){
+  const note=document.createElement('p');note.textContent=q?'কোনো মিল পাওয়া যায়নি।':'এই ভিডিও টাইমলাইনের সময় এখনও যোগ করা হয়নি। পুরো ক্লাসটি দেখা যাবে।';$('list').append(note);
+ }
+ mark(active);
+}
+function jump(l,p){
+ if(l!==lesson||lesson.video.id!==p.video.id)selectLesson(l,p.start,p.video.id);
+ else mark(p);
+ play();
+}
+function selectLesson(l,start=0,id=''){
+ version++;clearTimeout(watchdog);ready=false;player?.destroy();player=null;
+ lesson=l;
+ l.video=l.videos.find(v=>v.id===id)||l.videos[0];
+ active=l.parts.find(p=>p.video===l.video&&p.start===start)||l.parts.find(p=>p.video===l.video);
+ menus();
+ $('title').textContent=l.video.title;$('meta').textContent=l.video.channel+' · '+subjects[l.sub];$('message').textContent='';
+ const cover=document.createElement('button');cover.id='cover';cover.setAttribute('aria-label','ভিডিও চালাও');
+ const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();img.src='https://i.ytimg.com/vi/'+l.video.id+'/hqdefault.jpg';
+ const icon=document.createElement('span');icon.textContent='▶';cover.append(img,icon);cover.onclick=play;
+ $('playerBox').replaceChildren(cover);$('search').value='';list();$('list').scrollTop=0;
+}
+function loadAPI(){
+ if(window.YT?.Player)return Promise.resolve();
+ return api??=new Promise((resolve,reject)=>{
+  window.onYouTubeIframeAPIReady=resolve;
+  const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=reject;document.head.append(script);
+ });
+}
+function fail(){
+ clearTimeout(watchdog);$('message').textContent='ভিডিও লোড হয়নি। ইন্টারনেট সংযোগ দেখো অথবা উপরের YouTube লিংকটি খোলো।';
+}
+async function play(){
+ if(ready){player.seekTo(active.start,true);player.playVideo();return}
+ if(player)return;
+ const current=version;
+ $('message').textContent='ভিডিও লোড হচ্ছে…';
+ clearTimeout(watchdog);watchdog=setTimeout(fail,12000);
+ try{
+  await loadAPI();if(current!==version||player)return;
+  const mount=document.createElement('div');mount.id='mount';$('playerBox').replaceChildren(mount);
+  player=new YT.Player('mount',{host:'https://www.youtube-nocookie.com',videoId:lesson.video.id,width:'100%',height:'100%',
+   playerVars:{start:active.start,autoplay:1,playsinline:1,rel:0},
+   events:{onReady:e=>{if(current!==version)return;clearTimeout(watchdog);ready=true;$('message').textContent='';e.target.seekTo(active.start,true);e.target.playVideo()},
+    onError:()=>{if(current===version)fail()},onAutoplayBlocked:()=>{if(current===version)$('message').textContent='ভিডিওতে ▶ চাপো।'}}});
+ }catch{api=null;if(current===version)fail()}
+}
+setInterval(()=>{
+ if(!ready||player.getPlayerState()!==1)return;
+ const t=player.getCurrentTime(),part=lesson.parts.filter(p=>p.video===lesson.video&&p.start<=t).pop();
+ if(part&&part!==active)mark(part);
+},650);
+$('level').onchange=()=>selectLesson(lessons.find(l=>l.level===$('level').value&&l.sub===lesson.sub)||lessons.find(l=>l.level===$('level').value));
+$('subject').onchange=()=>selectLesson(lessons.find(l=>l.level===lesson.level&&l.sub===$('subject').value));
+$('paper').onchange=()=>selectLesson(lessons.find(l=>l.level==='HSC'&&l.sub===lesson.sub&&l.paper===$('paper').value));
+$('chapter').onchange=()=>selectLesson(lessons.find(l=>l.key===$('chapter').value));
+$('search').oninput=list;
+selectLesson(lesson,Number(params.get('t')),params.get('v'));
+</script></body></html>
