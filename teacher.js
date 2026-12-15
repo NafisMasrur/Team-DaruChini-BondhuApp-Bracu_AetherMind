@@ -48,6 +48,18 @@
     ['notifications', 'নোটিফিকেশন', 'Notifications'],
     ['profile', 'প্রোফাইল ও সেটিংস', 'Profile & Settings'],
   ];
+  // The 17 screens above, grouped into the seven places a teacher thinks in. Every screen stays one click away
+  // as a sub-tab of its group; the sidebar only lists the groups.
+  const NAV_GROUPS = [
+    ['g-overview', 'সারসংক্ষেপ', 'Overview', ['overview', 'notifications'], '<path d="M4 10.5 12 4l8 6.5v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/>'],
+    ['g-students', 'আমার শিক্ষার্থী', 'My Students', ['students', 'batches', 'institutions'], '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/>'],
+    ['g-teaching', 'পাঠদান', 'Teaching', ['routine', 'attendance', 'homework'], '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+    ['g-assess', 'মূল্যায়ন', 'Assessments', ['exams', 'questions', 'evaluation'], '<path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/>'],
+    ['g-analytics', 'লার্নিং অ্যানালিটিক্স', 'Learning Analytics', ['attention', 'analytics'], '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+    ['g-support', 'শিক্ষার্থী সহায়তা', 'Student Support', ['inbox', 'consultations', 'reassessment'], '<path d="M5 17.5v-10A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5Z"/>'],
+    ['g-settings', 'সেটিংস', 'Settings', ['profile'], '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'],
+  ];
+  const groupOf = tab => NAV_GROUPS.find(g => g[3].includes(tab)) || NAV_GROUPS[0];
 
   const STATUS_LABEL = {
     strong: ['দক্ষ (Strong)', 'Strong'],
@@ -205,19 +217,24 @@
     $('langToggle').textContent = LANG === 'en' ? 'বাংলা' : 'English';
     $('teacherIdBadge').textContent = `${ME.teacher_code} · ${ME.name}`;
 
-    const navHtml = NAV.map(([id, bnL, enL]) =>
-      `<button type="button" data-tab="${id}" class="${TAB === id ? 'active' : ''}">${esc(T(bnL, enL))}</button>`
-    ).join('');
-    $('sideNav').innerHTML = navHtml;
-    $('bottomNav').innerHTML = NAV.slice(0, 5).map(([id, bnL, enL]) =>
-      `<button type="button" data-tab="${id}" class="${TAB === id ? 'active' : ''}">${esc(T(bnL, enL))}</button>`
-    ).join('');
+    const group = groupOf(TAB);
+    const groupBtn = ([gid, bnL, enL, tabs, icon]) =>
+      `<button type="button" class="nav-item" data-tab="${tabs[0]}" ${gid === group[0] ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span>${esc(T(bnL, enL))}</span></button>`;
+    $('sideNav').innerHTML = NAV_GROUPS.map(groupBtn).join('');
+    $('bottomNav').innerHTML = NAV_GROUPS.map(groupBtn).join('');
+    // sub-tabs of the open group, above the page
+    let sub = $('subNav');
+    if (!sub) { sub = document.createElement('div'); sub.id = 'subNav'; sub.className = 'subtabs ux-subnav'; sub.setAttribute('role', 'tablist'); $('view').before(sub); }
+    sub.hidden = group[3].length < 2;
+    sub.innerHTML = group[3].map(id => {
+      const n = NAV.find(x => x[0] === id);
+      return `<button type="button" role="tab" data-tab="${id}" aria-selected="${TAB === id}">${esc(T(n[1], n[2]))}</button>`;
+    }).join('');
     document.querySelectorAll('[data-tab]').forEach(b => {
       b.onclick = () => { TAB = b.dataset.tab; SELECTED_STUDENT = null; renderNav(); loadTab(); };
     });
 
-    const cur = NAV.find(n => n[0] === TAB);
-    $('pageTitle').textContent = cur ? T(cur[1], cur[2]) : '';
+    $('pageTitle').textContent = T(group[1], group[2]);
 
     $('wsSelect').innerHTML = ME.workspaces.map(w =>
       `<option value="${esc(w.id)}" ${WORKSPACE === w.id ? 'selected' : ''}>${esc(LANG === 'en' ? w.label_en : w.label)}</option>`
@@ -319,46 +336,99 @@
 
   // ---------------------------------------------------------------- 1. Overview
   async function renderOverview(view) {
-    const d = await api('/teacher/overview');
+    const [d, att] = await Promise.all([api('/teacher/overview'), api('/teacher/attention').catch(() => ({ items: [] }))]);
     const c = d.counts;
+    const items = (att.items || []).slice(0, 3);
+    // attendance is part of the evidence: a student can come to every class and still be lost
+    const profiles = await Promise.all(items.map(a => api(`/teacher/students/${a.student_id}/profile`).catch(() => null)));
+    const MK = { concept: ['ধারণাগত ভুল', 'concept mistakes'], calculation: ['হিসাবের ভুল', 'calculation slips'], careless: ['অসাবধানতা', 'careless slips'], reading: ['প্রশ্ন বোঝার ভুল', 'misread questions'] };
+    const ACTION = { individual_consultation: ['একক পরামর্শ সেশন দিন', 'Schedule a one-to-one consultation'], group_consultation: ['দলীয় পরামর্শ দিন', 'Hold a group session'], targeted_practice: ['লক্ষ্যভিত্তিক অনুশীলন দিন', 'Assign targeted practice'] };
+    const card = (a, i) => {
+      const p = profiles[i];
+      const attPct = p?.attendance?.percentage;
+      const kinds = Object.entries(a.mistake_kinds || {}).map(([k, n]) => `${num(n)} ${esc(MK[k] ? T(...MK[k]) : k)}`).join(', ');
+      const act = ACTION[a.recommended_action] ? T(...ACTION[a.recommended_action]) : T('পরামর্শ সেশন দিন', 'Schedule a consultation');
+      const tone = a.status === 'intervention' ? 'bad' : 'warn';
+      return `
+        <article class="ux-attn ux-attn--${tone}">
+          <div class="ux-attn-head">
+            <div><strong class="ux-attn-name">${esc(a.student_name)}</strong>
+              <span class="ux-attn-topic">${esc(subjLabel(a.subject))} · ${esc(a.topic || a.chapter)}</span></div>
+            <div class="ux-mastery"><b>${num(a.accuracy)}%</b><small>${T('টপিক দক্ষতা', 'topic mastery')}</small></div>
+          </div>
+          <dl class="ux-evidence">
+            <div><dt>${T('উপস্থিতি', 'Attendance')}</dt><dd>${attPct == null ? '—' : num(attPct) + '%'}</dd></div>
+            <div><dt>${T('প্রশ্ন চেষ্টা', 'Attempted')}</dt><dd>${num(a.total_attempts)}</dd></div>
+            <div><dt>${T('সঠিক', 'Correct')}</dt><dd class="ok">${num(a.correct)}</dd></div>
+            <div><dt>${T('ভুল', 'Incorrect')}</dt><dd class="bad">${num(a.incorrect)}</dd></div>
+          </dl>
+          <p class="ux-attn-why">${attPct != null && attPct >= 80
+            ? T(`নিয়মিত ক্লাসে আসে (${num(attPct)}%), তবু ${num(a.total_attempts)}টির মধ্যে মাত্র ${num(a.correct)}টি সঠিক। সাহায্য না চাইলেও বন্ধু তাকে চিহ্নিত করেছে।`, `Attends regularly (${num(attPct)}%), yet only ${num(a.correct)} of ${num(a.total_attempts)} answers were correct. Flagged even though no help was requested.`)
+            : T(`${num(a.total_attempts)}টির মধ্যে ${num(a.correct)}টি সঠিক।`, `${num(a.correct)} of ${num(a.total_attempts)} answers correct.`)}${kinds ? ` ${T('ভুলের ধরন', 'Mistakes')}: ${kinds}.` : ''}</p>
+          <p class="ux-attn-rec"><span>${T('প্রস্তাবিত পদক্ষেপ', 'Recommended')}</span> ${esc(act)}</p>
+          <div class="ux-attn-actions">
+            <button type="button" class="small" data-cons="${a.student_id}" data-subj="${esc(a.subject)}" data-top="${esc(a.topic)}">${T('পরামর্শ সময় দিন', 'Schedule Consultation')}</button>
+            <button type="button" class="ghost small" data-prac="${a.student_id}" data-subj="${esc(a.subject)}" data-top="${esc(a.topic)}">${T('অনুশীলন দিন', 'Assign Practice')}</button>
+            <button type="button" class="ghost small" data-open-stu="${a.student_id}">${T('প্রমাণ দেখুন', 'View Evidence')}</button>
+          </div>
+        </article>`;
+    };
     view.innerHTML = `
-      <div class="quick-actions">
-        <button type="button" data-go="students">+ ${T('শিক্ষার্থী যুক্ত করুন', 'Add Student')}</button>
-        <button type="button" class="ghost" data-go="batches">+ ${T('ব্যাচ তৈরি', 'Create Batch')}</button>
-        <button type="button" class="ghost" data-go="exams">+ ${T('পরীক্ষা তৈরি', 'Create Exam')}</button>
-        <button type="button" class="ghost" data-go="questions">+ ${T('প্রশ্ন তৈরি', 'Create Question')}</button>
-        <button type="button" class="ghost" data-go="homework">+ ${T('বাড়ির কাজ', 'Assign Homework')}</button>
-        <button type="button" class="ghost" data-go="consultations">+ ${T('পরামর্শ সময়', 'Schedule Consultation')}</button>
-        <button type="button" class="ghost" data-go="attention">${T('দুর্বল শিক্ষার্থী দেখুন', 'View Weak Students')}</button>
-      </div>
-      <div class="teacher-stats">
-        <div class="teacher-stat"><strong>${num(c.connected_students)}</strong><span>${T('যুক্ত শিক্ষার্থী', 'Connected Students')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.active_batches)}</strong><span>${T('সক্রিয় ব্যাচ', 'Active Batches')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.institutional_classes)}</strong><span>${T('প্রতিষ্ঠানের ক্লাস', 'Institutional Classes')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.upcoming_exams)}</strong><span>${T('চলমান/আসন্ন পরীক্ষা', 'Active/Upcoming Exams')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.pending_evaluations)}</strong><span>${T('মূল্যায়ন বাকি', 'Pending Evaluations')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.open_requests)}</strong><span>${T('শিক্ষার্থীর বার্তা', 'Open Messages')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.students_needing_attention)}</strong><span>${T('মনোযোগ প্রয়োজন', 'Need Attention')}</span></div>
-        <div class="teacher-stat"><strong>${num(c.scheduled_consultations)}</strong><span>${T('পরামর্শ সেশন', 'Consultations')}</span></div>
+      <section class="ux-attn-wrap">
+        <div class="ux-section-head">
+          <div><h2 class="tight">${T('যাদের এখন আপনার মনোযোগ দরকার', 'Students who need your attention')}</h2>
+            <p class="tight">${T('পরীক্ষার প্রকৃত উত্তর থেকে স্বয়ংক্রিয়ভাবে শনাক্ত, শিক্ষার্থী সাহায্য না চাইলেও।', 'Detected from real answers, even when the student never asked for help.')}</p></div>
+          ${(att.items || []).length > items.length ? `<button type="button" class="ghost small" data-go="attention">${T('সবাইকে দেখুন', 'See all')} (${num(att.items.length)})</button>` : ''}
+        </div>
+        ${items.length ? `<div class="ux-attn-list">${items.map(card).join('')}</div>`
+          : `<div class="ux-empty-ok">${T('এই মুহূর্তে কারও জরুরি সহায়তা দরকার নেই। নতুন পরীক্ষার ফল এলে এখানে দেখাবে।', 'Nobody needs urgent help right now. New exam results will show up here.')}</div>`}
+      </section>
+      <div class="teacher-stats ux-stats4">
+        <div class="teacher-stat"><strong>${num(c.connected_students)}</strong><span>${T('যুক্ত শিক্ষার্থী', 'Connected students')}</span></div>
+        <div class="teacher-stat"><strong>${num(c.students_needing_attention)}</strong><span>${T('মনোযোগ প্রয়োজন', 'Need attention')}</span></div>
+        <div class="teacher-stat"><strong>${num(c.open_requests)}</strong><span>${T('খোলা সাহায্যের অনুরোধ', 'Open help requests')}</span></div>
+        <div class="teacher-stat"><strong>${num(c.pending_evaluations)}</strong><span>${T('মূল্যায়ন বাকি', 'Pending evaluations')}</span></div>
       </div>
       <div class="two-col">
         <div class="panel">
-          <h3>${T('মনোযোগ প্রয়োজন (স্বয়ংক্রিয় শনাক্তকরণ)', 'Students Needing Attention')}</h3>
-          ${d.attention_preview.length ? d.attention_preview.map(a => `
-            <div class="row between" style="padding:8px 0;border-bottom:1px solid #edf2f1">
-              <div><strong>${esc(a.student_name)}</strong><br><small>${esc(subjLabel(a.subject))} · ${esc(a.topic)} (${num(a.accuracy)}%)</small></div>
-              <button type="button" class="ghost small" data-open-stu="${a.student_id}">${T('প্রোফাইল', 'Profile')}</button>
-            </div>`).join('') : `<p>${T('এই মুহূর্তে কোনো সতর্কতা নেই।', 'No alerts right now.')}</p>`}
+          <h3>${T('আসন্ন পরামর্শ ও পরীক্ষা', 'Upcoming consultations and exams')}</h3>
+          ${d.scheduled_consultations.map(sc => `<div class="ux-line"><strong>${esc(sc.topic || subjLabel(sc.subject))}</strong> <small>${when(sc.starts_at)}</small></div>`).join('')}
+          ${d.upcoming_exams.map(ex => `<div class="ux-line"><strong>${esc(ex.title)}</strong> <small>${esc(subjLabel(ex.subject))}</small></div>`).join('')}
+          ${!d.scheduled_consultations.length && !d.upcoming_exams.length ? `<p>${T('কোনো আসন্ন কার্যক্রম নেই।', 'Nothing scheduled yet.')}</p>` : ''}
         </div>
         <div class="panel">
-          <h3>${T('আসন্ন পরামর্শ ও পরীক্ষা', 'Upcoming Consultations & Exams')}</h3>
-          ${d.scheduled_consultations.map(sc => `<div style="padding:6px 0;border-bottom:1px solid #edf2f1"><strong>${esc(sc.topic || subjLabel(sc.subject))}</strong> · <small>${when(sc.starts_at)}</small></div>`).join('')}
-          ${d.upcoming_exams.map(ex => `<div style="padding:6px 0;border-bottom:1px solid #edf2f1"><strong>${esc(ex.title)}</strong> · <small>${esc(subjLabel(ex.subject))}</small></div>`).join('')}
-          ${!d.scheduled_consultations.length && !d.upcoming_exams.length ? `<p>${T('কোনো আসন্ন কার্যক্রম নেই।', 'Nothing scheduled yet.')}</p>` : ''}
+          <h3>${T('দ্রুত কাজ', 'Quick actions')}</h3>
+          <div class="quick-actions">
+            <button type="button" data-go="exams">+ ${T('পরীক্ষা তৈরি', 'Create exam')}</button>
+            <button type="button" class="ghost" data-go="students">+ ${T('শিক্ষার্থী যুক্ত করুন', 'Add student')}</button>
+            <button type="button" class="ghost" data-go="homework">+ ${T('বাড়ির কাজ', 'Assign homework')}</button>
+            <button type="button" class="ghost" data-go="inbox">${T('শিক্ষার্থীর বার্তা', 'Student messages')}</button>
+          </div>
         </div>
       </div>`;
     view.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { TAB = b.dataset.go; renderNav(); loadTab(); }; });
     view.querySelectorAll('[data-open-stu]').forEach(b => { b.onclick = () => { SELECTED_STUDENT = Number(b.dataset.openStu); TAB = 'students'; renderNav(); loadTab(); }; });
+    view.querySelectorAll('[data-cons]').forEach(b => {
+      b.onclick = safe(async () => {
+        await api('/teacher/consultations', 'POST', {
+          student_ids: [Number(b.dataset.cons)], subject: b.dataset.subj, topic: b.dataset.top,
+          starts_at: Math.floor(Date.now() / 1000) + 86400, proactive: true,
+          instructions: T('তোমার সাম্প্রতিক পরীক্ষার ওপর ভিত্তি করে আমরা একসাথে অনুশীলন করব।', 'Let us review this topic together.'),
+        });
+        b.disabled = true; b.textContent = T('আগামীকাল নির্ধারিত ✓', 'Booked for tomorrow ✓');
+        toast(T('পরামর্শ সেশন নির্ধারিত হয়েছে (আগামীকাল)', 'Consultation scheduled for tomorrow'));
+      });
+    });
+    view.querySelectorAll('[data-prac]').forEach(b => {
+      b.onclick = safe(async () => {
+        await api('/teacher/reassessments', 'POST', {
+          student_id: Number(b.dataset.prac), kind: 'practice', subject: b.dataset.subj, topic: b.dataset.top,
+          title: T(`${b.dataset.top}: লক্ষ্যভিত্তিক অনুশীলন`, `${b.dataset.top}: targeted practice`),
+        });
+        b.disabled = true; b.textContent = T('অনুশীলন পাঠানো হয়েছে ✓', 'Practice assigned ✓');
+        toast(T('লক্ষ্যভিত্তিক অনুশীলন পাঠানো হয়েছে', 'Targeted practice assigned'));
+      });
+    });
   }
 
   // ---------------------------------------------------------------- 2. Students & Academic Profile
@@ -1006,6 +1076,19 @@
     const active = (sData.connections || []).filter(c => c.status === 'active');
     view.innerHTML = `
       <div class="panel">
+        <h3>${T('পুনর্মূল্যায়ন ও মাপা উন্নতি', 'Reassessments and measured improvement')}</h3>
+        ${(rData.assignments || []).map(a => {
+          const done = a.status === 'submitted' && a.after_mastery != null;
+          const delta = done && a.before_mastery != null ? a.after_mastery - a.before_mastery : null;
+          return `
+          <div class="ux-line" style="align-items:center">
+            <div><strong>${esc(a.student_name)}</strong> — ${esc(a.title)}<br><small>${esc(subjLabel(a.subject))} · ${esc(a.topic)}</small></div>
+            ${done ? `<div class="ux-improve"><span>${T('আগে', 'Before')} <b class="bad">${a.before_mastery == null ? '—' : num(a.before_mastery) + '%'}</b></span><span aria-hidden="true">→</span><span>${T('পরে', 'After')} <b class="ok">${num(a.after_mastery)}%</b></span>${delta != null ? `<em>${delta >= 0 ? '+' : ''}${num(delta)} ${T('পয়েন্ট', 'pts')}</em>` : ''}</div>`
+              : `<span class="badge">${T('অপেক্ষমাণ', 'Assigned')}${a.before_mastery != null ? ` · ${T('আগে', 'before')} ${num(a.before_mastery)}%` : ''}</span>`}
+          </div>`;
+        }).join('') || `<p>${T('কোনো পুনর্মূল্যায়ন নেই।', 'No reassessments yet.')}</p>`}
+      </div>
+      <div class="panel" style="margin-top:14px">
         <h3>${T('লক্ষ্যভিত্তিক অনুশীলন ও পুনর্মূল্যায়ন দিন', 'Assign Targeted Practice / Reassessment')}</h3>
         <form id="reForm" class="two-col">
           <label>${T('শিক্ষার্থী', 'Student')}<select name="student_id" required>${active.map(s => `<option value="${s.student_id}">${esc(s.student_name)}</option>`).join('')}</select></label>
@@ -1015,14 +1098,6 @@
           <label>${T('শিরোনাম', 'Title')}<input name="title" required placeholder="সমান্তরাল রোধ পুনর্মূল্যায়ন"></label>
           <button type="submit">${T('বরাদ্দ করুন', 'Assign')}</button>
         </form>
-      </div>
-      <div class="panel" style="margin-top:14px">
-        <h3>${T('পুনর্মূল্যায়ন ও একাডেমিক উন্নতি', 'Reassessments & Measured Improvement')}</h3>
-        ${(rData.assignments || []).map(a => `
-          <div class="row between" style="padding:10px 0;border-bottom:1px solid #edf2f1">
-            <div><strong>${esc(a.student_name)}</strong> — ${esc(a.title)}<br><small>${esc(subjLabel(a.subject))} · ${esc(a.topic)}</small></div>
-            <div>${a.status === 'submitted' ? `<span class="badge">${T('আগে', 'Before')}: ${a.before_mastery == null ? '—' : num(a.before_mastery) + '%'} → ${T('পরে', 'After')}: ${num(a.after_mastery)}%</span>` : `<span class="badge">${T('অপেক্ষমাণ', 'Assigned')}</span>`}</div>
-          </div>`).join('') || `<p>${T('কোনো পুনর্মূল্যায়ন নেই।', 'No reassessments yet.')}</p>`}
       </div>`;
     $('reForm').onsubmit = safe(async ev => {
       const fd = new FormData(ev.target);
@@ -1080,6 +1155,8 @@
   // ---------------------------------------------------------------- Boot
   async function boot() {
     const params = new URLSearchParams(location.search);
+    const wantTab = location.hash.slice(1);   // /teacher#inbox opens that screen (used by /showcase)
+    if (NAV.some(n => n[0] === wantTab)) TAB = wantTab;
     if (params.get('demo_uid')) {
       try {
         const res = await api('/api/demo/token', 'POST', { user_id: Number(params.get('demo_uid')) });

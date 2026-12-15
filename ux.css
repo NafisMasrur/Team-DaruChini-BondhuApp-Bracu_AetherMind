@@ -1,0 +1,139 @@
+/* =====================================================================
+   Bondhu judge-ready layer (16 Dec 2026). Loaded after ui.css.
+   1. The teacher portal joins the shared design system (it had its own filled-button sidebar).
+   2. Grouped navigation with sub-tabs (teacher, institution).
+   3. Teacher "Students who need your attention" cards with evidence.
+   4. Institution overview: six stats and the mastery heatmap.
+   5. html.showcase: inside /showcase, hide developer chrome.
+   Remove the <link> to this file to roll back.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- 1. teacher joins the system */
+body.teacher {
+  --accent: var(--u-brand); --accent-2: var(--u-brand-2); --accent-dark: var(--u-brand-hover);
+  --accent-soft: var(--u-brand-soft); --accent-line: var(--u-brand-line);
+  --ink: var(--u-ink); --ink-2: var(--u-ink-2); --muted: var(--u-muted); --line: var(--u-line);
+  --surface: var(--u-bg); --card: var(--u-surface);
+  font: 16px/1.6 var(--u-font);
+}
+body.teacher h1 { font-size: clamp(26px, 2.6vw, 34px); font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
+body.teacher h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+body.teacher h3 { font-size: 16.5px; font-weight: 700; }
+body.teacher p { color: var(--u-ink-2); }
+body.teacher button, body.teacher .btn { background: var(--u-brand); border-radius: var(--u-r); font-weight: 600; box-shadow: var(--u-sh-1); }
+body.teacher button:hover, body.teacher .btn:hover { background: var(--u-brand-hover); filter: none; transform: translateY(-1px); }
+body.teacher button:active { transform: scale(.98); }
+body.teacher .ghost { background: var(--u-surface); color: var(--u-brand); border: 1px solid var(--u-line-2); box-shadow: none; }
+body.teacher .ghost:hover { background: var(--u-brand-soft); border-color: var(--u-brand-line); color: var(--u-brand-hover); }
+body.teacher .small { border-radius: var(--u-r-sm); }
+body.teacher input, body.teacher select, body.teacher textarea { border: 1px solid var(--u-line-2); border-radius: var(--u-r); min-height: 44px; }
+body.teacher input[type=checkbox], body.teacher input[type=radio] { min-height: 0; }
+body.teacher .teacher-stat { border-color: var(--u-line); border-radius: var(--u-r-lg); box-shadow: var(--u-sh-1); padding: 18px; }
+body.teacher .teacher-stat strong { color: var(--u-ink); font-size: 30px; font-weight: 700; }
+body.teacher .teacher-stat span { color: var(--u-muted); font-size: 14px; }
+body.teacher .lang-btn { background: var(--u-surface); color: var(--u-ink); border: 1px solid var(--u-line-2); box-shadow: none; min-height: 36px; }
+body.teacher .lang-btn:hover { background: var(--u-bg-2); color: var(--u-ink); transform: none; }
+body.teacher .side-foot { font-size: 13.5px; line-height: 1.7; }
+
+/* sidebar items (teacher used solid buttons; now the same quiet list as the other portals) */
+body.teacher .nav-item {
+  position: relative; background: none; color: var(--u-ink-2); font-weight: 600; font-size: 14.5px;
+  padding: 10px 12px; min-height: 44px; border-radius: 10px; box-shadow: none; gap: 12px; justify-content: flex-start; width: 100%;
+}
+body.teacher .nav-item svg { color: #7a8494; flex: none; }
+body.teacher .nav-item:hover { background: var(--u-bg-2); color: var(--u-ink); transform: none; box-shadow: none; }
+body.teacher .nav-item[aria-current=page] { background: var(--u-brand-soft); color: var(--u-brand-hover); }
+body.teacher .nav-item[aria-current=page] svg { color: var(--u-brand); }
+body.teacher .side .nav-item[aria-current=page]::before {
+  content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--u-brand);
+}
+body.teacher .bottom-nav .nav-item { width: auto; flex: none; font-size: 13px; padding: 6px 10px; min-height: 40px; }
+body.teacher .bottom-nav .nav-item svg { display: none; }
+
+/* ---------------------------------------------------------------- 2. sub-tabs of a group */
+.ux-subnav { margin: -8px 0 20px; }
+.ux-subnav button { min-height: 38px; font-size: 14.5px; background: none !important; color: var(--u-ink-2) !important; border: 0 !important; box-shadow: none !important; border-radius: 8px; padding: 6px 12px; }
+.ux-subnav button:hover { background: var(--u-bg-2) !important; transform: none !important; }
+.ux-subnav button[aria-selected=true] { background: var(--u-brand-soft) !important; color: var(--u-brand-hover) !important; box-shadow: inset 0 -2px 0 var(--u-brand) !important; }
+
+/* ---------------------------------------------------------------- 3. students who need attention */
+.ux-attn-wrap { margin-bottom: 24px; }
+.ux-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.ux-section-head h2 { font-size: 22px; }
+.ux-section-head p { color: var(--u-muted); font-size: 14.5px; }
+.ux-attn-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.ux-attn { background: var(--u-surface); border: 1px solid var(--u-line); border-radius: 18px; padding: 20px; box-shadow: var(--u-sh-2); position: relative; overflow: hidden; }
+.ux-attn::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #d97706; }
+.ux-attn--bad::before { background: #dc2626; }
+.ux-attn-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ux-attn-name { display: block; font-size: 18px; color: var(--u-ink); line-height: 1.35; }
+.ux-attn-topic { display: block; font-size: 14px; color: var(--u-ink-2); margin-top: 2px; }
+.ux-mastery { text-align: right; flex: none; }
+.ux-mastery b { display: block; font-size: 30px; line-height: 1; color: #b45309; letter-spacing: -.02em; }
+.ux-attn--bad .ux-mastery b { color: #dc2626; }
+.ux-mastery small { font-size: 12.5px; color: var(--u-muted); }
+.ux-evidence { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 12px; }
+.ux-evidence div { background: var(--u-bg); border-radius: 10px; padding: 8px 10px; }
+.ux-evidence dt { font-size: 12.5px; color: var(--u-muted); }
+.ux-evidence dd { margin: 0; font-size: 19px; font-weight: 700; color: var(--u-ink); }
+.ux-evidence dd.ok { color: #047857; }
+.ux-evidence dd.bad { color: #b91c1c; }
+.ux-attn-why { font-size: 14.5px; color: var(--u-ink-2); margin: 0 0 8px; line-height: 1.6; }
+.ux-attn-rec { font-size: 14.5px; margin: 0 0 14px; color: var(--u-ink); font-weight: 600; }
+.ux-attn-rec span { display: inline-block; font-size: 12px; font-weight: 700; color: var(--u-brand); background: var(--u-brand-soft); border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
+.ux-attn-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ux-empty-ok { background: var(--u-ok-soft); border: 1px solid #bfe3cb; color: #14532d; border-radius: 14px; padding: 16px 18px; font-size: 15px; }
+.ux-stats4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.ux-line { padding: 8px 0; border-bottom: 1px solid var(--u-line); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ux-line:last-child { border-bottom: 0; }
+.ux-line small { color: var(--u-muted); }
+@media (max-width: 720px) {
+  .ux-stats4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ux-evidence { grid-template-columns: repeat(2, 1fr); }
+  .ux-attn-list { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------------- 4. institution overview */
+.ux-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.ux-kpi { background: var(--u-surface); border: 1px solid var(--u-line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--u-sh-1); }
+.ux-kpi b { display: block; font-size: 30px; font-weight: 700; color: var(--u-ink); letter-spacing: -.02em; line-height: 1.15; }
+.ux-kpi span { display: block; font-size: 14.5px; color: var(--u-ink-2); font-weight: 600; margin-top: 4px; }
+.ux-kpi small { display: block; font-size: 13px; color: var(--u-muted); margin-top: 2px; }
+.ux-kpi--alert b { color: #b91c1c; }
+.ux-kpi--good b { color: #047857; }
+@media (max-width: 860px) { .ux-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.ux-heat { overflow-x: auto; }
+.ux-heat table { border-collapse: separate; border-spacing: 4px; width: 100%; font-size: 13.5px; }
+.ux-heat th { font-weight: 600; color: var(--u-ink-2); text-align: left; padding: 4px 6px; vertical-align: bottom; }
+.ux-heat thead th { font-size: 12.5px; max-width: 120px; line-height: 1.35; }
+.ux-heat th.name { min-width: 150px; white-space: nowrap; }
+.ux-heat th.name small { display: block; font-weight: 500; color: var(--u-muted); font-size: 12px; }
+.ux-heat td { text-align: center; border-radius: 8px; padding: 8px 4px; font-weight: 700; min-width: 54px; }
+.ux-h-strong { background: #d1fae5; color: #065f46; }
+.ux-h-practice { background: #fef3c7; color: #92400e; }
+.ux-h-intervention { background: #fee2e2; color: #991b1b; }
+.ux-h-insufficient { background: #f1f5f9; color: #64748b; font-weight: 500 !important; }
+.ux-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--u-ink-2); margin: 10px 0 0; }
+.ux-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+
+/* ---------------------------------------------------------------- 5. showcase mode: no developer chrome */
+html.showcase .studio-bar,
+html.showcase .gate-signup,
+html.showcase #newInst,
+html.showcase a[href="/misreads"],
+html.showcase .side-foot a[href="/demo"],
+html.showcase .demo-logins { display: none !important; }
+html.showcase .stage { padding-top: 0 !important; }
+
+/* ---------------------------------------------------------------- main app sidebar: eight places, then "More" */
+.web-sidebar .sb-more-label { margin-top: 14px; }
+.web-sidebar .sb-item--minor { font-size: 13px; min-height: 38px; color: var(--u-muted); }
+.web-sidebar .sb-item--minor.active { color: var(--u-brand-hover); }
+.ux-heat th { text-transform: none; letter-spacing: 0; background: none; }
+.ux-heat th.name small { text-transform: none; letter-spacing: 0; }
+.ux-improve { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--u-ink-2); flex-wrap: wrap; }
+.ux-improve b { font-size: 20px; margin-left: 4px; }
+.ux-improve b.bad { color: #b91c1c; }
+.ux-improve b.ok { color: #047857; }
+.ux-improve em { font-style: normal; font-weight: 700; color: #065f46; background: #d1fae5; border-radius: 999px; padding: 2px 10px; }

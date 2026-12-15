@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="bn" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google" content="notranslate">
+<title>বন্ধু · বিচারক ডেমো (Judge mode)</title>
+<link rel="icon" href="bondhu-logo.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --bg:#f5f7fe;--surface:#fff;--line:#dfe4f2;--line-2:#cbd2e6;
+    --ink:#182344;--ink-2:#354268;--muted:#556281;
+    --brand:#5045cf;--brand-hover:#372ba1;--brand-soft:#efefff;--brand-line:#c8c7ff;
+    --sun-soft:#fbf2de;--sun-ink:#6e4700;--sun-line:#ecd6a6;
+    --font:'Hind Siliguri','Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr);overflow:hidden}
+  button{font:inherit;cursor:pointer}
+  :focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--brand)}
+
+  /* top bar */
+  .bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);min-height:64px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+  .logo img{width:34px;height:34px;border-radius:10px;border:1px solid var(--line)}
+  .logo strong{font-size:18px;line-height:1}
+  .logo small{display:block;font-size:12px;color:var(--muted)}
+  .steps{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:center}
+  .steps::-webkit-scrollbar{display:none}
+  .step{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink-2);padding:6px 12px 6px 6px;border-radius:999px;white-space:nowrap;font-weight:600;font-size:14.5px;transition:background-color .18s,color .18s}
+  .step i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#eaeef9;color:var(--ink-2);font-size:13px;font-weight:700;transition:background-color .18s,color .18s}
+  .step:hover{background:#eaeef9}
+  .step[aria-current=step]{background:var(--brand-soft);color:var(--brand-hover)}
+  .step[aria-current=step] i{background:var(--brand);color:#fff}
+  .step.done i{background:var(--brand-line);color:var(--brand-hover)}
+  .step.edge{font-size:13px;color:var(--muted)}
+  @media (max-width:1500px){.step:not([aria-current]) .t{display:none}.step:not([aria-current]){padding-right:6px}}
+  .ctl{display:flex;gap:6px;flex:none}
+  .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-weight:600;font-size:14.5px;transition:transform .15s var(--ease),background-color .15s,border-color .15s}
+  .btn:hover{background:#eaeef9}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-hover)}
+  .btn svg{width:17px;height:17px}
+  .btn .lbl{display:inline}
+
+  /* stage */
+  .stage{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
+  body.notes-off .stage{grid-template-columns:0 minmax(0,1fr)}
+  body.notes-off .notes{visibility:hidden}
+  .notes{background:var(--surface);border-right:1px solid var(--line);padding:22px 22px 28px;overflow-y:auto;transition:visibility .2s}
+  .notes .num{font-size:13px;font-weight:700;color:var(--brand);margin:0}
+  .notes h1{font-size:25px;line-height:1.3;margin:4px 0 6px;letter-spacing:-.01em}
+  .notes .promise{color:var(--ink-2);margin:0 0 16px;font-size:15.5px}
+  .views{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+  .views button{border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600}
+  .views button:hover{background:#eaeef9}
+  .views button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .notes h2{font-size:13px;text-transform:none;color:var(--muted);margin:18px 0 8px;font-weight:700}
+  .notes ol{margin:0;padding-left:20px}
+  .notes li{margin:0 0 8px;font-size:15px;color:var(--ink)}
+  .say{background:var(--bg);border-left:3px solid var(--brand);border-radius:0 12px 12px 0;padding:12px 14px;font-size:15px;color:var(--ink);margin:0}
+  .honest{margin-top:16px;background:var(--sun-soft);border:1px solid var(--sun-line);color:var(--sun-ink);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+  .keys{margin-top:22px;font-size:12.5px;color:var(--muted)}
+  .keys kbd{font-family:'Plus Jakarta Sans',sans-serif;font-size:11.5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface)}
+
+  .screen{position:relative;min-width:0;min-height:0;background:var(--bg)}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--surface);opacity:1;transition:opacity .2s var(--ease)}
+  iframe.loading{opacity:.35}
+  .card{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:32px}
+  .card[hidden]{display:none}
+  .closing{max-width:860px;width:100%}
+  .closing h2{font-size:clamp(26px,3vw,38px);line-height:1.25;margin:0 0 12px;letter-spacing:-.01em}
+  .closing .lead{font-size:19px;color:var(--ink-2);margin:0 0 26px}
+  .plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:26px}
+  .plan-grid div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .plan-grid b{display:block;font-size:16px;margin-bottom:4px}
+  .plan-grid span{font-size:14px;color:var(--ink-2)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--sun-ink);background:var(--sun-soft);border:1px solid var(--sun-line);border-radius:999px;padding:1px 9px;margin-bottom:8px}
+  .closing blockquote{margin:0;padding:22px 24px;background:var(--brand);color:#fff;border-radius:20px;font-size:20px;line-height:1.6}
+  .closing blockquote strong{display:block;font-size:28px;margin-top:10px}
+
+  @media (max-width:1100px){.btn .lbl{display:none}.stage{grid-template-columns:300px minmax(0,1fr)}}
+  @media (max-width:760px){
+    body{overflow:auto}
+    .bar{flex-wrap:wrap}
+    .steps{order:3;flex-basis:100%;justify-content:flex-start}
+    .stage{grid-template-columns:1fr;grid-template-rows:auto 75vh}
+    body.notes-off .stage{grid-template-columns:1fr;grid-template-rows:0 85vh}
+    .notes{border-right:0;border-bottom:1px solid var(--line)}
+    .plan-grid{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){iframe,.btn,.step{transition:none}}
+</style>
+<script src="showcase.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="/" target="_blank" rel="noopener"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>বিচারক ডেমো · Judge mode</small></div></a>
+  <nav class="steps" id="steps" aria-label="Demo scenarios"></nav>
+  <div class="ctl">
+    <button class="btn" id="prev" type="button" title="আগের (←)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="lbl">আগের</span></button>
+    <button class="btn primary" id="next" type="button" title="পরের সিনারিও (→)"><span class="lbl">পরের সিনারিও</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button class="btn" id="notesBtn" type="button" title="নোট লুকাও/দেখাও (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="lbl">নোট</span></button>
+    <button class="btn" id="reset" type="button" title="ডেমো রিসেট"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span class="lbl">রিসেট</span></button>
+    <button class="btn" id="full" type="button" title="ফুলস্ক্রিন (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">ফুলস্ক্রিন</span></button>
+  </div>
+</header>
+<div class="stage">
+  <aside class="notes" id="notes" aria-live="polite"></aside>
+  <div class="screen">
+    <iframe id="frame" title="Bondhu" src="about:blank"></iframe>
+    <div class="card" id="closing" hidden></div>
+  </div>
+</div>
+</body>
+</html>

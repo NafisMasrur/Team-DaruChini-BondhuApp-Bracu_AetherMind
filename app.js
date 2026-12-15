@@ -3123,13 +3123,13 @@
     document.getElementById('sbBrandTitle').textContent = tr.brandName;
     document.getElementById('sbBrandTag').textContent = tr.brandTag;
     document.getElementById('sbNewProjLabel').textContent = l === 'bn' ? '+ নতুন অধ্যায় / প্রজেক্ট' : '+ New Chapter / Project';
-    document.getElementById('sbWorkspaceHeader').textContent = l === 'bn' ? 'ওয়ার্কস্পেস' : 'Workspace';
-    document.getElementById('sbNavHome').textContent = l === 'bn' ? 'হোম ও ডেইলি প্ল্যান' : 'Home & Daily Plan';
-    document.getElementById('sbNavChat').textContent = l === 'bn' ? 'চ্যাট ও ভয়েস' : 'Chat & Voice';
-    document.getElementById('sbNavMistakes').textContent = l === 'bn' ? 'ভুল থেকে শিখি' : 'Learn from Mistakes';
+    document.getElementById('sbWorkspaceHeader').textContent = l === 'bn' ? 'শেখা' : 'Learn';
+    document.getElementById('sbNavHome').textContent = l === 'bn' ? 'হোম' : 'Home';
+    document.getElementById('sbNavChat').textContent = l === 'bn' ? 'বন্ধুকে জিজ্ঞেস করো' : 'Ask Bondhu';
+    document.getElementById('sbNavMistakes').textContent = l === 'bn' ? 'আমার অগ্রগতি' : 'My Progress';
     document.getElementById('sbNavCheckin').textContent = l === 'bn' ? 'সন্ধ্যার চেক-ইন' : 'Evening Check-in';
-    document.getElementById('sbNavReports').textContent = l === 'bn' ? 'অভিভাবক ও কোচিং' : 'Parents & Coaching';
-    document.getElementById('sbNavMore').textContent = l === 'bn' ? 'ট্রায়াল, প্ল্যান ও AI' : 'Trial, Plans & AI';
+    document.getElementById('sbNavReports').textContent = l === 'bn' ? 'অভিভাবকের রিপোর্ট' : 'Parent report';
+    document.getElementById('sbNavMore').textContent = l === 'bn' ? 'সেটিংস ও প্ল্যান' : 'Settings & Plan';
     document.getElementById('sbProjHeader').textContent = l === 'bn' ? 'আমার স্টাডি প্রজেক্টসমূহ' : 'Study Projects';
     document.getElementById('sbUserName').textContent = window.BondhuEngine?.student?.name || p.fullName[l];
     document.getElementById('sbUserSub').textContent = `${classLabel(l)}, ${l === 'bn' ? 'প্রাইভেট স্পেস' : 'Private Space'}`;
@@ -3143,7 +3143,7 @@
     const webClassPill = document.getElementById('webClassPill');
     if (webClassPill) webClassPill.textContent = `${classLabel(l)}: ${subLabels.join(', ')}`;
 
-    document.querySelectorAll('#sbMainNav .sb-item').forEach((btn) => {
+    document.querySelectorAll('.web-sidebar .sb-item[data-view]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === state.view || (btn.dataset.view === 'home' && state.view === 'diagres'));
     });
 
@@ -4871,7 +4871,7 @@
     document.getElementById('brandHomeBtn').addEventListener('click', () => go('welcome'));
     document.getElementById('sbBrandBtn').addEventListener('click', () => go('welcome'));
     document.getElementById('sbNewProjectBtn').addEventListener('click', openProjectModal);
-    document.querySelectorAll('#sbMainNav .sb-item').forEach((btn) => btn.addEventListener('click', () => go(btn.dataset.view)));
+    document.querySelectorAll('.web-sidebar .sb-item[data-view]').forEach((btn) => btn.addEventListener('click', () => go(btn.dataset.view)));
 
     document.getElementById('motionSplash').addEventListener('click', hideSplash);
     const replayIntro = () => { if (window.BondhuIntro) window.BondhuIntro.play(); else playSplash(true); };

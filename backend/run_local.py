@@ -31,13 +31,27 @@ FILES = {"reaction-lab.js", "live-values.js", "lesson-topics.js", "lessons.html"
          "misreads.html", "misreads.js", "support.js", "support.css", "student-support.js", "student-teachers.js", "college-support.js",
          "teacher.html", "teacher.js", "teacher.css", "demo.html", "demo.js",
          "board-importance.js", "study-progress.js"}
+# landing page, judge showcase and the shared judge-ready style layer
+FILES |= {"landing.html", "showcase.html", "showcase.js", "ux.css", "showcase-mode.js"}
 
 app.mount("/fonts", StaticFiles(directory=FRONT / "fonts"), name="fonts")
 
 
 @app.get("/", include_in_schema=False)
 def home():
+    # Landing page with the three entry points; /#home style links are forwarded to /app#home by the page itself
+    return FileResponse(FRONT / "landing.html", headers=NO_CACHE)
+
+
+@app.get("/app", include_in_schema=False)
+def student_app():
     return FileResponse(FRONT / "index.html", headers=NO_CACHE)
+
+
+@app.get("/showcase", include_in_schema=False)
+def judge_showcase():
+    # Judge mode: six one-click scenarios over the real app and the seeded demo accounts
+    return FileResponse(FRONT / "showcase.html", headers=NO_CACHE)
 
 
 @app.get("/organization-login", include_in_schema=False)

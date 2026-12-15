@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="bn" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google" content="notranslate">
+<title>বন্ধু (Bondhu) · বোঝে তোমাকে</title>
+<link rel="icon" href="bondhu-logo.png">
+<script>
+  // Old links such as /#home or /#chat belong to the study app, which now lives at /app
+  if (location.hash && location.hash.length > 1) location.replace('/app' + location.hash);
+</script>
+<script src="showcase-mode.js"></script>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --bg:#f5f7fe;--surface:#fff;--line:#dfe4f2;--line-2:#cbd2e6;
+    --ink:#182344;--ink-2:#354268;--muted:#556281;
+    --brand:#5045cf;--brand-hover:#372ba1;--brand-soft:#efefff;--brand-line:#c8c7ff;
+    --sun:#c98a0c;--sun-soft:#fbf2de;
+    --ok:#059669;--warn:#d97706;--bad:#dc2626;
+    --font:'Hind Siliguri','Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 var(--font);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+  header.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+  .logo img{width:40px;height:40px;border-radius:11px;border:1px solid var(--line)}
+  .logo strong{font-size:22px;line-height:1}
+  .logo small{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+  .bar nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .bar nav a{font-size:15px;font-weight:600;text-decoration:none;color:var(--ink-2);padding:8px 12px;border-radius:10px}
+  .bar nav a:hover{background:#eaeef9;color:var(--ink)}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(24px,6vh,72px) 0 clamp(28px,6vh,56px)}
+  .eyebrow{display:inline-block;font-size:14px;font-weight:700;color:var(--brand);background:var(--brand-soft);border:1px solid var(--brand-line);padding:4px 12px;border-radius:999px}
+  h1{font-size:clamp(40px,6vw,68px);line-height:1.12;letter-spacing:-.02em;margin:18px 0 14px;font-weight:700}
+  h1 span{color:var(--brand)}
+  .lead{font-size:clamp(18px,1.6vw,21px);color:var(--ink-2);max-width:34em;margin:0 0 10px}
+  .lead-en{font-size:16px;color:var(--muted);margin:0 0 28px;font-family:'Plus Jakarta Sans',var(--font)}
+
+  .entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .entry{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;
+    box-shadow:0 1px 2px rgba(18,35,58,.05);transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s}
+  .entry:hover{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(18,35,58,.35);border-color:var(--brand-line)}
+  .entry:active{transform:translateY(0) scale(.98)}
+  .entry svg{width:28px;height:28px;color:var(--brand)}
+  .entry strong{font-size:18px;line-height:1.3}
+  .entry span{font-size:14px;color:var(--muted);line-height:1.5}
+  .entry em{font-style:normal;font-size:13px;font-weight:700;color:var(--brand);margin-top:auto}
+  .entry.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .entry.primary svg,.entry.primary em{color:#fff}
+  .entry.primary span{color:#dcdaff}
+  .entry.primary:hover{background:var(--brand-hover)}
+
+  /* the learning-journey illustration: a student's mastery climbing after a teacher steps in */
+  .journey{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 22px 16px;box-shadow:0 24px 60px -30px rgba(18,35,58,.4)}
+  .journey h2{font-size:15px;margin:0 0 2px}
+  .journey p{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+  .journey svg{width:100%;height:auto;display:block}
+  .j-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  .j-steps div{font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+  .j-steps b{display:block;font-size:12px;color:var(--muted);font-weight:700}
+  .j-path{stroke-dasharray:640;stroke-dashoffset:640;animation:draw 2.4s .3s var(--ease) forwards}
+  .j-dot{opacity:0;animation:pop .45s var(--ease) forwards}
+  .j-dot:nth-of-type(1){animation-delay:.4s}.j-dot:nth-of-type(2){animation-delay:1s}.j-dot:nth-of-type(3){animation-delay:1.7s}.j-dot:nth-of-type(4){animation-delay:2.4s}
+  .j-pulse{transform-origin:center;transform-box:fill-box;animation:pulse 2.2s 2.6s ease-out infinite}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+  @keyframes pulse{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+  @media (prefers-reduced-motion:reduce){.j-path{animation:none;stroke-dashoffset:0}.j-dot{animation:none;opacity:1}.j-pulse{animation:none;opacity:0}.entry,.entry:hover{transition:none;transform:none}}
+
+  /* capabilities */
+  section.block{padding:clamp(36px,7vh,72px) 0;border-top:1px solid var(--line)}
+  .kicker{font-size:14px;font-weight:700;color:var(--brand);margin:0 0 6px}
+  h2.title{font-size:clamp(26px,3vw,36px);line-height:1.25;letter-spacing:-.01em;margin:0 0 10px}
+  .sub{color:var(--ink-2);max-width:40em;margin:0 0 28px}
+  .caps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .cap{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .cap .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);margin-bottom:12px}
+  .cap .ico svg{width:22px;height:22px}
+  .cap h3{font-size:17px;margin:0 0 6px;line-height:1.35}
+  .cap p{font-size:14.5px;color:var(--ink-2);margin:0;line-height:1.6}
+  .cap small{display:block;font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  .story{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+  .story div{counter-increment:s;padding:18px;border-left:3px solid var(--brand-line)}
+  .story div::before{content:'০' counter(s, bengali);display:block;font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px}
+  .story strong{display:block;font-size:16.5px;margin-bottom:4px}
+  .story p{font-size:14.5px;color:var(--ink-2);margin:0}
+
+  .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .plan{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .plan h3{margin:0 0 6px;font-size:17px}
+  .plan p{margin:0;font-size:14.5px;color:var(--ink-2)}
+  .plan a{display:inline-block;margin-top:12px;font-weight:700;color:var(--brand);text-decoration:none}
+  .plan a:hover{text-decoration:underline}
+
+  footer{padding:28px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:var(--ink-2);font-weight:600;text-decoration:none;margin-right:14px}
+  footer a:hover{color:var(--brand)}
+  :focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--brand)}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr}
+    .caps,.story{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .plans{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    .entries,.caps,.story{grid-template-columns:1fr}
+    .bar nav a.opt{display:none}
+    .j-steps{grid-template-columns:repeat(2,1fr)}
+  }
+  html.showcase .judge-link{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="logo" href="/"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>Bondhu · বোঝে তোমাকে</small></div></a>
+    <nav aria-label="Main">
+      <a class="opt" href="#how">কীভাবে কাজ করে</a>
+      <a class="opt" href="#plans">প্ল্যান</a>
+      <a class="judge-link" href="/showcase">বিচারক ডেমো</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <span class="eyebrow">শিক্ষার্থী · শিক্ষক · প্রতিষ্ঠান</span>
+        <h1>বন্ধু — <span>বোঝে তোমাকে।</span></h1>
+        <p class="lead">প্রতিটি ভুলই বোঝার একটি সুযোগ। বন্ধু খুঁজে বের করে শিক্ষার্থী কোথায় আটকে আছে, ভুলটা বুঝতে সাহায্য করে, আর শিক্ষককে আগেভাগে পাশে দাঁড়ানোর সুযোগ দেয়।</p>
+        <p class="lead-en">Every mistake is an opportunity to understand.</p>
+        <div class="entries">
+          <a class="entry primary" href="/app#home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg>
+            <strong>আমি শিক্ষার্থী</strong><span>প্রশ্ন করো, অনুশীলন করো, ভুল থেকে শেখো।</span><em>I'm a Student →</em>
+          </a>
+          <a class="entry" href="/teacher-login">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="10" r="3"/><path d="M2 21v-2a5 5 0 0 1 10 0v2M4 5V3h18v13h-8M11 13l6-5"/></svg>
+            <strong>আমি শিক্ষক</strong><span>কে পিছিয়ে পড়ছে, প্রমাণসহ দেখুন।</span><em>I'm a Teacher →</em>
+          </a>
+          <a class="entry" href="/organization-login">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>
+            <strong>আমি প্রতিষ্ঠান</strong><span>ক্লাস, হাজিরা, পরীক্ষা ও দুর্বলতার মানচিত্র।</span><em>I'm an Institution →</em>
+          </a>
+        </div>
+      </div>
+
+      <figure class="journey" aria-label="একজন শিক্ষার্থীর দক্ষতা: শনাক্ত, সহায়তা, পুনর্মূল্যায়ন">
+        <h2>একজন শিক্ষার্থীর যাত্রা</h2>
+        <p>সমান্তরাল রোধ · টপিক দক্ষতা (উদাহরণ)</p>
+        <svg viewBox="0 0 360 190" role="img" aria-hidden="true">
+          <defs><linearGradient id="jg" x1="0" x2="1"><stop offset="0" stop-color="#dc2626"/><stop offset=".45" stop-color="#d97706"/><stop offset="1" stop-color="#059669"/></linearGradient></defs>
+          <g stroke="#eaeef9" stroke-width="1"><line x1="20" y1="30" x2="350" y2="30"/><line x1="20" y1="80" x2="350" y2="80"/><line x1="20" y1="130" x2="350" y2="130"/><line x1="20" y1="170" x2="350" y2="170"/></g>
+          <g font-size="10" fill="#8a93a2" font-family="Plus Jakarta Sans,sans-serif"><text x="0" y="33">100</text><text x="6" y="83">60</text><text x="6" y="133">25</text></g>
+          <path class="j-path" d="M40 133 C 90 140, 110 138, 140 128 S 210 96, 240 72 S 300 40, 330 38" fill="none" stroke="url(#jg)" stroke-width="4" stroke-linecap="round"/>
+          <circle class="j-dot" cx="40" cy="133" r="7" fill="#dc2626"/>
+          <circle class="j-dot" cx="140" cy="128" r="7" fill="#d97706"/>
+          <circle class="j-dot" cx="240" cy="72" r="7" fill="#0f766e"/>
+          <circle class="j-dot" cx="330" cy="38" r="7" fill="#059669"/>
+          <circle class="j-pulse" cx="330" cy="38" r="7" fill="#059669"/>
+        </svg>
+        <div class="j-steps">
+          <div><b>০১</b>৪টির ১টি সঠিক</div>
+          <div><b>০২</b>বন্ধু শিক্ষককে জানায়</div>
+          <div><b>০৩</b>পরামর্শ সেশন</div>
+          <div><b>০৪</b>পুনর্মূল্যায়নে উন্নতি</div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="block" aria-labelledby="capsTitle">
+      <p class="kicker">যা বন্ধু করে</p>
+      <h2 class="title" id="capsTitle">শেখা, বোঝা, আর সময়মতো সাহায্য</h2>
+      <div class="caps">
+        <article class="cap">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5v-10A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5Z"/></svg></div>
+          <h3>শেখার সহকারী</h3><p>প্রশ্ন লেখো বা ছবি দাও। ধাপে ধাপে সমাধান, মূল ধারণা আর সময়চিহ্নসহ বাংলা ভিডিও।</p>
+          <small>Intelligent learning assistant</small>
+        </article>
+        <article class="cap">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></svg></div>
+          <h3>ইন্টারঅ্যাকটিভ সিমুলেশন</h3><p>রোধ বদলাও, বিক্রিয়া চালাও, ঢাল বাড়াও। ফলাফল সঙ্গে সঙ্গে চোখের সামনে বদলায়।</p>
+          <small>Interactive simulations</small>
+        </article>
+        <article class="cap">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="10" y="3" width="5" height="5" rx="1"/><rect x="17" y="3" width="4" height="5" rx="1"/><rect x="3" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/><rect x="3" y="17" width="5" height="4" rx="1"/></svg></div>
+          <h3>শেখার ঘাটতি শনাক্তকরণ</h3><p>প্রতিটি উত্তর থেকে টপিকভিত্তিক দক্ষতা। কে কোথায় আটকে আছে, প্রমাণসহ।</p>
+          <small>Learning gap detection</small>
+        </article>
+        <article class="cap">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 8l2 2 4-4"/></svg></div>
+          <h3>শিক্ষকের ব্যক্তিগত সহায়তা</h3><p>লাজুক শিক্ষার্থী নোট পাঠায়, শিক্ষক পরামর্শ সেশন দেন, পুনর্মূল্যায়নে উন্নতি মাপেন।</p>
+          <small>Personalised teacher support</small>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="how" aria-labelledby="howTitle">
+      <p class="kicker">কীভাবে কাজ করে</p>
+      <h2 class="title" id="howTitle">সাহায্য চাওয়ার সাহস জোগানোর আগেই</h2>
+      <p class="sub">একজন শিক্ষার্থী প্রতিদিন ক্লাসে আসে, পরীক্ষা দেয়, তবু একটা ধারণায় বারবার আটকে যায়। প্রশ্ন করতে লজ্জা পায়। শিক্ষক জানবেন কীভাবে?</p>
+      <div class="story">
+        <div><strong>শেখে ও অনুশীলন করে</strong><p>প্রশ্ন, মক পরীক্ষা, প্রতিষ্ঠানের পরীক্ষা: প্রতিটি উত্তর একটি টপিকের সঙ্গে যুক্ত।</p></div>
+        <div><strong>বন্ধু ঘাটতি খোঁজে</strong><p>৪টির মধ্যে ১টি সঠিক? টপিক লাল হয়ে যায়, শিক্ষার্থী কিছু না বললেও।</p></div>
+        <div><strong>শিক্ষক এগিয়ে আসেন</strong><p>প্রমাণ দেখে পরামর্শ সেশন বা লক্ষ্যভিত্তিক অনুশীলন, এক ক্লিকে।</p></div>
+        <div><strong>উন্নতি মাপা হয়</strong><p>পুনর্মূল্যায়নে আগে ও পরের দক্ষতা পাশাপাশি। সাহায্যটা কাজে এল কি না, দেখা যায়।</p></div>
+      </div>
+    </section>
+
+    <section class="block" id="plans" aria-labelledby="plansTitle">
+      <p class="kicker">প্ল্যান</p>
+      <h2 class="title" id="plansTitle">যার যেটা দরকার</h2>
+      <div class="plans">
+        <div class="plan"><h3>শিক্ষার্থী</h3><p>অনুশীলন, মক পরীক্ষা ও প্রশ্ন ব্যাংক বিনামূল্যে, সাইন-ইন ছাড়াই। বিস্তারিত ব্যাখ্যার জন্য ব্যক্তিগত প্ল্যান।</p><a href="/app#more">প্ল্যান দেখো →</a></div>
+        <div class="plan"><h3>শিক্ষক</h3><p>প্রাইভেট ব্যাচ বা প্রতিষ্ঠানের সেকশন: পরীক্ষা, খাতা মূল্যায়ন, দুর্বলতা বিশ্লেষণ ও পরামর্শ।</p><a href="/teacher-register">শিক্ষক নিবন্ধন →</a></div>
+        <div class="plan"><h3>স্কুল ও কলেজ</h3><p>ক্লাস ও সেকশন, হাজিরা, পরীক্ষা, শিক্ষার্থী × টপিক হিটম্যাপ। ৭ দিনের লোকাল পাইলট।</p><a href="/organization-login">প্রতিষ্ঠান পোর্টাল →</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><a href="/practice">নিজে অনুশীলন</a><a href="/sims.html">সিমুলেশন ল্যাব</a><a href="/lessons.html">ভিডিও লাইব্রেরি</a><a class="judge-link" href="/showcase">বিচারক ডেমো</a></div>
+    <div>বন্ধু · বোঝে তোমাকে</div>
+  </footer>
+</div>
+</body>
+</html>
