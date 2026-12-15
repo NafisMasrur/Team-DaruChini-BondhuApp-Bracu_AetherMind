@@ -522,6 +522,26 @@
     $('stuSearch').oninput = () => drawList($('stuSearch').value);
   }
 
+  // Connected learning (Learning Passport): the student's school / coaching results next to this teacher's own,
+  // shown only if the student allowed it for this teacher, and only in the subjects this teacher teaches them.
+  async function connectedGapsPanel(studentId) {
+    const box = document.createElement('div');
+    box.className = 'panel';
+    box.style.marginTop = '14px';
+    let g;
+    try { g = await api(`/teacher/students/${studentId}/connected-gaps`); } catch { return box; }
+    const consent = g.consent.institutional_results;
+    const srcs = g.sources.filter(s => s.evidence);
+    const rows = g.concepts.filter(r => r.environments).slice(0, 8).map(r => `<tr${r.recurring ? ' class="pp-recurring"' : ''}><th scope="row">${esc(r.label)}${r.recurring ? `<small><b>${T('একাধিক জায়গায় দুর্বল', 'Weak in several places')}</b></small>` : ''}</th>` +
+      srcs.map(s => { const c = r.cells[s.key]; return c && c.mastery !== undefined ? `<td class="pp-${({intervention: 'red', practice: 'amber', strong: 'green'})[c.status] || 'grey'}"><b>${num(c.mastery)}%</b><small>${num(c.correct)}/${num(c.evidence)}</small></td>` : '<td class="pp-none">—</td>'; }).join('') + '</tr>').join('');
+    box.innerHTML = `<h3 class="tight">${T('সংযুক্ত শিক্ষা: অন্য জায়গার ফল', 'Connected learning: results from other places')}</h3>
+      <p class="tight">${consent ? T('শিক্ষার্থী অনুমতি দিয়েছে, তাই তার স্কুল/কোচিংয়ের ফলও দেখা যাচ্ছে (শুধু আপনার বিষয়ে)।', 'The student allowed it, so school / coaching results are shown too (your subjects only).')
+        : T('শিক্ষার্থী এখনো স্কুল/কোচিংয়ের ফল দেখার অনুমতি দেয়নি। শুধু আপনার নিজের পরীক্ষার ফল দেখানো হচ্ছে।', 'The student has not shared school / coaching results with you. Only your own exams are shown.')}</p>
+      ${rows ? `<div class="passport-scroll"><table class="passport"><thead><tr><th scope="col">Topic</th>${srcs.map(s => `<th scope="col">${esc(s.label)}<small>${esc(s.kind_label)}</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted">${T('এখনো কোনো ফল নেই।', 'No results yet.')}</p>`}
+      <p class="tight muted">${T('ব্যক্তিগত AI চ্যাট ও অন্য শিক্ষকের নোট কখনো দেখানো হয় না।', 'Personal AI chats and other teachers\' notes are never shown.')}</p>`;
+    return box;
+  }
+
   async function renderStudentProfile(view, studentId) {
     const p = await api(`/teacher/students/${studentId}/profile`);
     const s = p.student;
@@ -569,6 +589,7 @@
             </div>`).join('') : `<p>${T('কোনো পুনর্মূল্যায়ন নেই।', 'No reassessments assigned.')}</p>`}
         </div>
       </div>`;
+    view.append(await connectedGapsPanel(studentId));
     $('backStu').onclick = () => { SELECTED_STUDENT = null; loadTab(); };
     $('btnQuickCons').onclick = () => { TAB = 'consultations'; renderNav(); loadTab(); };
     $('btnQuickRe').onclick = () => { TAB = 'reassessment'; renderNav(); loadTab(); };

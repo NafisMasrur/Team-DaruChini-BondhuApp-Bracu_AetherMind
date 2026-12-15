@@ -30,7 +30,7 @@ FILES = {"reaction-lab.js", "live-values.js", "lesson-topics.js", "lessons.html"
          "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js",
          "misreads.html", "misreads.js", "support.js", "support.css", "student-support.js", "student-teachers.js", "college-support.js",
          "teacher.html", "teacher.js", "teacher.css", "demo.html", "demo.js",
-         "board-importance.js", "study-progress.js"}
+         "board-importance.js", "study-progress.js", "connected-hub.js"}
 # landing page, judge showcase and the shared judge-ready style layer
 FILES |= {"landing.html", "showcase.html", "showcase.js", "ux.css", "showcase-mode.js"}
 

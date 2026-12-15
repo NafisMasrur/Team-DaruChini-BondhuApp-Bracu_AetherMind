@@ -754,7 +754,13 @@ def student_teacher_sitting_result(sitting_id: int, user: User = Depends(current
 
     questions_out = []
     for i, q in enumerate(e.questions):
-        r = s.result[i] if i < len(s.result) else {}
+        r = s.result[i] if s.result and i < len(s.result) else {}
+        if not r and q.get("kind", "mcq") != "cq":
+            # no stored per-question result (older or seeded sittings): derive it from the saved answer, as grading does
+            chosen = (s.answers or {}).get(str(i))
+            ok = chosen is not None and chosen == q.get("correct")
+            r = {"outcome": "unanswered" if chosen is None else "correct" if ok else "incorrect",
+                 "marks": q.get("marks", 1) if ok else 0}
         item = {
             "index": i,
             "kind": q.get("kind", "mcq"),

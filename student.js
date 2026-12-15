@@ -9,9 +9,10 @@
     exams: '<path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/>',
     report: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     learn: '<path d="M2 8l10-5 10 5-10 5L2 8Zm4 2v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
+    passport: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM9 3v18M12 8h3M12 12h3"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
   const DEMO = [{label: '🎓 তাসনিম (ডেমো)', phone: '01999000001', pin: '2468'}, {label: '📝 লাইভ পরীক্ষা: Demo Student', phone: '01700000003', pin: '3333'}];   // seeded local demo accounts
-  const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
+  const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['passport', 'লার্নিং পাসপোর্ট'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
   let mine = null, current = null, view = 'home', instTab = 'attendance';
   let sitting = null, timer = null, offset = 0, saveQueue = Promise.resolve(), saveError = false;
   const recoveryCache = {};
@@ -20,6 +21,10 @@
   const {card: practiceCard, history: mockHistory} = window.SelfPractice({
     user: () => mine.user.id ?? mine.user.phone,
     share: r => current ? SUP.shareButton(r) : null});
+  // One account, every place the student learns: home overview and the Learning Passport (connected-hub.js).
+  const HUB = window.ConnectedHub({user: () => mine.user.id ?? mine.user.phone, mine: () => mine, go: name => go(name),
+    openPractice: () => { location.href = '/practice'; },
+    openCampusExams: async id => { current = activeRows().find(i => i.id === id) || current; localStorage.setItem('bondhu_student_campus', current.id); $('switcher').value = current.id; await go('exams'); }});
 
   // ------------------------------------------------------------ navigation
   function buildNav() {
@@ -44,7 +49,7 @@
     section.replaceChildren(Portal.skeleton(name === 'report' || name === 'profile' ? 'list' : 'cards'));
     const out = document.createElement('div');
     try {
-      await ({home: renderHome, inst: renderInst, teachers: window.StudentTeachers.render, exams: renderExams, report: renderReport, learn: renderLearn, profile: renderProfile})[name](out);
+      await ({home: renderHome, inst: renderInst, teachers: window.StudentTeachers.render, passport: HUB.passport, exams: renderExams, report: renderReport, learn: renderLearn, profile: renderProfile})[name](out);
     } catch (e) {
       if (ticket !== renderTicket) return;
       if (e.session) throw e;
@@ -136,6 +141,7 @@
     const hello = document.createElement('p'); hello.className = 'greeting';
     hello.innerHTML = `হ্যালো <strong>${esc(mine.user.name || 'বন্ধু')}</strong>! 👋 ` + (current ? `${esc(current.name)} · ${esc(current.classroom)}` : 'চলো শুরু করি।');
     box.append(hello);
+    await HUB.hub(box);
     box.append(practiceCard());
     box.append(requestCards());
     if (!current) {
@@ -255,6 +261,7 @@
     return wrap;
   }
   async function renderExams(box) {
+    await HUB.examsStrip(box);
     box.append(practiceCard());
     if (!current) return;
     const panel = document.createElement('div'); panel.className = 'panel';

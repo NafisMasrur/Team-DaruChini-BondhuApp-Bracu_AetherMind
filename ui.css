@@ -765,3 +765,33 @@ body:has(#roleGate[open]){overflow:hidden}
   .gate-links a{transition:none}
   .gate-links a:hover,.gate-links a:focus-visible{transform:none}
 }
+
+/* ---------- Connected learning: student home hub and Learning Passport (connected-hub.js) ---------- */
+.hub > .row { margin-bottom: 12px; }
+.hub-grid { margin-top: 12px; }
+.hub-list { list-style: none; margin: 0; padding: 0; }
+.hub-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--u-line); }
+.hub-list li:last-child { border-bottom: 0; }
+.hub-list li span { color: var(--u-muted); font-size: .9em; }
+.hub-link { cursor: pointer; border-radius: var(--u-r-sm); }
+.hub-link:hover, .hub-link:focus-visible { background: var(--u-brand-soft); outline: none; }
+.hub-live { color: var(--u-ok); }
+.hub-gaps { margin-top: 12px; border-left: 4px solid var(--u-sun); }
+.hub-rec { background: var(--u-bad-soft); border-radius: var(--u-r-sm); padding: 8px 10px; margin: 8px 0; }
+.button-link { display: inline-flex; align-items: center; text-decoration: none; }
+.passport-scroll { overflow-x: auto; margin: 10px 0; }
+table.passport { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 520px; font-size: .95em; }
+table.passport th, table.passport td { padding: 10px 12px; border-bottom: 1px solid var(--u-line); text-align: left; vertical-align: top; }
+table.passport thead th { background: var(--u-bg-2); font-weight: 600; }
+table.passport small, table.passport em { display: block; color: var(--u-muted); font-size: .8em; font-style: normal; }
+table.passport em { color: var(--u-ok); }
+table.passport td b { font-size: 1.1em; }
+.pp-red { background: var(--u-bad-soft); }
+.pp-red b { color: var(--u-bad); }
+.pp-amber { background: var(--u-sun-soft); }
+.pp-green { background: var(--u-ok-soft); }
+.pp-grey, .pp-none { color: var(--u-muted); }
+tr.pp-recurring th[scope="row"] { box-shadow: inset 4px 0 0 var(--u-bad); }
+.pp-plan { border-left: 4px solid var(--u-bad); }
+.pp-plan .row { flex-wrap: wrap; gap: 8px; }
+.pp-share { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--u-line); }
