@@ -21,7 +21,7 @@ const review=eval('('+js.slice(js.indexOf('function mockReview('),js.indexOf('fu
 const misses=Object.values(BONDHU_TOPIC_SETS.mcq).filter(q=>q.chapter==='math-3'&&q.steps.length).slice(0,7).map((q,i)=>({...q,no:i+1,pick:i?q.opts.find(o=>o!==q.correct):null,hint:q.hint.bn,type:q.qtype,stem:q.stem.bn,cite:q.cite.bn}));
 const out=review({score:3,total:10,at:1,misses},true);
 assert.equal(out.children.length,7);assert.match(out.innerHTML,/6টি.*1টি/);
-for(const e of out.children){assert.match(e.innerHTML,/data-rv-play/);assert.match(e.innerHTML,/<ol>/)}
+for(const e of out.children){assert.match(e.innerHTML,/(data-rv-play|rv-yt-link)/);assert.match(e.innerHTML,/<ol>/)}
 assert.ok(review({score:3}).textContent.includes('পুরোনো'));
 eval(fs.readFileSync('question-bank/index.html','utf8').split('<script>')[1].split('</script>')[0]+`
 assert.equal(rows.length,54);

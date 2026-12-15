@@ -15,6 +15,17 @@
   <link rel="stylesheet" href="ui.css" />
 </head>
 <body>
+  <dialog id="roleGate" aria-labelledby="gateHeading">
+    <div class="gate-brand"><img src="bondhu-logo.png" alt="" width="48" height="48">বন্ধু</div>
+    <h1 id="gateHeading">কীভাবে লগইন করতে চান?</h1>
+    <div class="gate-links">
+      <a href="/student?next=home"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg><span>শিক্ষার্থী<small>Student</small></span></a>
+      <a href="/teacher-login"><svg viewBox="0 0 24 24"><circle cx="7" cy="10" r="3"/><path d="M2 21v-2a5 5 0 0 1 10 0v2M4 5V3h18v13h-8M11 13l6-5"/></svg><span>শিক্ষক<small>Teacher</small></span></a>
+      <a href="/organization-login"><svg viewBox="0 0 24 24"><path d="m2 9 10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg><span>প্রতিষ্ঠান<small>Organization</small></span></a>
+    </div>
+    <a class="gate-signup" href="/teacher-register">নতুন শিক্ষক নিবন্ধন →</a>
+    <form method="dialog"><button type="submit">লগইন ছাড়াই ঘুরে দেখুন</button></form>
+  </dialog>
 
   <header class="studio-bar">
     <div class="studio-group">
@@ -75,7 +86,6 @@
           <a class="sb-item sb-link" href="lessons.html"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9.5v5l4-2.5-4-2.5Z"/></svg></span><span data-copy-bn="বাংলা ভিডিও" data-copy-en="Bangla lessons">বাংলা ভিডিও</span></span></a>
           <a class="sb-item sb-link" href="sims.html?sim=reaction"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></svg></span><span data-copy-en="Reaction lab" data-copy-bn="বিক্রিয়া ল্যাব">বিক্রিয়া ল্যাব</span></span></a>
           <a class="sb-item sb-link" href="/student#mock"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/></svg></span><span data-copy-bn="মক পরীক্ষা" data-copy-en="Mock exam">মক পরীক্ষা</span></span></a>
-          <a class="sb-item sb-link" href="/college"><span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg></span><span>স্কুল / কলেজ কর্তৃপক্ষ</span></span></a>
           <nav class="sb-nav" id="sbMainNav">
             <button class="sb-item" data-view="home" type="button">
               <span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 10.5L12 4L20 10.5V19.5C20 20.1 19.6 20.5 19 20.5H5C4.4 20.5 4 20.1 4 19.5V10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span id="sbNavHome">হোম ও ডেইলি প্ল্যান</span></span>
@@ -137,6 +147,7 @@
           </div>
 
           <div class="topbar-right">
+            <a id="studentPortalLink" href="/student" hidden>আমার পোর্টাল</a><button type="button" id="chooseRole">লগইন</button>
             <span class="streak-pill" title="Daily Study Streak">🔥 <span id="streakVal">12</span></span>
             <div class="lang-switch" role="group" aria-label="Language switch">
               <button class="lang-btn active" id="btnLangBn" type="button">বাংলা</button>
@@ -152,9 +163,15 @@
               <div class="welcome-hero">
                 <span class="welcome-eyebrow" data-copy-bn="তোমার শেখার সঙ্গী" data-copy-en="A LITTLE GUIDANCE. EVERY DAY.">তোমার শেখার সঙ্গী</span>
 
-                <div class="welcome-orb deco-visual">
-                  <img src="bondhu-hero.jpg" alt="Bondhu Robot and Student Mascot" />
+                <div class="orbit-stage deco-visual" aria-hidden="true">
+                  <div class="orbit-model">
+                    <i style="--angle:0deg;--tone:#ff9863"></i>
+                    <i style="--angle:60deg;--tone:#4fe2cc"></i>
+                    <i style="--angle:120deg;--tone:#9abaff"></i>
+                    <b></b>
+                  </div>
                 </div>
+                <button id="welcomeTour" type="button"><span aria-hidden="true">▷</span> <span data-copy-bn="বন্ধু কীভাবে কাজ করে" data-copy-en="Take a quick tour">বন্ধু কীভাবে কাজ করে</span></button>
                 <span class="welcome-tagline-pill" id="wTaglinePill">✦ বন্ধু বোঝে তোমাকে</span>
                 <h1 class="welcome-title" id="wTitle">বন্ধু, তোমাকে স্বাগতম!</h1>
                 <p class="welcome-sub" id="wSub"></p>
@@ -191,6 +208,7 @@
                   <label id="wGroupLabel">বিভাগ</label>
                   <div class="setup-pill-group" id="wGroupChips"></div>
                 </div>
+                <details class="plan-options"><summary data-copy-bn="বিষয় ও পরীক্ষার তারিখ (ঐচ্ছিক)" data-copy-en="Subjects and exam date (optional)">বিষয় ও পরীক্ষার তারিখ (ঐচ্ছিক)</summary>
                 <div class="setup-row">
                   <label id="wExamLabel" for="inpExamDate">পরীক্ষার তারিখ (ঐচ্ছিক)</label>
                   <div class="setup-date-row">
@@ -207,6 +225,7 @@
                   <span>🔒</span>
                   <span id="wPrivateNote"></span>
                 </div>
+                </details>
               </div>
 
               <div class="welcome-actions" style="display:flex;flex-direction:column;gap:9px;">
@@ -401,7 +420,7 @@
                   </svg>
                 </button>
 
-                <input id="inpTextDoubt" type="text" autocomplete="off" />
+                <textarea id="inpTextDoubt" rows="1" autocomplete="off" aria-label="প্রশ্ন / Question"></textarea>
 
                 <button class="composer-icon-btn" id="btnMicDictate" type="button" title="Speak to type (Dictation)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">

@@ -49,6 +49,8 @@ class SectionTeacher(Base):
     section_id: Mapped[int] = mapped_column(ForeignKey('campus_sections.id'))
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
     subject: Mapped[str] = mapped_column(String(40), default='')
+    paper: Mapped[str] = mapped_column(String(20), default='')
+    is_class_teacher: Mapped[bool] = mapped_column(default=False)
 
 
 class Enrollment(Base):
@@ -136,7 +138,11 @@ class Attendance(Base):
 # local bondhu.db from the earlier prototype gets them here. Old enrollments become 'active'
 # (they were accepted under the old rules) and keep working with their free-text classroom.
 _ADDED_COLUMNS = {
+    'users': [('student_code', 'VARCHAR(24)')],
+    'teacher_profiles': [('teacher_type', "VARCHAR(20) NOT NULL DEFAULT 'individual'")],
     'campuses': [('kind', "VARCHAR(20) NOT NULL DEFAULT 'school'")],
+    'campus_section_teachers': [('paper', "VARCHAR(20) NOT NULL DEFAULT ''"),
+                                ('is_class_teacher', 'BOOLEAN NOT NULL DEFAULT 0')],
     'campus_enrollments': [('section_id', 'INTEGER'), ('roll', "VARCHAR(30) NOT NULL DEFAULT ''"),
                            ('status', "VARCHAR(12) NOT NULL DEFAULT 'active'"), ('requested_at', 'FLOAT'),
                            ('decided_at', 'FLOAT'), ('decision_note', "VARCHAR(300) NOT NULL DEFAULT ''")],

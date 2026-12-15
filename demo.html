@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bondhu · ডেমো অ্যাক্সেস সেন্টার</title>
+<link rel="icon" href="bondhu-logo.png"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="ui.css">
+<style>
+  .demo-shell{max-width:1140px;margin:20px auto;padding:0 16px}
+  .demo-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .class-bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .sec-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+  .stu-table{width:100%;border-collapse:collapse;font-size:14px}
+  .stu-table th,.stu-table td{padding:8px 10px;border-bottom:1px solid #edf2f1;text-align:left}
+  .stu-table th{background:#f8fafc;font-weight:700}
+  .code-chip{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#f1f5f9;padding:2px 7px;border-radius:6px;border:1px solid #cbd5e1}
+  .role-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+  .role-inst{background:#dbeafe;color:#1e40af}
+  .role-ind{background:#dcfce7;color:#166534}
+  .role-both{background:#fef3c7;color:#92400e}
+  @media(max-width:640px){.stu-table th:nth-child(4),.stu-table td:nth-child(4){display:none}}
+</style>
+<script src="portal-common.js" defer></script>
+<script src="demo.js" defer></script></head>
+<body>
+<main class="demo-shell">
+  <div class="panel" style="margin-bottom:14px">
+    <div class="row between" style="flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 class="tight">Bondhu · ডেমো অ্যাক্সেস সেন্টার</h1>
+        <p class="tight" style="font-size:14px;color:#475569">একই টিচার পোর্টালে প্রতিষ্ঠানের শিক্ষক ও প্রাইভেট টিউটর · আলাদা ব্রাউজার ট্যাবে সেশন আইসোলেশনসহ খুলবে।</p>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <a href="/" class="ghost small">মূল অ্যাপ</a>
+        <a href="/teacher" class="ghost small">শিক্ষক পোর্টাল</a>
+        <a href="/teacher-register" class="ghost small">শিক্ষক নিবন্ধন</a>
+        <a href="/student" class="ghost small">শিক্ষার্থী পোর্টাল</a>
+        <a href="/college" class="ghost small">প্রতিষ্ঠান পোর্টাল</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-tabs" id="mainTabs">
+    <button type="button" data-dtab="quick">১. কুইক ডেমো সিনারিও</button>
+    <button type="button" class="ghost" data-dtab="teachers">২. শিক্ষক ডিরেক্টরি (স্কুল ও প্রাইভেট)</button>
+    <button type="button" class="ghost" data-dtab="school">৩. X School এক্সপ্লোরার (১,০০০ শিক্ষার্থী)</button>
+  </div>
+
+  <div id="demoRoot"><div class="panel">লোড হচ্ছে...</div></div>
+</main>
+</body></html>

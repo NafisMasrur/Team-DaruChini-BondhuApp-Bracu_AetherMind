@@ -11,6 +11,7 @@ from pathlib import Path
 os.environ.setdefault("DATABASE_URL", "sqlite:///./bondhu.db")
 os.environ.setdefault("LLM_PROVIDER", "none")
 os.environ.setdefault("GEMINI_API_KEY", "")
+os.environ.setdefault("BONDHU_DEMO_CENTRE", "1")
 # keep the last pasted photo (one file, overwritten) so a misread can be reproduced exactly
 os.environ.setdefault("BONDHU_KEEP_LAST_PHOTO", str(Path(__file__).resolve().parent / "debug"))
 
@@ -23,11 +24,12 @@ from app.main import app  # noqa: E402
 NO_CACHE = {"Cache-Control": "no-cache"}  # the browser checks for a newer app.js on every load
 FRONT = Path(__file__).resolve().parent.parent
 FILES = {"reaction-lab.js", "live-values.js", "lesson-topics.js", "lessons.html", "index.html", "app.js", "styles.css", "fonts.css", "bondhu-engine.js", "intro.js", "intro.css", "bondhu-hero.jpg", "bondhu-logo.png",
-         "videos.js", "related-videos.js", "sims.html", "sims.js", "sims.css",
+         "videos.js", "related-videos.js", "sims.html", "sims.js", "sims.css", "hybrid-lab.js",
          "practice-bank.js", "practice-picker.js", "practice-picker.css", "campus.html", "ui.css",
          "student.html", "student.js", "college.html", "college.js", "portal.css", "portal-common.js",
          "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js",
-         "misreads.html", "misreads.js", "support.js", "support.css", "student-support.js", "college-support.js"}
+         "misreads.html", "misreads.js", "support.js", "support.css", "student-support.js", "student-teachers.js", "college-support.js",
+         "teacher.html", "teacher.js", "teacher.css", "demo.html", "demo.js"}
 
 app.mount("/fonts", StaticFiles(directory=FRONT / "fonts"), name="fonts")
 
@@ -37,6 +39,7 @@ def home():
     return FileResponse(FRONT / "index.html", headers=NO_CACHE)
 
 
+@app.get("/organization-login", include_in_schema=False)
 @app.get("/college", include_in_schema=False)
 def college_portal():
     return FileResponse(FRONT / "college.html", headers=NO_CACHE)
@@ -55,6 +58,18 @@ def question_bank():
 @app.get("/student", include_in_schema=False)
 def student_portal():
     return FileResponse(FRONT / "student.html", headers=NO_CACHE)
+
+
+@app.get("/teacher", include_in_schema=False)
+@app.get("/teacher-login", include_in_schema=False)
+@app.get("/teacher-register", include_in_schema=False)
+def teacher_portal():
+    return FileResponse(FRONT / "teacher.html", headers=NO_CACHE)
+
+
+@app.get("/demo", include_in_schema=False)
+def demo_centre():
+    return FileResponse(FRONT / "demo.html", headers=NO_CACHE)
 
 
 @app.get("/papers", include_in_schema=False)

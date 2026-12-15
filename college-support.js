@@ -16,7 +16,7 @@ window.CollegeSupport = (ctx) => {
   async function inbox(box) {
     const data = await api(C('/inbox' + (inboxFilter ? '?status=' + inboxFilter : '')));
     const open = Object.entries(data.counts).filter(([k]) => k !== 'resolved').reduce((a, [, v]) => a + v, 0);
-    const panel = el('div', {className: 'panel'}, `<p class="tight">${data.role === 'admin' ? 'প্রতিষ্ঠানের সব অনুরোধ। যে section-বিষয়ে শিক্ষক নেই, সেগুলো সরাসরি আপনার কাছে আসে; চাইলে ঠিক শিক্ষককে দিতে পারেন।' : 'আপনার section ও বিষয়ের শিক্ষার্থীদের পাঠানো অনুরোধ। অন্য শিক্ষকের অনুরোধ এখানে আসে না।'}</p>`);
+    const panel = el('div', {className: 'panel support-inbox'}, `<p class="inbox-intro">${data.role === 'admin' ? 'প্রতিষ্ঠানের সব সেকশনের অনুরোধ এখানে দেখুন। প্রয়োজনে সংশ্লিষ্ট শিক্ষককে দায়িত্ব দিন।' : 'আপনার সেকশনের যেসব অনুরোধ আপনার কাছে পাঠানো হয়েছে, সেগুলো এখানে দেখুন।'}</p>`);
     const filters = el('div', {className: 'inbox-filters'});
     const opts = [['open', `খোলা (${bn(open)})`], ['', 'সব'], ...Object.keys(S.REQ).map(k => [k, `${S.REQ[k]} (${bn(data.counts[k] || 0)})`])];
     for (const [k, n] of opts) {
@@ -27,9 +27,9 @@ window.CollegeSupport = (ctx) => {
     if (!data.items.length) panel.append(el('p', {className: 'empty', textContent: 'এই তালিকায় কোনো অনুরোধ নেই।'}));
     for (const r of data.items) {
       const row = el('button', {type: 'button', className: 'inbox-row' + (r.status === 'new' ? ' fresh' : '')},
-        `<div><strong>${esc(r.student.name)}</strong> <span class="meta">Roll ${esc(bn(r.roll))} · ${esc(r.classroom)}</span><br>
-        <span>${esc(r.topic || r.chapter || S.subj(r.subject) || r.exam || '—')}</span> <span class="meta">· ${esc(S.SCOPE[r.scope] || r.scope)}${r.part ? ' (' + esc(r.part) + ')' : ''}${data.role === 'admin' ? ' · ' + esc(r.assigned_to) + (r.assigned_role === 'admin' ? ' (admin)' : '') : ''}</span></div>
-        <div style="text-align:right">${S.reqChip(r.status)}<br><span class="meta">${esc(when(r.updated_at))}</span></div>
+        `<div class="inbox-student"><strong>${esc(r.student.name)}</strong> <span class="meta">রোল ${esc(bn(r.roll))} · ${esc(r.classroom)}</span><br>
+        <span class="inbox-topic">${esc(r.topic || r.chapter || S.subj(r.subject) || r.exam || '—')}</span> <span class="meta">· ${esc(S.SCOPE[r.scope] || r.scope)}${r.part ? ' (' + esc(r.part) + ')' : ''}${data.role === 'admin' ? ' · ' + esc(r.assigned_to) + (r.assigned_role === 'admin' ? ' (admin)' : '') : ''}</span></div>
+        <div class="inbox-state">${S.reqChip(r.status)}<br><span class="meta">${esc(when(r.updated_at))}</span></div>
         ${r.last ? `<div class="last">${r.last.role === 'student' ? 'শিক্ষার্থী' : 'শিক্ষক'}: ${esc(r.last.body)}</div>` : ''}`);
       row.onclick = safe(() => openRequest(r.id));
       panel.append(row);

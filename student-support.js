@@ -85,6 +85,7 @@ window.StudentSupport = (ctx) => {
     }
 
     box.append(el('h3', '', 'প্রতিটি প্রশ্ন'));
+    if (r.released) box.append(btn('উত্তরসহ প্রিন্ট / PDF', () => printBondhuQuestions(r.exam.title,r.questions)));
     for (const q of r.questions) box.append(questionCard(q, r, sid));
     d.body.replaceChildren(box);
     Portal.reveal(d.body);

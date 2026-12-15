@@ -22,6 +22,7 @@ class User(Base):
     language: Mapped[str] = mapped_column(String(5), default="bn")
     exam_date: Mapped[str | None] = mapped_column(String(10), nullable=True)  # YYYY-MM-DD
     parent_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    student_code: Mapped[str | None] = mapped_column(String(24), unique=True, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

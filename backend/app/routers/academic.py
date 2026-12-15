@@ -471,6 +471,16 @@ def request_view(db, r: HelpRequest, viewer: str, full=False) -> dict:
     return out
 
 
+def _teacher_requests(db, c, user):
+    """Routing alone is insufficient after teacher removal or a student transfer."""
+    sections = allowed_sections(db, c, user, 'teacher')
+    enrolled = select(Enrollment.user_id).where(
+        Enrollment.campus_id == c.id, Enrollment.status == 'active',
+        Enrollment.section_id == HelpRequest.section_id).correlate(HelpRequest)
+    return (HelpRequest.assigned_to == user.id, HelpRequest.section_id.in_(sections),
+            HelpRequest.student_id.in_(enrolled))
+
+
 def _request_for_staff(db, rid, user) -> tuple[HelpRequest, Campus, str]:
     r = db.get(HelpRequest, rid)
     if not r:
@@ -479,7 +489,8 @@ def _request_for_staff(db, rid, user) -> tuple[HelpRequest, Campus, str]:
     role = role_in(db, c, user)
     if role is None:
         raise HTTPException(404, 'Request not found')
-    if role != 'admin' and r.assigned_to != user.id:
+    if role != 'admin' and not db.scalar(select(HelpRequest.id).where(
+            HelpRequest.id == rid, *_teacher_requests(db, c, user))):
         raise HTTPException(404, 'Request not found')   # a teacher sees only requests routed to them
     return r, c, role
 
@@ -496,8 +507,8 @@ def my_help(campus_id: int, user: User = Depends(current_user), db: Session = De
 def inbox(campus_id: int, status: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c, role = staff_campus(db, campus_id, user)
     q = select(HelpRequest).where(HelpRequest.campus_id == c.id)
-    if role != 'admin':
-        q = q.where(HelpRequest.assigned_to == user.id)
+    scope = () if role == 'admin' else _teacher_requests(db, c, user)
+    q = q.where(*scope)
     if status == 'open':
         q = q.where(HelpRequest.status.in_(OPEN_STATUSES))
     elif status:
@@ -517,7 +528,7 @@ def inbox(campus_id: int, status: str | None = None, user: User = Depends(curren
                         assigned_to=db.get(User, r.assigned_to).name, mine=r.assigned_to == user.id, is_demo=r.is_demo,
                         last=dict(role=last.role, body=last.body[:160], at=last.created_at) if last else None))
     counts = dict(db.execute(select(HelpRequest.status, func.count()).where(HelpRequest.campus_id == c.id,
-                  *(() if role == 'admin' else (HelpRequest.assigned_to == user.id,))).group_by(HelpRequest.status)).all())
+                  *scope).group_by(HelpRequest.status)).all())
     return dict(items=out, counts=counts, role=role)
 
 
@@ -614,7 +625,8 @@ def patch_request(rid: int, body: RequestPatch, user: User = Depends(current_use
         if trole is None:
             raise HTTPException(422, 'Choose a teacher of this institution')
         m = membership(db, c.id, r.student_id)
-        if trole == 'teacher' and m.section_id not in (allowed_sections(db, c, target, trole) or set()):
+        if trole == 'teacher' and (not m or m.status != 'active' or m.section_id != r.section_id or
+                                  m.section_id not in allowed_sections(db, c, target, trole)):
             raise HTTPException(422, 'This teacher is not assigned to the student\'s section')
         r.assigned_to, r.assigned_role = target.id, trole
         notify(db, target.id, c.id, 'request_assigned', f'একটি সাহায্যের অনুরোধ আপনাকে দেওয়া হয়েছে', r.topic or r.note[:120], 'request', r.id)
@@ -947,7 +959,7 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
     # requests and consultations in scope
     req_q = select(HelpRequest).where(HelpRequest.campus_id == c.id)
     if role != 'admin':
-        req_q = req_q.where(HelpRequest.assigned_to == user.id)
+        req_q = req_q.where(*_teacher_requests(db, c, user))
     reqs = [r for r in db.scalars(req_q) if r.student_id in member_ids]
     pending = [r for r in reqs if r.status in OPEN_STATUSES]
     attention |= {r.student_id for r in pending}
@@ -1052,7 +1064,7 @@ def student_profile(campus_id: int, student_id: int, user: User = Depends(curren
     att['rate'] = round((att['present'] + att['late']) / len(marks) * 100) if marks else None
     req_q = select(HelpRequest).where(HelpRequest.campus_id == c.id, HelpRequest.student_id == student_id)
     if role != 'admin':
-        req_q = req_q.where(HelpRequest.assigned_to == user.id)
+        req_q = req_q.where(*_teacher_requests(db, c, user))
     requests = [dict(id=r.id, status=r.status, topic=r.topic, subject=r.subject, note=r.note, created_at=r.created_at, scope=r.scope)
                 for r in db.scalars(req_q.order_by(HelpRequest.created_at.desc()))]
     cons = [consultation_view(db, k, 'staff') for k in db.scalars(
@@ -1129,8 +1141,21 @@ def unshare(campus_id: int, pid: int, user: User = Depends(current_user), db: Se
 
 @notes_router.get('')
 def notifications(limit: int = Query(30, ge=1, le=100), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = list(db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit)))
-    unread = db.scalar(select(func.count()).select_from(Notification).where(Notification.user_id == user.id, Notification.read_at.is_(None)))
+    # Recheck access before returning a saved preview, even after reassignment.
+    visible = HelpRequest.student_id == user.id
+    for campus in db.scalars(select(Campus).where(Campus.id.in_(
+            select(Notification.campus_id).where(Notification.user_id == user.id, Notification.ref_type == 'request')))):
+        role = role_in(db, campus, user)
+        if role:
+            scope = () if role == 'admin' else _teacher_requests(db, campus, user)
+            permitted = HelpRequest.campus_id == campus.id
+            for condition in scope:
+                permitted = permitted & condition
+            visible = visible | permitted
+    filters = (Notification.user_id == user.id,
+               (Notification.ref_type != 'request') | Notification.ref_id.in_(select(HelpRequest.id).where(visible)))
+    rows = list(db.scalars(select(Notification).where(*filters).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit)))
+    unread = db.scalar(select(func.count()).select_from(Notification).where(*filters, Notification.read_at.is_(None)))
     return dict(unread=unread, items=[dict(id=n.id, kind=n.kind, title=n.title, body=n.body, ref_type=n.ref_type, ref_id=n.ref_id,
                                            campus_id=n.campus_id, created_at=n.created_at, read=n.read_at is not None) for n in rows])
 

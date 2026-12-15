@@ -69,6 +69,13 @@ UNITS = {
     "years": ("time", 3.156e7), "year": ("time", 3.156e7), "বছর": ("time", 3.156e7), "days": ("time", 86400), "day": ("time", 86400), "দিন": ("time", 86400),
     "°": ("angle", 1), "degree": ("angle", 1), "ডিগ্রি": ("angle", 1), "%": ("pct", 1),
 }
+_LENGTH_SCALE = {"km": 1000, "m": 1, "cm": 0.01, "mm": 0.001}
+_TIME_SCALE = {"h": 3600, "min": 60, "s": 1}
+for length, metres in _LENGTH_SCALE.items():
+    for time_unit, seconds in _TIME_SCALE.items():
+        UNITS[f"{length}/{time_unit}"] = ("vel", metres / seconds)
+        UNITS[f"{length}/{time_unit}2"] = ("acc", metres / seconds**2)
+        UNITS[f"{length}/{time_unit}^2"] = ("acc", metres / seconds**2)
 _TOKENS = sorted(UNITS, key=len, reverse=True)
 _NUM = r"(-?\d+(?:\.\d+)?)(?:\s*(?:×|x|\*)\s*10\s*\^?\s*\(?(-?\d+)\)?|e(-?\d+))?"
 _UNIT_RE = re.compile(r"(?<![A-Za-z\d.])" + _NUM + r"\s*(" + "|".join(re.escape(t) for t in _TOKENS) + r")(?![a-z0-9])", re.I)
@@ -88,6 +95,17 @@ class Qty:
     dim: str
     pos: int
     raw: str
+    combined: bool = False
+
+
+def _rate_unit(match: re.Match) -> str:
+    length, duration = match.groups()
+    length = length.lower().replace("kilometre", "km").replace("kilometer", "km")
+    if length.startswith("km"):
+        length = "km"
+    elif length.startswith("met"):
+        length = "m"
+    return length + "/" + {"s": "s", "m": "min", "h": "h"}[duration[0].lower()]
 
 
 def normalize(text: str) -> str:
@@ -96,12 +114,20 @@ def normalize(text: str) -> str:
         t = t.replace(a, b)
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t)
     t = re.sub(r"(m|s|cm|kg)\s*\^?\s*-\s*(\d)", r"\1-\2", t)
+    # Canonicalize compound units before the tokenizer can accept just "km".
+    t = re.sub(r"(?<![a-z])km?ph\b", "km/h", t, flags=re.I)
+    t = re.sub(r"(?<![a-z])(km|cm|mm|m|(?:kilo)?met(?:er|re)s?)\s*(?:/\s*|per\s+)"
+               r"(hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s)(?![a-z])", _rate_unit, t, flags=re.I)
+    t = re.sub(r"(?<![a-z])(km|cm|mm|m)\s*\.?\s*(h|min|s)\s*\^?\s*-\s*1\b", _rate_unit, t, flags=re.I)
+    t = re.sub(r"(?:কি\.?\s*মি\.?|কিলোমিটার)\s*/\s*(?:ঘন্টা|ঘণ্টা)", "কিমি/ঘণ্টা", t)
+    t = re.sub(r"\bhalf (?:a |an )?(minute|hour|second)\b", r"0.5 \1", t, flags=re.I)
     return t
 
 
 def quantities(text: str) -> list[Qty]:
     t = normalize(text)
     out = []
+    last_time_scale = 0
     for m in _UNIT_RE.finditer(t):
         v = float(m.group(1))
         if m.group(2):
@@ -110,12 +136,26 @@ def quantities(text: str) -> list[Qty]:
             v *= 10 ** int(m.group(3))
         tok = m.group(4).lower()
         dim, f = UNITS.get(tok) or UNITS.get(m.group(4))
+        if dim == "len" and re.match(r"\s*(?:/\s*[a-z]|per\s+[a-z])", t[m.end():], re.I):
+            continue  # Never treat an unrecognized compound unit as a distance.
         if dim == "tempf":
             v, dim = (v - 32) * 5 / 9, "temp"
         elif dim == "tempk":
             v, dim = v - 273, "temp"
         else:
             v *= f
+        # Combine adjacent descending time units, never separate stages of motion.
+        if dim == "time" and out and out[-1].dim == "time":
+            prev = out[-1]
+            gap = t[prev.pos + len(prev.raw):m.start()]
+            if not gap.strip() and last_time_scale > f:
+                prev.value += v
+                prev.raw = t[prev.pos:m.end()]
+                prev.combined = True
+                last_time_scale = f
+                continue
+        if dim == "time":
+            last_time_scale = f
         out.append(Qty(v, dim, m.start(), m.group(0)))
     return out
 
@@ -323,6 +363,18 @@ def solve_topic(topic: Topic, text: str, target: str | None = None, known: dict 
     vals, used = got
     steps = []
     given = [k for k in known if k in V]
+    if topic.id == "phy_motion":
+        for q in quantities(text):
+            if not any(V[k].dim == q.dim and known[k] == q.value for k in given):
+                continue
+            if q.dim == "vel" and q.raw.lower().endswith(("km/h", "কিমি/ঘণ্টা", "কিলোমিটার/ঘণ্টা")):
+                steps.append(Step(bn(f"বেগ: {q.raw} × ৫/১৮ ≈ {fmt(q.value)} মি/সে"),
+                                  f"Speed: {q.raw} × 5/18 ≈ {fmt(q.value)} m/s"))
+            elif q.combined:
+                steps.append(Step(bn(f"সময়: {q.raw} = {fmt(q.value)} সেকেন্ড"), f"Time: {q.raw} = {fmt(q.value)} s"))
+            elif q.dim == "time" and q.raw.lower().endswith(("min", "mins", "minute", "minutes", "মিনিট")):
+                steps.append(Step(bn(f"সময়: {q.raw} × ৬০ = {fmt(q.value)} সেকেন্ড"),
+                                  f"Time: {q.raw} × 60 = {fmt(q.value)} s"))
     steps.append(Step(bn("দেওয়া আছে: " + ", ".join(f"{V[k].name_bn or k} {k} = {fmt(known[k])} {unit_bn(SI[V[k].dim])}".strip() for k in given)),
                       "Given: " + ", ".join(f"{V[k].name_en or k} {k} = {fmt(known[k])} {SI[V[k].dim]}".strip() for k in given)))
     consts = [v for v in topic.vars if v.default is not None and v.name not in known and any(sp.Symbol(v.name) in f.eq.free_symbols for f, _, _ in used)]
@@ -350,6 +402,9 @@ def solve_topic(topic: Topic, text: str, target: str | None = None, known: dict 
                               f"Magnification m = |v/u| = {fmt(mg)}" + (" (enlarged)" if mg > 1 else " (diminished)" if mg < 1 else " (same size)")))
     elif val < 0 and V[target].dim in ("force", "acc"):
         steps.append(Step("ঋণাত্মক চিহ্ন মানে এটি গতির বিপরীত দিকে কাজ করে (বাধা বা মন্দন)।", "The minus sign means it acts against the motion (a retarding force or deceleration)."))
+        if topic.id == "phy_motion" and target == "a" and has(text, "retardation", "deceleration", "মন্দন"):
+            ans_en += f"; deceleration magnitude = {fmt(abs(val))} m/s²"
+            ans_bn += bn(f", মন্দনের মান = {fmt(abs(val))} মি/সে²")
     # Say it in the unit the question used too (cm, g, minutes ...), when that isn't the SI unit.
     dim = V[target].dim
     used = {re.sub(r"^[-\d.\s×x*^()e]+", "", q.raw).strip().lower() for q in quantities(text) if q.dim == dim}
@@ -381,6 +436,8 @@ def register_topic(topic: Topic):
     def rec(text: str):
         if not has(text, *topic.triggers):
             return None
+        if topic.id == "phy_speed" and has(text, "accelerat", "retardation", "from rest", "ত্বরণ", "মন্দন", "স্থির অবস্থা"):
+            return None
         known, _ = assign(topic, text)
         n = len([k for k in known])
         if n < topic.needs:
@@ -392,7 +449,20 @@ def register_topic(topic: Topic):
 
     def sol(p: dict) -> Result:
         if "known" in p:
-            return solve_topic(topic, p.get("text", ""), p["target"], {k: float(v) for k, v in p["known"].items()})
+            text = p.get("text", "")
+            known = {k: float(v) for k, v in p["known"].items()}
+            result = solve_topic(topic, text, p["target"], known)
+            if topic.id == "phy_motion" and p["target"] in ("a", "s") and re.search(
+                r"(?:acceleration|ত্বরণ)\s+(?:and|ও|এবং)\s+(?:the\s+)?(?:distance|দূরত্ব)|"
+                r"(?:distance|দূরত্ব)\s+(?:and|ও|এবং)\s+(?:the\s+)?(?:acceleration|ত্বরণ)", text, re.I
+            ):
+                other = "s" if p["target"] == "a" else "a"
+                if other not in known and chain(topic, known, other):
+                    second = solve_topic(topic, text, other, known)
+                    result.steps.extend(step for step in second.steps if step not in result.steps)
+                    result.answer_en += ", " + second.answer_en
+                    result.answer_bn += ", " + second.answer_bn
+            return result
         raise ValueError("bad params")
 
     params = {"known": {v.name: f"{v.name_en} in {SI[v.dim]}" for v in topic.vars}, "target": "the variable name asked for"}

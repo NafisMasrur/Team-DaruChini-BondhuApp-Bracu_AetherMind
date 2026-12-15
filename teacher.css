@@ -1,0 +1,25 @@
+/* Dedicated Teacher Portal styles extending portal.css */
+.teacher .side-foot .id-pill{display:inline-block;margin:6px 0;padding:4px 9px;border-radius:999px;background:#eef5f2;color:#0f5132;font-weight:700;font-size:12px;letter-spacing:.03em}
+.teacher-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.teacher-stat{background:#fff;border:1px solid #dce6e4;border-radius:14px;padding:14px 16px}
+.teacher-stat strong{display:block;font-size:26px;line-height:1.15;color:#0d3b66}
+.teacher-stat span{font-size:13px;color:#475569}
+.quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.heatmap-wrap{overflow-x:auto;border:1px solid #dce6e4;border-radius:12px;background:#fff}
+.heatmap-table{width:100%;border-collapse:collapse;font-size:13px}
+.heatmap-table th,.heatmap-table td{padding:9px 10px;border-bottom:1px solid #edf2f1;text-align:left;white-space:nowrap}
+.heatmap-table th{background:#f7faf9;color:#1e293b;font-weight:700}
+.hm-cell{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;font-weight:700;font-size:12px}
+.hm-strong{background:#dcfce7;color:#166534}
+.hm-practice{background:#fef9c3;color:#854d0e}
+.hm-intervention{background:#fee2e2;color:#991b1b}
+.hm-insufficient{background:#f1f5f9;color:#475569}
+.msg-thread{display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0}
+.msg-bubble{padding:8px 12px;border-radius:10px;font-size:14px;max-width:88%}
+.msg-student{background:#fff;border:1px solid #dbe4ea;align-self:flex-start}
+.msg-teacher{background:#e0f2fe;border:1px solid #bae6fd;align-self:flex-end}
+.msg-private{background:#fef3c7;border:1px dashed #d97706;align-self:flex-end}
+.pill-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#f1f5f9;padding:3px 8px;border-radius:6px;border:1px solid #cbd5e1}
+.ws-banner{background:#eef6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.lang-btn{padding:6px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:13px;font-weight:700;cursor:pointer}

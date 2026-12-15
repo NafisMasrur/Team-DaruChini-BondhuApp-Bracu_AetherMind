@@ -56,8 +56,9 @@ COMMON = {"water": "H2O", "পানি": "H2O", "carbon dioxide": "CO2", "ক�
           "অ্যামোনিয়া": "NH3", "methane": "CH4", "মিথেন": "CH4", "glucose": "C6H12O6", "গ্লুকোজ": "C6H12O6", "common salt": "NaCl", "খাদ্য লবণ": "NaCl",
           "sulphuric acid": "H2SO4", "sulfuric acid": "H2SO4", "সালফিউরিক এসিড": "H2SO4", "hydrochloric acid": "HCl", "হাইড্রোক্লোরিক এসিড": "HCl",
           "sodium hydroxide": "NaOH", "সোডিয়াম হাইড্রক্সাইড": "NaOH", "সোডিয়াম হাইড্রক্সাইড": "NaOH", "calcium carbonate": "CaCO3", "ক্যালসিয়াম কার্বনেট": "CaCO3",
-          "sodium carbonate": "Na2CO3", "সোডিয়াম কার্বনেট": "Na2CO3", "সোডিয়াম কার্বনেট": "Na2CO3", "hydrogen gas": "H2", "oxygen gas": "O2", "nitrogen gas": "N2",
-          "chlorine gas": "Cl2", "ইথানল": "C2H5OH", "ethanol": "C2H5OH", "nitric acid": "HNO3", "নাইট্রিক এসিড": "HNO3"}
+          "sodium carbonate": "Na2CO3", "সোডিয়াম কার্বনেট": "Na2CO3", "সোডিয়াম কার্বনেট": "Na2CO3", "hydrogen gas": "H2", "হাইড্রোজেন গ্যাস": "H2",
+          "oxygen gas": "O2", "অক্সিজেন গ্যাস": "O2", "nitrogen gas": "N2", "নাইট্রোজেন গ্যাস": "N2",
+          "chlorine gas": "Cl2", "ক্লোরিন গ্যাস": "Cl2", "ইথানল": "C2H5OH", "ethanol": "C2H5OH", "nitric acid": "HNO3", "নাইট্রিক এসিড": "HNO3"}
 GASES = {"H2", "O2", "N2", "Cl2", "CO2", "CO", "NH3", "CH4", "SO2", "NO", "NO2", "HCl", "He", "Ne", "Ar", "C2H6", "C2H4", "C2H2", "C3H8", "F2", "H2S", "N2O"}
 
 SUB = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
@@ -685,7 +686,7 @@ def _rec_atom(text):
     t = normalize(text)
     if not has(text, "electron", "ইলেকট্রন", "proton", "প্রোটন", "neutron", "নিউট্রন", "configuration", "বিন্যাস", "period", "পর্যায়", "পর্যায়", "group", "গ্রুপ", "valence", "যোজ্যতা", "শক্তিস্তর", "shell"):
         return None
-    if has(text, "oxidation", "জারণ"):
+    if has(text, "oxidation", "জারণ", "আধান", "চার্জ", "charge", "coulomb", "কুলম্ব"):
         return None
     z = a = None
     charge = 0
@@ -720,7 +721,8 @@ def _rec_atom(text):
             z = ELEMENTS[sym][0]
     if z is None:
         return None
-    m = re.search(r"([A-Z][a-z]?)\s*\^?\s*(\d?)([+-])(?!\d)", t)
+    t_sup = t.translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-"))
+    m = re.search(r"([A-Z][a-z]?)\s*\^?\s*(\d?)([+-])(?!\d)", t_sup)
     if m and (sym is None or m.group(1) == sym):
         charge = int(m.group(2) or 1) * (1 if m.group(3) == "+" else -1)
     return {"z": z, "a": a, "charge": charge, "symbol": sym}
@@ -781,7 +783,11 @@ def _rec_isotope(text):
         return None
     t = normalize(text)
     pairs = re.findall(r"(\d+(?:\.\d+)?)\s*(?:%|শতাংশ)", t)
-    masses = [int(x) for x in re.findall(r"\b(\d{1,3})\s*[A-Z][a-z]?\b", t)] or [int(x) for x in re.findall(r"[A-Z][a-z]?\s*-\s*(\d{1,3})\b", t)]
+    masses = (
+        [int(x) for x in re.findall(r"\b(\d{1,3})\s*[A-Z][a-z]?\b", t)]
+        or [int(x) for x in re.findall(r"[A-Z][a-z]?\s*-\s*(\d{1,3})\b", t)]
+        or [int(x) for x in re.findall(r"\b(\d{1,3})\s*\(\s*\d+(?:\.\d+)?\s*(?:%|শতাংশ)", t)]
+    )
     if len(masses) >= 2 and len(pairs) >= 1:
         ab = [float(x) for x in pairs[:len(masses)]]
         if len(ab) == len(masses) - 1:

@@ -6,7 +6,7 @@ from .. import creative, theory
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from .. import bookq, llm, ocr, search, solvers, understand
+from .. import bookq, hsc_books, llm, ocr, search, solvers, understand
 from ..auth import current_user
 from ..config import settings
 from ..db import get_db
@@ -104,7 +104,11 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
         source = _source(chunk) or {"id": None, "book": solvers.BOOKS.get(subj), "class": "9-10", "chapter": chapter,
                                     "chapter_no": chapter_no, "page": None, "verified": False, "excerpt": None}
         if calculus:
-            source.update({"class":"11-12","book":"HSC Higher Math · Paper 1","chapter":sv.name_bn if lang=="bn" else sv.name_en})
+            o = hsc_books.source_info("higher_math", 1, 9 if res.type_id == "poly_derivative" else 10,
+                                      "অন্তরীকরণ" if res.type_id == "poly_derivative" else "যোগজীকরণ",
+                                      "Differentiation" if res.type_id == "poly_derivative" else "Integration")
+            source.update(o, book=o["book" if lang == "bn" else "book_en"], chapter=o["chapter" if lang == "bn" else "chapter_en"],
+                          note=o["note" if lang == "bn" else "note_en"])
         if d.get("source_override"):   # a topic beyond the SSC book (hybridization): cite the HSC chapter and say so
             o = d["source_override"]
             source = dict(o, book=o["book" if lang == "bn" else "book_en"], chapter=o["chapter" if lang == "bn" else "chapter_en"],
@@ -114,6 +118,12 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
             "problem_type": res.type_id, "problem_type_name": sv.name_bn if lang == "bn" else sv.name_en,
             "hint": d["hint"], "steps": d["steps"], "answer": d["answer"], "verified_by": "SymPy",
             "friendly": llm.rewrite_friendly(facts, lang, text), "source": source,
+            "suggestions": [
+                (f"এই ধরন ({sv.name_bn}) আরও অনুশীলন করো — {source.get('chapter') or chapter}" if lang == "bn"
+                 else f"Practice more '{sv.name_en}' problems — {source.get('chapter') or chapter}"),
+                ("নিচের সম্পর্কিত YouTube ক্লাসটি দেখে ধারণা ঝালিয়ে নাও।" if lang == "bn"
+                 else "Watch the related YouTube lesson below to strengthen the concept."),
+            ],
             "explain_options": EXPLAIN_OPTIONS[lang],
             "check_question": None if calculus else _check_question(db, MATH_TOPIC.get(res.type_id), lang),
         }

@@ -3,6 +3,17 @@ import pytest
 
 from app.solvers import solve
 
+
+@pytest.mark.parametrize("unit", ["km/hour", "km/h", "km / hr", "km per hour", "kmph", "kilometers per hour", "কিমি/ঘন্টা"])
+def test_acceleration_from_rest_with_speed_units(unit):
+    result = solve(f"The velocity of a car is increased to 60 {unit} within 1 minute of\n"
+                   "starting from rest. What is its acceleration?")
+    assert result.type_id == "phy_motion"
+    assert result.answer_en == "acceleration a = 0.2778 m/s²"
+    assert any("5/18" in step.en for step in result.steps)
+    assert any("v = u + at" in step.en for step in result.steps)
+
+
 PHY = [
     ("A piece of iron of mass 390 g has a volume of 50 cm³. Find its density.", "phy_density", 7800),
     ("একটি বস্তুর ঘনত্ব ২৭০০ কেজি/মি³ এবং আয়তন ০.০২ ঘনমিটার হলে ভর কত?", "phy_density", 54),
@@ -100,3 +111,38 @@ def test_lens_says_image_nature():
 def test_negative_force_is_explained():
     r = solve("A 0.2 kg ball moving at 20 m/s is stopped by a player in 0.1 s. Find the force.")
     assert any("against the motion" in s.en for s in r.steps)
+
+@pytest.mark.parametrize("question, expected", [
+    ("A car starts from rest and reaches 60 km h^-1 in 1 minute. Find its acceleration.", 5/18),
+    ("A car starts from rest and reaches 20 m/sec in 5 seconds. Find its acceleration.", 4),
+    ("A car starts from rest and reaches 20 meters per second in 5 seconds. Find its acceleration.", 4),
+    ("A car moving at 60 km/h travels for 30 minutes. How far does it travel?", 30000),
+    ("একটি গাড়ি স্থির অবস্থা থেকে ১ মিনিটে ৬০ কি.মি./ঘণ্টা বেগ অর্জন করে। এর ত্বরণ কত?", 5/18),
+    ("A car starts from rest and reaches 60 km/h in half a minute. Find the acceleration.", 5/9),
+    ("A car starts from rest and reaches 60 km/h in 1 min 30 s. Find its acceleration.", 5/27),
+    ("A car travelling at 10 m/s accelerates at 2 m/s² for 5 s. Find the distance.", 75),
+    ("A car starts from rest and covers 100 m in 10 s. Find its acceleration.", 2),
+    ("A car moving at 72 km/h stops in 10 seconds. Find its acceleration.", -2),
+])
+def test_motion_wording(question, expected):
+    assert float(solve(question).value) == pytest.approx(expected, rel=1e-5)
+
+
+def test_motion_two_requested_quantities():
+    result = solve("A car starts from rest and reaches 72 km/h in 10 s. Find its acceleration and distance travelled.")
+    assert "a = 2 m/s²" in result.answer_en
+    assert "s = 100 m" in result.answer_en
+
+
+@pytest.mark.parametrize("unit, acceleration", [
+    ("km/min", 1000/60), ("km/s", 1000), ("m/min", 1/60), ("cm/sec", 0.01),
+    ("km per minute", 1000/60), ("m.s⁻¹", 1), ("km.h⁻¹", 5/18),
+])
+def test_compound_units_are_not_distances(unit, acceleration):
+    result = solve(f"A car starts from rest and reaches 60 {unit} in 1 minute. Find its acceleration.")
+    assert float(result.value) == pytest.approx(acceleration)
+
+
+def test_unknown_rate_not_read_as_distance():
+    from app.solvers.science import quantities
+    assert not quantities("60 km/fortnight")

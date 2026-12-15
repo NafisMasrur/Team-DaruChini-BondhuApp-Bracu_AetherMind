@@ -177,3 +177,43 @@ def pie(labels, values, title="Pie chart"):
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{escape(title)}"><rect width="{W}" height="{H}" fill="white"/>'
            f'<text x="{W / 2}" y="20" font-size="14" font-weight="600" text-anchor="middle">{escape(title)}</text>{"".join(parts)}</svg>')
     return {"type": "svg", "svg": svg, "tables": [{"label": "item, value, angle°", "points": rows}]}
+
+
+def venn_diagram(only_a, both, only_b, neither=None, total=None, a_total=None, b_total=None, title="Venn Diagram (ভেনচিত্র)"):
+    """Draw an interactive-ready 2-set SVG Venn diagram with region values and summary table."""
+    a_tot = a_total if a_total is not None else only_a + both
+    b_tot = b_total if b_total is not None else only_b + both
+    union = only_a + both + only_b
+    u_lbl = f"U = {_lab(total)}" if total is not None else f"A ∪ B = {_lab(union)}"
+    neither_svg = (
+        f'<text x="478" y="294" font-size="13" font-weight="600" fill="#475569" text-anchor="end">Neither (কোনোটিই নয়): {_lab(neither)}</text>'
+        if neither is not None else ""
+    )
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" width="100%" role="img" aria-label="{escape(title)}">'
+        f'<rect width="520" height="320" rx="12" fill="#ffffff"/>'
+        f'<text x="260" y="24" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">{escape(title)}</text>'
+        f'<rect x="24" y="38" width="472" height="266" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>'
+        f'<text x="40" y="60" font-size="13" font-weight="700" fill="#334155">{escape(u_lbl)}</text>'
+        f'<circle cx="195" cy="174" r="92" fill="#2563eb" fill-opacity="0.16" stroke="#2563eb" stroke-width="2.2"/>'
+        f'<circle cx="325" cy="174" r="92" fill="#0d9488" fill-opacity="0.16" stroke="#0d9488" stroke-width="2.2"/>'
+        f'<text x="145" y="96" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">A ({_lab(a_tot)})</text>'
+        f'<text x="375" y="96" font-size="13" font-weight="700" fill="#0f766e" text-anchor="middle">B ({_lab(b_tot)})</text>'
+        f'<text x="148" y="168" font-size="22" font-weight="800" fill="#1e3a8a" text-anchor="middle">{_lab(only_a)}</text>'
+        f'<text x="148" y="188" font-size="11" fill="#1e40af" text-anchor="middle">Only A</text>'
+        f'<text x="260" y="168" font-size="22" font-weight="800" fill="#0f172a" text-anchor="middle">{_lab(both)}</text>'
+        f'<text x="260" y="188" font-size="11" fill="#334155" text-anchor="middle">A ∩ B</text>'
+        f'<text x="372" y="168" font-size="22" font-weight="800" fill="#115e59" text-anchor="middle">{_lab(only_b)}</text>'
+        f'<text x="372" y="188" font-size="11" fill="#0f766e" text-anchor="middle">Only B</text>'
+        f'{neither_svg}'
+        f'</svg>'
+    )
+    rows = [
+        ["Only A (শুধু প্রথমটি)", _lab(only_a)],
+        ["Both A ∩ B (উভয়)", _lab(both)],
+        ["Only B (শুধু দ্বিতীয়টি)", _lab(only_b)],
+        ["At least one A ∪ B (অন্তত একটি)", _lab(union)],
+    ]
+    if neither is not None:
+        rows.append(["Neither (কোনোটিই নয়)", _lab(neither)])
+    return {"type": "svg", "svg": svg, "tables": [{"label": "Region, Count", "points": rows}]}

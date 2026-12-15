@@ -307,7 +307,9 @@ def _solve_venn(p: dict) -> Result:
     BN = {"both": "উভয়", "at_least_one": "অন্তত একটি", "neither": "কোনোটিই নয়", "only_first": "শুধু প্রথমটি", "only_second": "শুধু দ্বিতীয়টি"}
     txt = ", ".join(f"{k.replace('_', ' ')} = {v}" for k, v in ans.items())
     txt_bn = ", ".join(f"{BN[k]} = {v}" for k, v in ans.items())
-    return Result("venn_count", txt, bn(txt_bn), steps, "ভেনচিত্র আঁকো: উভয়ের সংখ্যা মাঝখানে বসাও।", "Draw a Venn diagram and put 'both' in the middle first.", ans)
+    from .. import figures
+    fig = figures.venn_diagram(only_a, both, only_b, neither=neither, total=total, a_total=a, b_total=b)
+    return Result("venn_count", txt, bn(txt_bn), steps, "ভেনচিত্র আঁকো: উভয়ের সংখ্যা মাঝখানে বসাও।", "Draw a Venn diagram and put 'both' in the middle first.", ans, {"figure": fig})
 
 
 register(Solver("venn_count", 2, "ভেনচিত্রে গণনা", "Counting with Venn diagrams", {"total": "total (optional)", "a": "first set size", "b": "second set size",
@@ -616,7 +618,8 @@ register(Solver("remainder_theorem", 3, "ভাগশেষ ও উৎপাদ�
 def _log_to_sympy(e: str) -> str:
     e = clean(e).lower()
     e = re.sub(r"log\s*_\s*\(?(sqrt\s*\(?\d+\)?|[\d.]+|[a-z])\)?\s*\(?([0-9a-z.^/()*sqrt ]+?)\)?(?=\s*(?:[+\-=]|$|log))", r"log(\2, \1)", e)
-    e = re.sub(r"log\s*(\d+(?:\.\d+)?)", r"log(\1, 10)", e)
+    e = re.sub(r"log(\d+(?:\.\d+)?)\s+\(?([0-9a-z.^/()*sqrt]+)\)?", r"log(\2, \1)", e)
+    e = re.sub(r"log\s+(\d+(?:\.\d+)?)", r"log(\1, 10)", e)
     e = re.sub(r"(\d|\))\s*log", r"\1*log", e)
     return e
 
@@ -625,7 +628,10 @@ def _rec_log_expr(text: str):
     t = clean(text).lower()
     if t.count("log") < 2:
         return None
-    m = re.search(r"((?:[\d. ]*log[^=]+?))(=([^,]+))?$", t.split(":")[-1].strip())
+    # Strip trailing Bangla/English question words after the log expression
+    t_expr = re.sub(r"\([^)]*ভিত্তি[^)]*\)", "", t)
+    t_expr = re.split(r"(?:\bwhat\b|\bfind\b|\bvalue\b|এর মান|মান কত|কত\?|\?)", t_expr)[0].strip()
+    m = re.search(r"((?:[\d. ]*log[^=]+?))(=([^,]+))?$", t_expr.split(":")[-1].strip())
     if not m:
         return None
     return {"expression": m.group(1).strip(), "equals": (m.group(3) or "").strip() or None}
@@ -1150,16 +1156,16 @@ register(Solver("system_consistency", 12, "সমীকরণজোটের স
 
 def _rec_series_more(text: str):
     t = to_ascii_digits(text).lower()
-    m = re.search(r"((?:-?\d+(?:\.\d+)?\s*[+,]\s*){2,})\s*(?:\.\.\.|…|-{3}|\.{2,}|---)\s*[+,]?\s*(-?\d+(?:\.\d+)?)", t)
+    m = re.search(r"((?:-?\d+(?:\.\d+)?\s*[+,]\s*){2,})\s*(?:\.\.\.|…|·{2,}|-{3}|\.{2,}|---)\s*[+,]?\s*(-?\d+(?:\.\d+)?)", t)
     if m:
         terms = [float(v) for v in re.split(r"[+,]", m.group(1)) if v.strip()]
         last = float(m.group(2))
-        want = "sum" if has(text, "sum", "সমষ্টি", "যোগফল", "= what", "কত") and not has(text, "number of terms", "পদসংখ্যা", "কয়টি পদ") else "count"
-        if has(text, "number of terms", "পদসংখ্যা", "কয়টি পদ", "how many terms"):
+        want = "sum" if has(text, "sum", "সমষ্টি", "যোগফল", "= what", "কত") and not has(text, "number of terms", "পদসংখ্যা", "পদ সংখ্যা", "কয়টি পদ") else "count"
+        if has(text, "number of terms", "পদসংখ্যা", "পদ সংখ্যা", "কয়টি পদ", "how many terms"):
             want = "count"
         return {"terms": terms, "last": last, "want": want}
     m = re.search(r"(\d+)\s*(?:th|tm|তম)\s*(?:term|পদ)\D{0,30}?(-?\d+)", t)
-    m2 = re.search(r"(?:sum|সমষ্টি)\D{0,20}?(?:first|প্রথম)\s*(\d+)", t)
+    m2 = re.search(r"(?:sum|সমষ্টি)\D{0,20}?(?:first|প্রথম)\s*(\d+)", t) or re.search(r"(?:first|প্রথম)\s*(\d+)\D{0,20}?(?:sum|সমষ্টি)", t)
     if m and m2:
         return {"kth": int(m.group(1)), "kth_value": float(m.group(2)), "sum_n": int(m2.group(1))}
     if has(text, "natural numbers", "স্বাভাবিক সংখ্যা"):

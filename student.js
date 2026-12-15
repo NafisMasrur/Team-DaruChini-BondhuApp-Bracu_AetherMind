@@ -5,12 +5,13 @@
   const ICON = {
     home: '<path d="M4 10.5 12 4l8 6.5v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/>',
     inst: '<path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/>',
+    teachers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M17 11v6M14 14h6"/>',
     exams: '<path d="M7 3h10v18H7zM10 8h4M10 12h4M10 16h2"/>',
     report: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     learn: '<path d="M2 8l10-5 10 5-10 5L2 8Zm4 2v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
   const DEMO = [{label: '🎓 তাসনিম (ডেমো)', phone: '01999000001', pin: '2468'}, {label: '📝 লাইভ পরীক্ষা: Demo Student', phone: '01700000003', pin: '3333'}];   // seeded local demo accounts
-  const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
+  const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
   let mine = null, current = null, view = 'home', instTab = 'attendance';
   let sitting = null, timer = null, offset = 0, saveQueue = Promise.resolve(), saveError = false;
   const recoveryCache = {};
@@ -39,7 +40,7 @@
     section.replaceChildren(Portal.skeleton(name === 'report' || name === 'profile' ? 'list' : 'cards'));
     const out = document.createElement('div');
     try {
-      await ({home: renderHome, inst: renderInst, exams: renderExams, report: renderReport, learn: renderLearn, profile: renderProfile})[name](out);
+      await ({home: renderHome, inst: renderInst, teachers: window.StudentTeachers.render, exams: renderExams, report: renderReport, learn: renderLearn, profile: renderProfile})[name](out);
     } catch (e) {
       if (ticket !== renderTicket) return;
       if (e.session) throw e;
@@ -311,6 +312,15 @@
     box.addEventListener('toggle',load);load();
     return box;
   }
+  function mockPrint(result) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'small ghost';
+    const full = result.cq || result.paper;
+    button.textContent = full ? 'উত্তরসহ প্রিন্ট / PDF' : 'ভুল ও বাদ পড়া প্রশ্ন উত্তরসহ প্রিন্ট';
+    button.onclick = () => printBondhuQuestions(result.topic, full || result.misses);
+    return button;
+  }
   function mockHistory() {
     const card = document.createElement('div');
     card.className = 'panel';
@@ -326,6 +336,7 @@
       line.textContent = new Date(r.at).toLocaleDateString('bn-BD') + ' · ' + r.topic + ' · ' + bn(r.score) + '/' + bn(r.total);
       if(r.cq)line.textContent+=' অংশের উত্তর দিয়েছ · পূর্ণমান '+bn(r.cq.length*10);
       card.append(line,r.cq?cqReview(r):mockReview(r));
+      if (r.cq || r.paper || r.misses?.length) line.append(' ',mockPrint(r));
       if (current && !r.cq) line.append(' ', SUP.shareButton(r));
     }
     return card;
@@ -545,11 +556,11 @@
 
   // ------------------------------------------------------------ Learn
   async function renderLearn(box) {
-    const items = [['🤖', 'AI help', 'প্রশ্ন লেখো বা ছবি দাও, Bondhu ধাপে ধাপে বোঝাবে।', '/'],
-      ['💡', 'Concept', 'NCTB বই অনুযায়ী অধ্যায়ের মূল ধারণা।', '/'],
-      ['▶', 'Video', 'প্রতিটি প্রশ্নের ধরনের জন্য বাছাই করা ভিডিও।', '/'],
+    const items = [['🤖', 'AI help', 'প্রশ্ন লেখো বা ছবি দাও, Bondhu ধাপে ধাপে বোঝাবে।', '/#chat'],
+      ['💡', 'Concept', 'NCTB বই অনুযায়ী অধ্যায়ের মূল ধারণা।', '/#chat'],
+      ['▶', 'Video', 'প্রতিটি প্রশ্নের ধরনের জন্য বাছাই করা ভিডিও।', '/lessons.html'],
       ['🔬', 'Simulation', 'উচ্চতা ও কোণ, Ohm-এর সূত্র, গতি আর আরও অনেক কিছু হাতে-কলমে।', 'sims.html'],
-      ['✍', 'Practice', 'দুর্বল অধ্যায়ে নতুন সংখ্যার প্রশ্নে অনুশীলন।', '/'],
+      ['✍', 'Practice', 'দুর্বল অধ্যায়ে নতুন সংখ্যার প্রশ্নে অনুশীলন।', '/questions?mode=student'],
       ['📚', 'প্রশ্ন ব্যাংক', 'প্রতিটি অধ্যায়ে রেডিমেড ৩০ MCQ + ৫ সৃজনশীল প্রশ্ন, আর নিজে প্রশ্ন বানিয়ে অনুশীলন।', 'questions.html?mode=student']];
     box.innerHTML = `<p>এগুলো সবার জন্য খোলা, প্রতিষ্ঠানে যোগ দেওয়ার আগেও।</p><div class="grid">${items.map(([i, t, d, h]) => `<a class="card" href="${h}" style="text-decoration:none"><div style="font-size:26px">${i}</div><h3>${t}</h3><p class="tight">${d}</p></a>`).join('')}</div>`;
     const c = await creditLine(); c.style.marginTop = '16px'; box.append(c);
@@ -570,6 +581,10 @@
   // ------------------------------------------------------------ start
   buildNav();
   async function boot() {
+    if (new URLSearchParams(location.search).get('next')==='home' && !location.hash) {
+      location.replace('/#home');
+      return;
+    }
     try { await load(); }
     catch (error) {
       if (error.status !== 401) {
@@ -754,6 +769,7 @@
           form.prepend(cqReview(result,true));
         }else{
           result.topic='MCQ · '+topic;
+          result.paper=questions.map(q=>({text:q.stem.bn,opts:q.opts,correct:q.correct,steps:q.steps,concept:q.hint?.bn}));
           form.prepend(mockReview(result,true));
         }
         try {
@@ -767,6 +783,7 @@
         again.type = 'button';
         again.textContent = 'নতুন মক পরীক্ষা';
         again.onclick = () => setup(false);
+        again.before(mockPrint(result));
         modal.scrollTop = 0;
       }
       form.onsubmit = e => { e.preventDefault(); finish(); };
@@ -784,5 +801,15 @@
     setup(writing);
   }
 
-  if (Portal.token()) safe(boot)(); else Portal.authForm(boot, 'আমার প্রতিষ্ঠান', DEMO);
+  (async () => {
+    const uid = new URLSearchParams(location.search).get('demo_uid');
+    if (uid) {
+      try {
+        const res = await api('/api/demo/token', 'POST', {user_id: Number(uid)});
+        Portal.setToken(res.token, true);
+        history.replaceState(null, '', location.pathname);
+      } catch (e) { toast(e.message, true); }
+    }
+    if (Portal.token()) safe(boot)(); else Portal.authForm(boot, 'শিক্ষার্থী হিসেবে লগইন', DEMO);
+  })();
 })();

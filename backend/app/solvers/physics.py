@@ -59,7 +59,7 @@ MOTION_VARS = [
     V("s", "len", ["distance", "দূরত্ব", "দূরত্ব", "durotto", "displacement", "সরণ", "travels", "অতিক্রম", "how far"], "দূরত্ব", "distance"),
 ]
 register_topic(Topic("phy_motion", 2, PHY, "সমত্বরণ গতির সমীকরণ", "Equations of uniformly accelerated motion",
-    ["acceleration", "ত্বরণ", "velocity", "বেগ", "speed", "from rest", "স্থির অবস্থা", "retardation", "মন্দন", "tworon", "beg"],
+    ["accelerat", "ত্বরণ", "velocity", "বেগ", "speed", "from rest", "স্থির অবস্থা", "retardation", "মন্দন", "tworon", "beg"],
     MOTION_VARS,
     [Formula("v = u + at", E(S("v"), S("u") + S("a") * S("t"))),
      Formula("s = ut + ½at²", E(S("s"), S("u") * S("t") + S("a") * S("t") ** 2 / 2)),
@@ -71,7 +71,7 @@ register_topic(Topic("phy_motion", 2, PHY, "সমত্বরণ গতির �
     presets=[(REST, {"u": 0.0}), (STOP, {"v": 0.0})], needs=2))
 
 register_topic(Topic("phy_speed", 2, PHY, "দ্রুতি, দূরত্ব ও সময়", "Speed, distance and time",
-    ["average speed", "গড় দ্রুতি", "uniform speed", "uniform velocity", "সুষম দ্রুতি", "সুষম বেগ", "দ্রুতি", "speed"],
+    ["average speed", "গড় দ্রুতি", "uniform speed", "uniform velocity", "সুষম দ্রুতি", "সুষম বেগ", "দ্রুতি", "speed", "how far", "how long"],
     [V("v", "vel", ["speed", "velocity", "দ্রুতি", "বেগ", "druti"], "দ্রুতি", "speed"), V("s", "len", ["distance", "দূরত্ব", "দূরত্ব", "how far"], "দূরত্ব", "distance"),
      V("t", "time", ["time", "সময়", "সময়", "how long"], "সময়", "time")],
     [Formula("v = s / t", E(S("v"), S("s") / S("t")))],

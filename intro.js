@@ -410,3 +410,18 @@
 
   window.BondhuIntro = { play, close, maybeAutoplay, hasSeen, reset, SEEN_KEY };
 })();
+
+(() => {
+  const stage = document.querySelector('.orbit-stage');
+  if (!stage) return;
+  stage.addEventListener('pointermove', e => {
+    if(e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = stage.getBoundingClientRect();
+    stage.style.setProperty('--pitch', (0.5-(e.clientY-r.top)/r.height)*48+'deg');
+    stage.style.setProperty('--yaw', ((e.clientX-r.left)/r.width-0.5)*60+'deg');
+  });
+  stage.addEventListener('pointerleave', () => {
+    stage.style.removeProperty('--pitch');
+    stage.style.removeProperty('--yaw');
+  });
+})();

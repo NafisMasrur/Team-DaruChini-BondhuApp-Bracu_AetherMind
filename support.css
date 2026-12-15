@@ -143,3 +143,35 @@ table.heat th,table.heat th small{text-transform:none;letter-spacing:0}
 .sup-head h2{min-width:0;overflow-wrap:anywhere}
 .sup-head button{flex:none}
 @media (max-width:760px){.res-kpi{grid-template-columns:1fr 1fr}.res-kpi .card:last-child{grid-column:1/-1}.sup-head h2{font-size:16px}}
+
+/* Keep inbox entries readable even under the portal's primary button styles. */
+.support-inbox{font-family:'Hind Siliguri',system-ui,sans-serif;letter-spacing:normal}
+.support-inbox .inbox-intro{font-size:16px;line-height:1.65;color:#40506b;margin:0 0 14px}
+.support-inbox .inbox-filters{gap:8px;margin-bottom:18px}
+.support-inbox .inbox-filters button{font:600 14px/1.45 'Hind Siliguri',sans-serif;letter-spacing:normal;min-height:38px;padding:8px 14px}
+body .panel.support-inbox button.inbox-row{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;
+ gap:8px 18px;padding:16px 19px;margin:0 0 12px;
+ color:#182344;background:#fff;border:1px solid #d9e0ee;border-radius:15px;
+ box-shadow:0 2px 5px #18234406;filter:none;scale:1;transform:none;
+ font:400 16px/1.55 'Hind Siliguri',system-ui,sans-serif;letter-spacing:normal;
+ transition:background-color .16s,border-color .16s,box-shadow .16s
+}
+body .panel.support-inbox button.inbox-row.fresh{border-left:4px solid #5347ce;padding-left:16px;background:#f8f9ff}
+body .panel.support-inbox button.inbox-row:is(:hover,:focus-visible){background:#f1f4ff;border-color:#938ee5;box-shadow:0 4px 14px #30247610}
+body .panel.support-inbox button.inbox-row:active{background:#e7eaff}
+.support-inbox .inbox-student{overflow-wrap:anywhere}
+.support-inbox .inbox-student strong{font-weight:600;font-size:19px;margin-right:8px}
+.support-inbox .inbox-topic{color:#37328c;font-weight:600}
+.support-inbox .inbox-row .meta{font:400 14px/1.6 'Hind Siliguri',sans-serif;color:#52617a}
+.support-inbox .inbox-state{text-align:right}
+.support-inbox .inbox-state .chip{font-size:14px;margin-bottom:4px}
+.support-inbox .inbox-row .last{font-size:16px;line-height:1.65;color:#34435c;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media(max-width:620px){
+ .support-inbox .inbox-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}
+ .support-inbox .inbox-filters button{flex:none;white-space:nowrap}
+ body .panel.support-inbox button.inbox-row{grid-template-columns:minmax(0,1fr);padding:14px}
+ .support-inbox .inbox-state{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;flex-wrap:wrap}
+ .support-inbox .inbox-state br{display:none}
+ .support-inbox .inbox-student strong{display:block}
+}

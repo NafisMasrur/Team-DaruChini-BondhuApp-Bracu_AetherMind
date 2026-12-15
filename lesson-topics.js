@@ -3860,7 +3860,47 @@ window.LESSON_TOPICS={
   "গতির সমীকরণ": {},
   "প্রাসের পাল্লা": {},
   "সর্বোচ্চ উচ্চতা": {},
-  "বেগ-সময় লেখচিত্র": {}
+  "বেগ-সময় লেখচিত্র": {},
+  "Start": {
+   "start": 0,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "সরলপথে বস্তুর গতি": {
+   "start": 293,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "পড়ন্ত বস্তুর সূত্র": {
+   "start": 669,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "নিক্ষিপ্ত বস্তুর সূত্র": {
+   "start": 858,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "Graph / গ্রাফ": {
+   "start": 1296,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "বোর্ড প্রশ্ন সমাধান": {
+   "start": 2092,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "বৃত্তাকার গতি": {
+   "start": 2471,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "প্রাসের গতি (Projectile Motion)": {
+   "start": 3556,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "সৃজনশীল বোর্ড প্রশ্ন": {
+   "start": 5071,
+   "videoId": "eH-RHzVgLT8"
+  },
+  "বুলেট-তক্তা সংক্রান্ত সমস্যা": {
+   "start": 7126,
+   "videoId": "eH-RHzVgLT8"
+  }
  },
  "hsc-physics-1-4": {
   "ঘর্ষণ বল": {},
@@ -3884,13 +3924,116 @@ window.LESSON_TOPICS={
   "পরিবর্তনশীল বলের কাজ": {},
   "গতিশক্তি": {},
   "বিভবশক্তি": {},
-  "ক্ষমতা ও দক্ষতা": {}
+  "ক্ষমতা ও দক্ষতা": {},
+  "কাজ নির্ণয় | Work": {
+   "start": 54,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "ধনাত্মক, ঋণাত্মক ও শূন্য কাজ": {
+   "start": 311,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "ধ্রুব বল দ্বারা কৃতকাজ": {
+   "start": 694,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "প্র‍্যাক্টিস প্রোবলেম": {
+   "start": 859,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "অনেকগুলো ধ্রুব বল দ্বারা কৃতকাজ": {
+   "start": 1040,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "পরিবর্তনশীল বল | Variable Force": {
+   "start": 2282,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "স্প্রিং বল | Spring Force": {
+   "start": 3110,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "CQ সলভ": {
+   "start": 3623,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "MCQ সলভিং": {
+   "start": 3925,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "সংরক্ষণশীল বল | Conservative Force": {
+   "start": 4147,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "অসংরক্ষণশীল বল": {
+   "start": 4381,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "শক্তি | Energy": {
+   "start": 4568,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "গতিশক্তি | Kinetic Energy": {
+   "start": 4618,
+   "videoId": "smEzjF7b-Sc"
+  },
+  "গতিশক্তি ও ভরবেগ এর ম্যাথ": {
+   "start": 4722,
+   "videoId": "smEzjF7b-Sc"
+  }
  },
  "hsc-physics-1-6": {
   "মহাকর্ষ ক্ষেত্র": {},
   "অভিকর্ষজ ত্বরণ": {},
-  "মুক্তিবেগ": {},
-  "উপগ্রহের কক্ষপথ": {}
+  "মুক্তিবেগ": {
+   "start": 5737,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "উপগ্রহের কক্ষপথ": {},
+  "গ্যালিলিও এর সূত্র": {
+   "start": 201,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "মহাকর্ষ সূত্র": {
+   "start": 788,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "সাম্যাবস্থা": {
+   "start": 1220,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "মহাকর্ষ প্রাবল্য": {
+   "start": 1860,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "প্রাবল্যের Admission MCQ": {
+   "start": 3560,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "মহাকর্ষীয় বিভব": {
+   "start": 4280,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "বিভব Admission MCQ": {
+   "start": 4920,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "প্রাবল্য ও বিভব বোর্ড CQ": {
+   "start": 5860,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "Satellite": {
+   "start": 6325,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "সম্পূর্ণ অধ্যায়ের Summary note": {
+   "start": 6780,
+   "videoId": "2tpVLOX3Ep8"
+  },
+  "Satellite বোর্ড CQ সলভ": {
+   "start": 7040,
+   "videoId": "2tpVLOX3Ep8"
+  }
  },
  "hsc-physics-1-7": {
   "স্থিতিস্থাপকতা": {},
@@ -3901,7 +4044,63 @@ window.LESSON_TOPICS={
  "hsc-physics-1-8": {
   "সরল ছন্দিত গতি": {},
   "স্প্রিংয়ের দোলন": {},
-  "সরল দোলক": {}
+  "সরল দোলক": {},
+  "Periodic motion defined": {
+   "start": 465,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Understanding oscillation": {
+   "start": 788,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Types of motion analysis": {
+   "start": 1047,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Position and force concepts": {
+   "start": 1497,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Analyzing motion cycles": {
+   "start": 1737,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Simple harmonic motion": {
+   "start": 2202,
+   "videoId": "P2jtXpESVd4"
+  },
+  "SHM examples and types": {
+   "start": 2874,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Damped and forced oscillations": {
+   "start": 3319,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Motion equations and graphs": {
+   "start": 3781,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Vector representation in SHM": {
+   "start": 4673,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Frequency and period calculations": {
+   "start": 5628,
+   "videoId": "P2jtXpESVd4"
+  },
+  "SHM formulas and applications": {
+   "start": 6370,
+   "videoId": "P2jtXpESVd4"
+  },
+  "SHM differential equation": {
+   "start": 6970,
+   "videoId": "P2jtXpESVd4"
+  },
+  "Conclusion and next steps": {
+   "start": 7200,
+   "videoId": "P2jtXpESVd4"
+  }
  },
  "hsc-physics-1-9": {
   "তরঙ্গের সমীকরণ": {},
@@ -3912,7 +4111,63 @@ window.LESSON_TOPICS={
  "hsc-physics-1-10": {
   "আদর্শ গ্যাস সমীকরণ": {},
   "গড় বর্গবেগের বর্গমূল": {},
-  "আর্দ্রতা": {}
+  "আর্দ্রতা": {},
+  "গুরুত্বপূর্ণ রাশিসমূহ": {
+   "start": 99,
+   "videoId": "oaisKu1kM2M"
+  },
+  "PV এর সমীকরণ | Ideal Gas Equation": {
+   "start": 678,
+   "videoId": "oaisKu1kM2M"
+  },
+  "বয়েলের সূত্র | Boyle's Law": {
+   "start": 1620,
+   "videoId": "oaisKu1kM2M"
+  },
+  "চার্লসের সূত্র | Charles's Law": {
+   "start": 2751,
+   "videoId": "oaisKu1kM2M"
+  },
+  "গে লুসাক / রেনোর / চাপীয় সূত্র": {
+   "start": 4086,
+   "videoId": "oaisKu1kM2M"
+  },
+  "CQ Solving": {
+   "start": 5071,
+   "videoId": "oaisKu1kM2M"
+  },
+  "গ্যাসের গতিতত্ত্ব | Kinetic Theory of Gases": {
+   "start": 6479,
+   "videoId": "oaisKu1kM2M"
+  },
+  "গ্যাসের অণুর বেগ | RMS Speed": {
+   "start": 6811,
+   "videoId": "oaisKu1kM2M"
+  },
+  "গতিতত্ত্বের সাহায্যে গ্যাসের সূত্র": {
+   "start": 7599,
+   "videoId": "oaisKu1kM2M"
+  },
+  "স্বাধীনতার মাত্রা | Degrees of Freedom": {
+   "start": 8155,
+   "videoId": "oaisKu1kM2M"
+  },
+  "শক্তির সমবিভাজন নীতি": {
+   "start": 8678,
+   "videoId": "oaisKu1kM2M"
+  },
+  "MCQ, CQ": {
+   "start": 9021,
+   "videoId": "oaisKu1kM2M"
+  },
+  "গড় মুক্তপথ | Mean Free Path": {
+   "start": 10416,
+   "videoId": "oaisKu1kM2M"
+  },
+  "বাষ্প ও গ্যাসের মধ্যে মৌলিক পার্থক্য": {
+   "start": 11615,
+   "videoId": "oaisKu1kM2M"
+  }
  },
  "hsc-physics-2-1": {
   "তাপমাত্রার স্কেল": {},
@@ -3932,7 +4187,51 @@ window.LESSON_TOPICS={
   "কুলম্বের সূত্র": {},
   "তড়িৎ ক্ষেত্র": {},
   "তড়িৎ বিভব": {},
-  "ধারকের সমবায়": {}
+  "ধারকের সমবায়": {},
+  "Chapter Mapping": {
+   "start": 85,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "আধানের কোয়ান্টায়ন | Quantization of Charge": {
+   "start": 141,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "কুলম্বের সূত্র | Coulomb's Law": {
+   "start": 510,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "আধানের তলমাত্রিক ঘনত্ব": {
+   "start": 1800,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "তড়িৎ ক্ষেত্র ও তড়িৎ প্রাবল্য | Electric Field": {
+   "start": 2124,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "তড়িৎ বিভব | Electric Potential": {
+   "start": 6690,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "তড়িৎ ফ্লাক্স | Electric Flux": {
+   "start": 10117,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "গাউসের সূত্র | Gauss's Law (আগে তড়িৎ ফ্লাক্স টপিকটা দেখবে)": {
+   "start": 11236,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "গোলক, অসীম তার ও তলের জন্য প্রাবল্য ও বিভব": {
+   "start": 11961,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "তড়িৎ দ্বিমেরু | Electric Dipole": {
+   "start": 17060,
+   "videoId": "iRB2m5Q-XlI"
+  },
+  "ধারক | Capacitor": {
+   "start": 19463,
+   "videoId": "iRB2m5Q-XlI"
+  }
  },
  "hsc-physics-2-3": {
   "ওহমের সূত্র": {},
@@ -3962,7 +4261,35 @@ window.LESSON_TOPICS={
   "ফ্যারাডের সূত্র": {},
   "লেন্‌জের সূত্র": {},
   "স্বকীয় আবেশ": {},
-  "পরিবর্তী প্রবাহের কার্যকর মান": {}
+  "পরিবর্তী প্রবাহের কার্যকর মান": {},
+  "চৌম্বক ফ্লাক্স ও ফ্যারাডের সূত্র": {
+   "start": 157,
+   "videoId": "vEZH4PlOPhY"
+  },
+  "চৌম্বক ফ্লাক্স": {
+   "start": 529,
+   "videoId": "vEZH4PlOPhY"
+  },
+  "আবিষ্ট তড়িচ্চালক শক্তি ও প্রবাহ": {
+   "start": 1290,
+   "videoId": "vEZH4PlOPhY"
+  },
+  "স্বকীয় আবেশ ও পারস্পরিক আবেশ": {
+   "start": 4340,
+   "videoId": "vEZH4PlOPhY"
+  },
+  "পরিবর্তী প্রবাহের সমীকরণ (AC Current)": {
+   "start": 6660,
+   "videoId": "vEZH4PlOPhY"
+  },
+  "সম্পূর্ণ অধ্যায়ের Summary": {
+   "start": 7800,
+   "videoId": "vEZH4PlOPhY"
+  },
+  "সকল বোর্ড CQ+MCQ সলভ": {
+   "start": 8160,
+   "videoId": "vEZH4PlOPhY"
+  }
  },
  "hsc-physics-2-6": {
   "দর্পণের সূত্র": {},
@@ -3973,12 +4300,119 @@ window.LESSON_TOPICS={
  "hsc-physics-2-7": {
   "ব্যতিচার": {},
   "অপবর্তন": {},
-  "সমবর্তন": {}
+  "সমবর্তন": {
+   "start": 9498,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "তরঙ্গ (দশা পার্থক্য ও পথ পার্থক্য)": {
+   "start": 160,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "সুসঙ্গত উৎস": {
+   "start": 818,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "আলোর ব্যতিচার": {
+   "start": 1145,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "ইয়ং-এর দ্বি-চিড় পরীক্ষা": {
+   "start": 2103,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "বোর্ড প্রশ্ন দ্বি-চিড় পরীক্ষা": {
+   "start": 3965,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "তীব্রতা(Intensity)": {
+   "start": 6391,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "অপবর্তন(Diffraction)": {
+   "start": 7397,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "অপবর্তন গ্রেটিং": {
+   "start": 8648,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "বোর্ড প্রশ্ন অপবর্তন": {
+   "start": 8917,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "অধ্যায়ের সকল সুত্র": {
+   "start": 9950,
+   "videoId": "rHEKPRvLw0g"
+  },
+  "হাইগেনস-এর নীতি": {
+   "start": 10000,
+   "videoId": "rHEKPRvLw0g"
+  }
  },
  "hsc-physics-2-8": {
   "সময় প্রসারণ": {},
   "ভর ও শক্তি": {},
-  "আলোক তড়িৎ ক্রিয়া": {}
+  "আলোক তড়িৎ ক্রিয়া": {},
+  "আপেক্ষিকতা": {
+   "start": 78,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "কাল দীর্ঘায়ন": {
+   "start": 738,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "বোর্ড প্রশ্ন(কাল দীর্ঘায়ন)": {
+   "start": 990,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "দৈর্ঘ্য সংকোচন ও ভর বৃদ্ধি": {
+   "start": 1248,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "বোর্ড প্রশ্ন দৈর্ঘ্য সংকোচন \\u0026 ভর বৃদ্ধি )": {
+   "start": 1713,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "বোর্ড প্রশ্ন (CQ \\u0026 MCQ)": {
+   "start": 2907,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "ভরবেগ": {
+   "start": 4291,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "ভরশক্তি সম্পর্ক": {
+   "start": 4453,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "বোর্ড প্রশ্ন (ভরশক্তি)": {
+   "start": 4995,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "আপেক্ষিক শক্তি ও আপেক্ষিক ভরবেগ সম্পর্ক": {
+   "start": 5143,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "আলোর দ্বৈত ধর্ম": {
+   "start": 5412,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "ফোটনের শক্তি": {
+   "start": 5886,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "X-Ray": {
+   "start": 6424,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "ফটো তড়িৎ ক্রিয়া": {
+   "start": 7427,
+   "videoId": "QH_JXl5u7TI"
+  },
+  "কৃষ্ণ বস্তুর বিকিরণ": {
+   "start": 9487,
+   "videoId": "QH_JXl5u7TI"
+  }
  },
  "hsc-physics-2-9": {
   "বোর মডেল": {},
@@ -3987,10 +4421,69 @@ window.LESSON_TOPICS={
   "বন্ধন শক্তি": {}
  },
  "hsc-physics-2-10": {
-  "ডায়োড": {},
+  "ডায়োড": {
+   "start": 2391,
+   "videoId": "empCP3CgNf0"
+  },
   "রেক্টিফায়ার": {},
   "ট্রানজিস্টর": {},
-  "লজিক গেট": {}
+  "লজিক গেট": {},
+  "ব্যান্ড থিউরি": {
+   "start": 120,
+   "videoId": "empCP3CgNf0"
+  },
+  "ব্যান্ড থিউরি MCQ": {
+   "start": 1205,
+   "videoId": "empCP3CgNf0"
+  },
+  "সেমিকন্ডাক্টর": {
+   "start": 1292,
+   "videoId": "empCP3CgNf0"
+  },
+  "ডোপিং": {
+   "start": 1538,
+   "videoId": "empCP3CgNf0"
+  },
+  "p type N type": {
+   "start": 1943,
+   "videoId": "empCP3CgNf0"
+  },
+  "রিভার্স বায়াস": {
+   "start": 3440,
+   "videoId": "empCP3CgNf0"
+  },
+  "জেনার প্রভাব": {
+   "start": 3744,
+   "videoId": "empCP3CgNf0"
+  },
+  "রেকটিফায়ার": {
+   "start": 4759,
+   "videoId": "empCP3CgNf0"
+  },
+  "হাফ ওয়েব রেকটিফায়ার": {
+   "start": 4904,
+   "videoId": "empCP3CgNf0"
+  },
+  "ফুল ওয়েব রেক্টিফায়ার": {
+   "start": 5150,
+   "videoId": "empCP3CgNf0"
+  },
+  "ব্রিজ রেক্টিফায়ার ডায়োড (বোর্ড সিকিউ)": {
+   "start": 5328,
+   "videoId": "empCP3CgNf0"
+  },
+  "ডায়ড (বোর্ড সিকিউ)": {
+   "start": 5566,
+   "videoId": "empCP3CgNf0"
+  },
+  "ডায়োড (বোর্ড এমসিকিউ)": {
+   "start": 5657,
+   "videoId": "empCP3CgNf0"
+  },
+  "বোর্ড সিকিউ সলভ": {
+   "start": 6338,
+   "videoId": "empCP3CgNf0"
+  }
  },
  "hsc-physics-2-11": {
   "নক্ষত্রের বিবর্তন": {},
@@ -4000,7 +4493,43 @@ window.LESSON_TOPICS={
  "hsc-chemistry-1-1": {
   "নিরাপত্তা চিহ্ন": {},
   "পরিমাপক যন্ত্র": {},
-  "পরীক্ষাগারের সতর্কতা": {}
+  "পরীক্ষাগারের সতর্কতা": {},
+  "1.50 - Introduction": {
+   "start": 0,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "ল্যাবরেটরির ব্যবহার বিধি": {
+   "start": 111,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "গ্লাস সামগ্রী ব্যবহারের কৌশল": {
+   "start": 869,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "পল পুঙ্গি ও ডিজিটাল ব্যালেন্স": {
+   "start": 1721,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "আয়তনমিতিক ফ্লাস্ক, ব্যুরেট ও পিপেট": {
+   "start": 3311,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "বুনসেন বার্নার পদ্ধতি": {
+   "start": 5596,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "তাপ দেওয়ার কৌশল": {
+   "start": 5812,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "পরিবেশের উপর রাসায়নিক দ্রব্যের সংরক্ষণ ও ব্যবহার": {
+   "start": 6101,
+   "videoId": "1dd-SWeOjCg"
+  },
+  "সেমিমাইক্রো ও মাইক্রো পদ্ধতি": {
+   "start": 6371,
+   "videoId": "1dd-SWeOjCg"
+  }
  },
  "hsc-chemistry-1-2": {
   "কোয়ান্টাম সংখ্যা": {},
@@ -4010,7 +4539,67 @@ window.LESSON_TOPICS={
  "hsc-chemistry-1-3": {
   "পর্যায়বৃত্ত ধর্ম": {},
   "সংকরায়ন": {},
-  "আণবিক আকৃতি": {}
+  "আণবিক আকৃতি": {},
+  "Introduction [কেন করবে এই ক্লাস]": {
+   "start": 0,
+   "videoId": "aQtguppZHug"
+  },
+  "High Frequency Topic List": {
+   "start": 157,
+   "videoId": "aQtguppZHug"
+  },
+  "পর্যায় সারণি [Periodic Table]": {
+   "start": 228,
+   "videoId": "aQtguppZHug"
+  },
+  "ইলেকট্রন বিন্যাস [Electron Configuaration]": {
+   "start": 1453,
+   "videoId": "aQtguppZHug"
+  },
+  "s & p block মৌল": {
+   "start": 2675,
+   "videoId": "aQtguppZHug"
+  },
+  "d block element": {
+   "start": 5330,
+   "videoId": "aQtguppZHug"
+  },
+  "Oxides": {
+   "start": 8429,
+   "videoId": "aQtguppZHug"
+  },
+  "Hydrolysis [আর্দ্রবিশ্লেষণ]": {
+   "start": 9184,
+   "videoId": "aQtguppZHug"
+  },
+  "পর্যায়বৃত্ত ধর্ম [আয়নিকরণ শক্তি, ইলেকট্রন আসক্তি, আকার]": {
+   "start": 9729,
+   "videoId": "aQtguppZHug"
+  },
+  "সমযোজী বন্ধন [Covalent Bond]": {
+   "start": 12006,
+   "videoId": "aQtguppZHug"
+  },
+  "সংকরায়ন [ Hybridization]": {
+   "start": 12585,
+   "videoId": "aQtguppZHug"
+  },
+  "আয়নিক যৌগ ও পোলারায়ন [Ionic Bond & Polarization]": {
+   "start": 16062,
+   "videoId": "aQtguppZHug"
+  },
+  "Polarity": {
+   "start": 16835,
+   "videoId": "aQtguppZHug"
+  },
+  "Hydrogen Bonding": {
+   "start": 17913,
+   "videoId": "aQtguppZHug"
+  },
+  "অজৈব যৌগের নামকরণ": {
+   "start": 18781,
+   "videoId": "aQtguppZHug"
+  }
  },
  "hsc-chemistry-1-4": {
   "বিক্রিয়ার হার": {},
@@ -4040,7 +4629,23 @@ window.LESSON_TOPICS={
   "নামকরণ": {},
   "সমাণুতা": {},
   "কার্যকরী মূলক": {},
-  "জৈব রূপান্তর": {}
+  "জৈব রূপান্তর": {},
+  "Nomenclature and compounds": {
+   "start": 666,
+   "videoId": "1dUlrue7rMk"
+  },
+  "Functional groups": {
+   "start": 1442,
+   "videoId": "1dUlrue7rMk"
+  },
+  "Reaction mechanisms": {
+   "start": 2112,
+   "videoId": "1dUlrue7rMk"
+  },
+  "Advanced organic concepts": {
+   "start": 3016,
+   "videoId": "1dUlrue7rMk"
+  }
  },
  "hsc-chemistry-2-3": {
   "মোল গণনা": {},
@@ -4081,7 +4686,47 @@ window.LESSON_TOPICS={
  "hsc-higher_math-1-2": {
   "একক ভেক্টর": {},
   "স্কেলার গুণন": {},
-  "ভেক্টর গুণন": {}
+  "ভেক্টর গুণন": {},
+  "লব্ধি নির্ণয় | Resultant of Vectors": {
+   "start": 114,
+   "videoId": "pc42PaR2OE8"
+  },
+  "নদী-নৌকা | River-Boat Problems": {
+   "start": 3064,
+   "videoId": "pc42PaR2OE8"
+  },
+  "আপেক্ষিক বেগ | Relative Velocity": {
+   "start": 5786,
+   "videoId": "pc42PaR2OE8"
+  },
+  "ভেক্টর গুণ | Vector Multiplication": {
+   "start": 8896,
+   "videoId": "pc42PaR2OE8"
+  },
+  "ডট গুণ | Dot Product": {
+   "start": 9053,
+   "videoId": "pc42PaR2OE8"
+  },
+  "ক্রস গুণ | Cross Product": {
+   "start": 11016,
+   "videoId": "pc42PaR2OE8"
+  },
+  "ভেক্টর ক্যালকুলাস | Vector Calculus": {
+   "start": 12712,
+   "videoId": "pc42PaR2OE8"
+  },
+  "গ্রেডিয়েন্ট | Gradient": {
+   "start": 13103,
+   "videoId": "pc42PaR2OE8"
+  },
+  "ডাইভারজেন্স | Divergence": {
+   "start": 13459,
+   "videoId": "pc42PaR2OE8"
+  },
+  "কার্ল | Curl": {
+   "start": 13831,
+   "videoId": "pc42PaR2OE8"
+  }
  },
  "hsc-higher_math-1-3": {
   "মধ্যবিন্দু": {},
@@ -4100,12 +4745,136 @@ window.LESSON_TOPICS={
  "hsc-higher_math-1-4": {
   "কেন্দ্র ও ব্যাসার্ধ": {},
   "তিন বিন্দুগামী বৃত্ত": {},
-  "স্পর্শকের সমীকরণ": {}
+  "স্পর্শকের সমীকরণ": {},
+  "বৃত্ত কি?": {
+   "start": 20,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "মূলবিন্দু কেন্দ্র এবং a ব্যাসার্ধ বিশিষ্ট বৃত্তের সমীকরণ": {
+   "start": 82,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "বৃত্তের সাধারণ সমীকরণ": {
+   "start": 195,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "বৃত্তের সমীকরণ চেনার উপায়": {
+   "start": 686,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "বৃত্তের সাপেক্ষে একটি বিন্দুর অবস্থান নির্ণয়": {
+   "start": 782,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "মূলবিন্দুগামী বৃত্ত": {
+   "start": 990,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "বৃত্ত কর্তৃক x / y অক্ষের ছেদাংশ নির্ণয়": {
+   "start": 1073,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "বৃত্ত x / y / উভয় অক্ষকে স্পর্শ করলে শর্ত": {
+   "start": 1504,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "বৃত্তের কেন্দ্রে x / y অক্ষের উপর অবস্থিত হলে": {
+   "start": 2041,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "দুইটি বিন্দুকে ব্যাসের প্রান্ত বিন্দু ধরে বৃত্তের সমীকরণ": {
+   "start": 2105,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "একটি বৃত্ত এবং একটি সরলরেখার ছেদবিন্দুগামী বৃত্তের সমীকরণ": {
+   "start": 2325,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "দুইটি বৃত্তের ছেদবিন্দুগামী বৃত্তের সমীকরণ": {
+   "start": 2422,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "দুইটি বৃত্ত পরস্পরকে স্পর্শ করার শর্ত।": {
+   "start": 2456,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "অন্যান্য সূত্র": {
+   "start": 2630,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "Math-1": {
+   "start": 3117,
+   "videoId": "UlGw2RcJG1o"
+  },
+  "Math-2": {
+   "start": 3214,
+   "videoId": "UlGw2RcJG1o"
+  }
  },
  "hsc-higher_math-1-5": {
   "বিন্যাস": {},
   "সমাবেশ": {},
-  "বৃত্তাকার বিন্যাস": {}
+  "বৃত্তাকার বিন্যাস": {},
+  "ক্লাসের ভূমিকা ও বিন্যাস-সমাবেশের ভয় দূর করার টিপস": {
+   "start": 0,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "গণনা ও যোগের গুণন বিধি (Fundamental Principles)": {
+   "start": 320,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "ফ্যাক্টোরিয়াল (Factorial) কী এবং কেন?": {
+   "start": 945,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "বিন্যাস (Permutation) বেসিক ও nPr সূত্রের ব্যাখ্যা": {
+   "start": 1530,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "পুনরাবৃত্তি মূলক বিন্যাস ও শব্দের বিন্যাস": {
+   "start": 2410,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "স্বরবর্ণ একত্রে রাখা এবং না রাখার সব নিয়ম": {
+   "start": 3495,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "সংখ্যার গঠন সংক্রান্ত সমস্যা (০ থাকা ও না থাকা)": {
+   "start": 4540,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "চক্র বিন্যাস (Circular Permutation)": {
+   "start": 5700,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "সমাবেশ (Combination) বেসিক ও বাছাই করার নিয়ম": {
+   "start": 6620,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "কমিটি গঠন ও দল নির্বাচন সংক্রান্ত সমস্যা": {
+   "start": 7845,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "জ্যামিতিক সমাবেশ (ত্রিভুজ, বহুভুজ ও কর্ণের সংখ্যা)": {
+   "start": 9015,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "বিন্যাস ও সমাবেশের মিক্সড প্রবলেম সলভ": {
+   "start": 10200,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "বোর্ড পরীক্ষার সৃজনশীল (CQ) সমাধান": {
+   "start": 11430,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "সুপার ফাস্ট MCQ শর্টকাট হ্যাকস": {
+   "start": 12615,
+   "videoId": "wKw0PkyLVVY"
+  },
+  "রিভিশন গাইড ও সমাপনী বক্তব্য": {
+   "start": 13114,
+   "videoId": "wKw0PkyLVVY"
+  }
  },
  "hsc-higher_math-1-6": {
   "ডিগ্রি ও রেডিয়ান": {},
@@ -4193,17 +4962,201 @@ window.LESSON_TOPICS={
  },
  "hsc-higher_math-2-7": {
   "বিপরীত ফাংশনের মুখ্যমান": {},
-  "ত্রিকোণমিতিক সমীকরণের সাধারণ সমাধান": {}
+  "ত্রিকোণমিতিক সমীকরণের সাধারণ সমাধান": {},
+  "Solution of Trigonometric Function": {
+   "start": 28,
+   "videoId": "xQknpobAtcI"
+  },
+  "Principle value of Trigonometric Function": {
+   "start": 327,
+   "videoId": "xQknpobAtcI"
+  },
+  "Transform of Inverse function General Concept": {
+   "start": 567,
+   "videoId": "xQknpobAtcI"
+  },
+  "Transform of Inverse function by Triangle or Rules": {
+   "start": 910,
+   "videoId": "xQknpobAtcI"
+  },
+  "Rules Group -1": {
+   "start": 1247,
+   "videoId": "xQknpobAtcI"
+  },
+  "Rules Group -2": {
+   "start": 1407,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 01": {
+   "start": 2368,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 02": {
+   "start": 2507,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 03": {
+   "start": 2601,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 04": {
+   "start": 2819,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 05": {
+   "start": 2983,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 06": {
+   "start": 3188,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 07": {
+   "start": 3327,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 08": {
+   "start": 3503,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 09": {
+   "start": 3610,
+   "videoId": "xQknpobAtcI"
+  },
+  "problem 10": {
+   "start": 3770,
+   "videoId": "xQknpobAtcI"
+  }
  },
  "hsc-higher_math-2-8": {
   "লব্ধি": {},
   "সাম্যাবস্থা": {},
-  "বলের ভ্রামক": {}
+  "বলের ভ্রামক": {},
+  "বলের সামন্তরিক সূত্র": {
+   "start": 25,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "লব্দির বৃহত্তম মান": {
+   "start": 654,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "লব্দির ক্ষুদ্রতম মান": {
+   "start": 1009,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "একটি বলকে দুইটি অংশে বিভাজন / বলের অংশক / উপাংশ": {
+   "start": 1429,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "লম্ব উপাংশ": {
+   "start": 1994,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "লম্বাংশের উপপাদ্য": {
+   "start": 2178,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(c)": {
+   "start": 3044,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(d)": {
+   "start": 3132,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(e)": {
+   "start": 3220,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(f)": {
+   "start": 3276,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(g)": {
+   "start": 3410,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(j)": {
+   "start": 3736,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(k)": {
+   "start": 3830,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 2(l)": {
+   "start": 4138,
+   "videoId": "ZNwwSesYBmA"
+  },
+  "অনুশীলনী 4(a)": {
+   "start": 4522,
+   "videoId": "ZNwwSesYBmA"
+  }
  },
  "hsc-higher_math-2-9": {
   "আপেক্ষিক বেগ": {},
   "প্রাসের গতি": {},
-  "উল্লম্ব গতি": {}
+  "উল্লম্ব গতি": {},
+  "u বেগে উর্ধ দিকে নিক্ষিপ্ত বস্তুর গতি": {
+   "start": 30,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "h উচ্চতা হতে অবাধে পতনশীল বস্তুর গতি": {
+   "start": 202,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "সর্বাধিক উচ্চতা, সর্বাধিক উচ্চতায় উত্থানকাল এবং বিচরণকাল": {
+   "start": 286,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "ভূমির উর্ধে h উচ্চতা থেকে উর্ধ দিকে নিক্ষিপ্ত বস্তুর গতির রাশিমালা": {
+   "start": 676,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "উদাহরণ 1": {
+   "start": 816,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(a)": {
+   "start": 1155,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(b)": {
+   "start": 1566,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(c)": {
+   "start": 1828,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(d)": {
+   "start": 2108,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(e)": {
+   "start": 2366,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(f)": {
+   "start": 2925,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(g)": {
+   "start": 3318,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 1(h)": {
+   "start": 3718,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "উদাহরণ 2": {
+   "start": 4039,
+   "videoId": "-NSA9xyKf1I"
+  },
+  "অনুশীলনী 2(a)": {
+   "start": 4806,
+   "videoId": "-NSA9xyKf1I"
+  }
  },
  "hsc-higher_math-2-10": {
   "ভেদাঙ্ক": {},

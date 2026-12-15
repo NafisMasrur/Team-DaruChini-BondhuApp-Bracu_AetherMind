@@ -308,6 +308,8 @@ def _rec_mensuration(text: str):
     shape = next((s for s, words in SHAPES.items() if any(w in low for w in words)), None)
     if shape is None or (shape == "triangle" and _rec_pyth(text)):
         return None
+    if has(text, "স্ক্রু গজ", "ভার্নিয়ার", "স্লাইড ক্যালিপার্স", "অর্ধবৃত্তস্থ", "বৃত্তস্থ", "জ্যা", "chord", "∠", "°"):
+        return None
     if shape == "triangle" and has(text, "right", "সমকোণী") and has(text, "angle", "কোণ", "°"):
         return None
     if has(text, "volume", "আয়তন", "আয়তন", "ayoton", "capacity", "ধারণ"):

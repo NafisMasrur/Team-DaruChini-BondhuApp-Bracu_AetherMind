@@ -128,13 +128,14 @@
       <div class="paper-head"><div><h2 class="tight">${esc(p.title)}</h2>
         <p class="tight">${bn(p.mcq.length)}টি MCQ (যাচাইকৃত ${bn(nVer)}, AI-তৈরি ${bn(p.mcq.length - nVer)}) · ${bn(p.cq.length)}টি সৃজনশীল প্রশ্ন${p.cq.length ? ` · CQ নম্বর ${bn(p.cq.length * 10)}` : ''}</p>
         ${p.note ? `<p class="tight" style="color:var(--red)">${esc(p.note)}</p>` : ''}</div>
-        <div class="row no-print"><button type="button" class="ghost small" id="back">← অধ্যায় তালিকা</button>
+        <div class="row no-print"><button type="button" class="small" id="printAnswers">উত্তরসহ প্রিন্ট / PDF</button><button type="button" class="ghost small" id="back">← অধ্যায় তালিকা</button>
         ${p.made ? '<button type="button" class="ghost small" id="again">আবার নতুন করে বানাও</button>' : ''}
         ${teacher ? `<button type="button" class="ghost small" id="key">উত্তরমালা দেখাও</button><button type="button" class="small" id="print">প্রিন্ট / PDF</button>
           <button type="button" class="small" id="toExam" ${p.mcq.length ? '' : 'disabled'}>MCQ গুলো Exam-এ পাঠাও</button>` : ''}</div></div>
       ${p.mcq.length ? `<h3 style="margin-top:14px">বহুনির্বাচনি প্রশ্ন (MCQ)</h3>${p.mcq.map((q, i) => mcqHtml(q, i, teacher)).join('')}` : ''}
       ${!teacher && p.mcq.length ? '<div class="row no-print sticky"><button type="button" id="check">উত্তর মিলিয়ে দেখো</button><span id="score" class="score"></span></div>' : ''}
       ${p.cq.length ? `<h3 style="margin-top:18px">সৃজনশীল প্রশ্ন (CQ)</h3>${p.cq.map((c, i) => cqHtml(c, i, teacher)).join('')}` : ''}</div>`;
+    app.querySelector('#printAnswers').onclick = () => printBondhuQuestions(p.title, [...p.mcq.map(q=>({...q,steps:steps(q)})), ...p.cq]);
     app.querySelector('#back').onclick = list;
     if (p.made) app.querySelector('#again').onclick = () => { const m = p.made; render({...p, mcq: pickMcq(m.keys, m.nM, m.onlyV), cq: pickCq(m.keys, m.nC, m.onlyV)}); };
     if (teacher) {

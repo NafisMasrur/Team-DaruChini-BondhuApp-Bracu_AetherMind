@@ -26,16 +26,20 @@
 <body class="u-sims">
   <header>
     <a class="back" id="back" href="/">← বন্ধুতে ফিরে যাও</a>
-    <h1>🔬 বন্ধু সিমুলেশন ল্যাব</h1>
+    <h1>বন্ধু সিমুলেশন ল্যাব</h1>
     <p>স্লাইডার টানো, ছবি আর মান সাথে সাথে বদলাবে। ইন্টারনেট ছাড়াই চলে।</p>
     <div class="lang"><button type="button" id="lang">English</button></div>
   </header>
   <main>
-    <div class="tabs" id="tabs" role="group" aria-label="সিমুলেশন"></div>
-    <label id="figLabel" for="diagramInput"></label>
-    <input type="file" id="diagramInput" accept="image/png,image/jpeg,image/webp">
-    <div id="diagramPreview"></div>
+    <aside><div class="tabs" id="tabs" role="group" aria-label="সিমুলেশন"></div>
+    <select id="labPicker" aria-label="Experiment"></select></aside>
+    <section class="lab-work">
     <div id="stage"></div>
+    <details id="figureTools"><summary id="figLabel"></summary>
+    <input type="file" id="diagramInput" aria-labelledby="figLabel" accept="image/png,image/jpeg,image/webp">
+    <div id="diagramPreview"></div>
+    </details>
+    </section>
   </main>
   <script src="reaction-lab.js"></script><script src="sims.js"></script><script src="hybrid-lab.js"></script>
   <script>
@@ -43,6 +47,27 @@
       const q = new URLSearchParams(location.search);
       let lang = q.get('lang') === 'en' ? 'en' : 'bn';
       const sims = BondhuSims.list();
+      const picker=document.getElementById('labPicker'),tabs=document.getElementById('tabs');
+      const groups=[
+        ['পদার্থবিজ্ঞান','Physics',['incline','motion','freefall','ohm']],
+        ['গণিত','Mathematics',['quadratic','trig_height']],
+        ['রসায়ন','Chemistry',['mole_mass','reaction','hybrid']]
+      ];
+      function catalog(){
+        tabs.replaceChildren();picker.replaceChildren();
+        for(const [bn,en,ids] of groups){
+          const title=lang==='bn'?bn:en;
+          const heading=document.createElement('strong'),options=document.createElement('optgroup');
+          heading.textContent=options.label=title;
+          tabs.append(heading);picker.append(options);
+          for(const s of sims.filter(item=>ids.includes(item.id))){
+            const button=document.createElement('button');
+            button.type='button';button.dataset.id=s.id;
+            button.textContent=s.title[lang];
+            tabs.append(button);options.append(new Option(s.title[lang],s.id));
+          }
+        }
+      }
       let cur = sims.some((s) => s.id === q.get('sim')) ? q.get('sim') : sims[0].id;
       const file=document.getElementById('diagramInput'), preview=document.getElementById('diagramPreview');
       let url='';
@@ -53,12 +78,17 @@
       };
       function show() {
         document.getElementById('figLabel').textContent=lang==='bn'?'ঢালু তলের চিত্র আপলোড করো':'Upload a cropped incline diagram';
+        document.querySelector('header h1').textContent=lang==='bn'?'বন্ধু সিমুলেশন ল্যাব':'Bondhu Simulation Lab';
+        document.querySelector('header p').textContent=lang==='bn'?'মান বদলে দেখো, কীভাবে ফলাফল বদলায়।':'Change the inputs and see how the result changes.';
         const noFig=cur==='reaction'||cur==='hybrid';
+        document.getElementById('figureTools').hidden=noFig;
         file.hidden=document.getElementById('figLabel').hidden=noFig;
         preview.innerHTML=url&&!noFig?BondhuSims.figurePanel(lang==='bn',url):'';
         if(url&&!noFig)preview.querySelector('details').open=true;
-        document.getElementById('tabs').innerHTML = sims.map((s) =>
-          `<button type="button" data-id="${s.id}" aria-pressed="${s.id === cur}">${s.icon} ${lang === 'bn' ? s.title.bn : s.title.en}</button>`).join('');
+        tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===cur)));
+        picker.value=cur;
+        q.set('sim',cur);q.set('lang',lang);
+        if(location.protocol!=='file:')history.replaceState(null,'','?'+q);
         BondhuSims.mount(document.getElementById('stage'), cur, cur==='reaction' && q.get('eq') ? {reaction:q.get('eq')} : null, lang);
         document.getElementById('lang').textContent = lang === 'bn' ? 'English' : 'বাংলা';
         document.getElementById('back').textContent = lang === 'bn' ? '← বন্ধুতে ফিরে যাও' : '← Back to Bondhu';
@@ -67,8 +97,9 @@
       document.getElementById('tabs').addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return; cur = b.dataset.id; show();
       });
-      document.getElementById('lang').addEventListener('click', () => { lang = lang === 'bn' ? 'en' : 'bn'; show(); });
-      show();
+      picker.onchange=()=>{cur=picker.value;show()};
+      document.getElementById('lang').addEventListener('click', () => { lang = lang === 'bn' ? 'en' : 'bn'; catalog();show(); });
+      catalog();show();
     })();
   </script>
 </body>

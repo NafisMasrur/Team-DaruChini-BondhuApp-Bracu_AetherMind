@@ -318,7 +318,7 @@
       weakHint: 'অ্যাম্বার = দুর্বল, সবুজ = অগ্রগতি',
       chatModel: 'বন্ধু অ্যাডাপ্টিভ AI, জেনারেল ও সকল বিভাগ',
       newProjBtn: '+ নতুন প্রজেক্ট',
-      composerPh: 'যেকোনো প্রশ্ন লেখো, 📷 ছবি দাও, বা তোমার উত্তর লেখো...',
+      composerPh: 'প্রশ্ন লিখো…',
       liveBtn: 'Live',
       voiceTitle: 'বন্ধু লাইভ, কথা বলো',
       voiceIdle: 'মাইকে ট্যাপ করে প্রশ্ন বলো',
@@ -379,7 +379,7 @@
       weakHint: 'Amber = Weak, Green = Progress',
       chatModel: 'Bondhu Adaptive AI, General & All Groups',
       newProjBtn: '+ New Project',
-      composerPh: 'Type any question, tap 📷 to snap a photo, or submit your answer...',
+      composerPh: 'Ask Bondhu…',
       liveBtn: 'Live',
       voiceTitle: 'Bondhu Live, Speak Naturally',
       voiceIdle: 'Tap the orb and speak your question',
@@ -2309,7 +2309,8 @@
       proj.messages.push(msgObj);
       render();
       const th = document.getElementById('chatThread');
-      if (th) th.scrollTop = th.scrollHeight;
+      const reply=th?.lastElementChild;
+      if (reply) th.scrollTop += reply.getBoundingClientRect().top - th.getBoundingClientRect().top - 10;
     }, totalMs);
   }
 
@@ -3130,10 +3131,10 @@
     document.getElementById('sbNavReports').textContent = l === 'bn' ? 'ফ্যামিলি ও কোচিং' : 'Family & Coaching';
     document.getElementById('sbNavMore').textContent = l === 'bn' ? 'ট্রায়াল, প্ল্যান ও AI' : 'Trial, Plans & AI';
     document.getElementById('sbProjHeader').textContent = l === 'bn' ? 'আমার স্টাডি প্রজেক্টসমূহ' : 'Study Projects';
-    document.getElementById('sbUserName').textContent = p.fullName[l];
+    document.getElementById('sbUserName').textContent = window.BondhuEngine?.student?.name || p.fullName[l];
     document.getElementById('sbUserSub').textContent = `${classLabel(l)}, ${l === 'bn' ? 'প্রাইভেট স্পেস' : 'Private Space'}`;
     document.getElementById('sbStreakVal').textContent = nf(p.streak);
-    document.getElementById('sbAvatarChar').textContent = p.name[l].slice(0, 1);
+    document.getElementById('sbAvatarChar').textContent = (window.BondhuEngine?.student?.name || p.name[l]).slice(0, 1);
     const openMistakes = state.mistakes.filter((m) => !m.resolved).length;
     const mc = document.getElementById('sbMistakeCount');
     mc.textContent = nf(openMistakes);
@@ -3412,7 +3413,7 @@
 
     document.getElementById('homeHeroBadge').textContent = classLabel(l);
     document.getElementById('homeReadyTitle').textContent = isBn ? 'তোমার প্রস্তুতি' : 'Your readiness';
-    document.getElementById('homeGreeting').textContent = tr.homeHello(p.name[l]);
+    document.getElementById('homeGreeting').textContent = tr.homeHello(window.BondhuEngine?.student?.name || p.name[l]);
     document.getElementById('homeSub').textContent = isBn
       ? `সব অধ্যায়ের গড় দক্ষতা ${toBnDigits(score)}%। প্ল্যানের প্রশ্নগুলো ঠিক করলে এটা বাড়বে।`
       : `Average mastery across your chapters is ${score}%. It rises as you solve your plan.`;
@@ -4385,7 +4386,10 @@
           <div class="msg-row msg-row--ai ${m._fresh ? 'msg-row--fresh' : ''}">
             <div class="ai-msg-wrap">
               <div class="ai-avatar" aria-hidden="true"><img src="bondhu-logo.png" alt="Bondhu" /></div>
-              <div class="ai-bubble">${buildAiBubbleHtml(m, idx)}${m.mode==='engine'?'':reactionAnswer(m,idx,proj)}${suggestedLesson(m,idx,proj)}</div>
+              <div class="ai-bubble">
+                <div class="reply-head"><strong>${l==='bn'?'বন্ধু':'Bondhu'}</strong>
+                  <button type="button" data-copy-reply>${l==='bn'?'কপি':'Copy'}</button></div>
+                ${buildAiBubbleHtml(m, idx)}${m.mode==='engine'?'':reactionAnswer(m,idx,proj)}${suggestedLesson(m,idx,proj)}</div>
             </div>
           </div>`;
       }).join('');
@@ -4394,6 +4398,20 @@
         html += thinkBubbleHtml();
       }
       thread.innerHTML = html;
+      thread.querySelectorAll('[data-copy-reply]').forEach(button => {
+        button.onclick = async () => {
+          const content = button.closest('.ai-bubble').cloneNode(true);
+          content.querySelectorAll('.reply-head,button,.rv-section,.rv-yt-link,.bsim,.rxlab,.ai-actions,summary,input,select').forEach(n=>n.remove());
+          content.querySelectorAll('div,p,li,br').forEach(n=>n.after('\n'));
+          const label=button.textContent;
+          button.disabled=true;
+          try {
+            await navigator.clipboard.writeText(content.textContent.trim().replace(/\n\s*\n/g,'\n'));
+            button.textContent=l==='bn'?'কপি হয়েছে ✓':'Copied ✓';
+          } catch { button.textContent=l==='bn'?'কপি হয়নি':'Could not copy'; }
+          setTimeout(()=>{button.textContent=label; button.disabled=false;},1800);
+        };
+      });
       window.BondhuSims?.mountSlots(thread);
       if (changedProject) animateEntrance(thread);
       else if (proj.messages.length > previousCount) animateEntrance(thread.lastElementChild);
@@ -4885,6 +4903,7 @@
       if (!inp.value.trim()) return;
       const val = inp.value.trim();
       inp.value = '';
+      inp.style.height = '';
       sendChatMessage(val, 'text');
     };
     bindPhotoInputs();
@@ -4900,7 +4919,17 @@
         setTimeout(() => det.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 250);
       }
     }, true);
-    document.getElementById('inpTextDoubt').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitChat(); });
+    const composerText=document.getElementById('inpTextDoubt');
+    composerText.addEventListener('input',()=>{
+      composerText.style.height='auto';
+      composerText.style.height=composerText.scrollHeight+'px';
+    });
+    composerText.addEventListener('keydown', e => {
+      if(e.key==='Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches){
+        e.preventDefault();
+        submitChat();
+      }
+    });
     document.getElementById('btnMicDictate').addEventListener('click', () => startMic('dictate'));
     document.getElementById('btnOpenLiveVoice').addEventListener('click', () => { resetVoiceTranscript(); state.liveVoiceOpen = true; state.voiceStatusOverride = ''; renderVoiceOverlay(); });
     document.getElementById('btnCloseLiveVoice').addEventListener('click', () => { stopVoice(); resetVoiceTranscript(); state.liveVoiceOpen = false; state.voiceStatusOverride = ''; renderVoiceOverlay(); });
@@ -5269,7 +5298,9 @@
   }
 
   bind();
+  const isStudent = window.BondhuEngine?.studentSession;
   const h = (window.location.hash || '').replace('#', '').trim();
+  if (!h && isStudent) state.view = 'home';
   if (h === 'splash') {
     playSplash(false);
   } else if (h === 'phone-splash') {
@@ -5323,6 +5354,20 @@
     document.getElementById('motionSplash').classList.add('hidden');
   }
   render();
-  // First visit (no deep-link hash): play the Bondhu intro once. #intro forces it.
-  if (window.BondhuIntro && (h === 'intro' || (!h && !window.BondhuIntro.hasSeen()))) window.BondhuIntro.play();
+  const roleGate = document.getElementById('roleGate');
+  document.getElementById('chooseRole').onclick=()=>roleGate.showModal();
+  if (!h && !isStudent) roleGate.showModal();
+  if (isStudent) {
+    document.getElementById('studentPortalLink').hidden=false;
+    document.getElementById('chooseRole').textContent='অ্যাকাউন্ট';
+    window.BondhuEngine.ready.then(ok=>{
+      if (!ok) return;
+      const me=window.BondhuEngine.student;
+      document.getElementById('sbUserName').textContent=me.name;
+      document.getElementById('sbAvatarChar').textContent=me.name.slice(0,1);
+      document.getElementById('homeGreeting').textContent=state.lang==='bn'?'হ্যালো, '+me.name:'Hi, '+me.name;
+    });
+  }
+  if (window.BondhuIntro && h === 'intro') window.BondhuIntro.play();
+  document.getElementById('welcomeTour').onclick = () => window.BondhuIntro.play();
 })();

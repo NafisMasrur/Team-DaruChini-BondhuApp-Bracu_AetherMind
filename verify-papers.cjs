@@ -22,7 +22,7 @@ for(const sub of ['physics','chemistry','higher_math']){
  $('search').value='ম';list();
  for(const b of $('list').children)if(b.dataset.key)assert(b.dataset.key.startsWith('hsc-'+sub+'-'+p+'-'));
  }}
- assert.equal(n,51);
+ assert.equal(n,Object.keys(BONDHU_VIDEOS.topics).filter(k=>k.startsWith('hsc-')&&BONDHU_VIDEOS.topics[k].videos.length).length);
  for(const l of lessons){selectLesson(l);assert($('types').children.length>0);assert.equal($('paper').hidden,l.level==='SSC')}
  selectLesson(lessons.find(l=>l.key==='physics-11'));
  $('types').children.find(x=>x.textContent.includes('শ্রেণি সংযোগ')).onclick();

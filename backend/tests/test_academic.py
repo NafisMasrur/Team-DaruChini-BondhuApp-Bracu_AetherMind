@@ -109,6 +109,14 @@ def test_full_support_flow_and_privacy(client):
     assert [i['id'] for i in client.get(f'/campus/{cid}/inbox', headers=admin).json()['items']] == [rid]
     notes = client.get('/notifications', headers=phys).json()
     assert notes['unread'] >= 1 and notes['items'][0]['ref_id'] == rid
+    teachers = f"/campus/{cid}/sections/{sec['id']}/teachers"
+    assert client.delete(f'{teachers}/{phys_id}', headers=admin).status_code == 200
+    empty = client.get(f'/campus/{cid}/inbox', headers=phys).json()
+    assert not empty['items'] and not empty['counts']
+    assert client.get(f'/campus/help-requests/{rid}', headers=phys).status_code == 404
+    assert not any(n['ref_type'] == 'request' for n in client.get('/notifications', headers=phys).json()['items'])
+    assert client.get(f'/campus/{cid}/inbox', headers=admin).json()['items'][0]['id'] == rid
+    assert client.post(teachers, headers=admin, json={'phone':'01933330002','subject':'পদার্থবিজ্ঞান'}).status_code == 201
     detail = client.get(f'/campus/help-requests/{rid}', headers=phys).json()
     assert detail['status'] == 'viewed' and detail['question']['your_answer'] == '৯ Ω' and detail['question']['correct_answer'] == '২ Ω'
     assert detail['topic_summary']['status'] == 'intervention' and detail['roll'] == '1'

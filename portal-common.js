@@ -6,7 +6,14 @@ window.Portal = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const BN = '০১২৩৪৫৬৭৮৯';
   const bn = v => String(v ?? '').replace(/\d/g, d => BN[d]);
-  const token = () => localStorage.getItem('bondhu_token') || '';
+  const institution = document.body.classList.contains('college');
+  const teacherPortal = document.body.classList.contains('teacher');
+  const sessionKey = institution ? 'bondhu_institution_token' : teacherPortal ? 'bondhu_teacher_token' : 'bondhu_token';
+  const token = () => sessionStorage.getItem(sessionKey) || localStorage.getItem(sessionKey) || '';
+  const setToken = (tok, perTab = false) => {
+    if (perTab) sessionStorage.setItem(sessionKey, tok);
+    else { sessionStorage.removeItem(sessionKey); localStorage.setItem(sessionKey, tok); }
+  };
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // The API speaks English; the portals speak Bangla. Known messages are shown in Bangla, others as they are.
@@ -65,7 +72,11 @@ window.Portal = (() => {
       const raw = typeof data.detail === 'string' ? data.detail : Array.isArray(data.detail) ? data.detail.map(d => String(d.msg || '').replace(/^Value error, /, '')).join('; ') : '';
       const err = new Error(raw ? bangla(raw) : r.status >= 500 ? 'সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।' : 'অনুরোধটি সম্পন্ন হয়নি।');
       err.status = r.status;
-      if (r.status === 401 && !path.startsWith('/auth/')) { localStorage.removeItem('bondhu_token'); err.session = true; }
+      if (r.status === 401 && !path.startsWith('/auth/') && !path.startsWith('/teacher/login') && !path.startsWith('/teacher/register')) {
+        sessionStorage.removeItem(sessionKey);
+        localStorage.removeItem(sessionKey);
+        err.session = true;
+      }
       throw err;
     }
     return data;
@@ -166,16 +177,37 @@ window.Portal = (() => {
     const box = $('auth');
     const demos = LOCAL_HOST && Array.isArray(demo) ? demo : [];
     box.innerHTML = `<div class="auth-bg" aria-hidden="true"><span></span><span></span><span></span></div><div class="panel auth"><a class="brand" href="/"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>বন্ধু বোঝে তোমাকে</small></div></a>
-      <h1>${esc(title)}</h1><p>তোমার Bondhu account দিয়ে ঢোকো। নতুন হলে account তৈরি করো।</p>
+      <h1>${esc(title)}</h1><p>${institution ? 'স্কুল, কলেজ ও কোচিং সেন্টারের শিক্ষক ও প্রশাসকদের জন্য।' : 'তোমার Bondhu account দিয়ে ঢোকো। নতুন হলে account তৈরি করো।'}</p>
       <form id="authForm"><label>মোবাইল নম্বর<input name="phone" type="tel" autocomplete="username" required placeholder="01712345678" inputmode="tel"></label>
       <label>PIN (৪–৬ সংখ্যা)<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" required minlength="4" maxlength="6"></label>
       <label>নাম (শুধু নতুন account-এর জন্য)<input name="name" maxlength="80" autocomplete="name"></label>
       <div class="row"><button name="action" value="login">সাইন ইন</button><button class="ghost" name="action" value="register">নতুন account</button></div></form>
       ${demos.length ? `<div class="demo-login"><small>ডেমোর জন্য এক চাপে ঢোকো</small><div class="row">${demos.map((d, i) => `<button type="button" class="ghost small" data-demo="${i}">${esc(d.label)}</button>`).join('')}</div></div>` : ''}</div>`;
+    if (institution) {
+      const form = $('authForm');
+      const name = form.elements.namedItem('name');
+      const login = form.querySelector('[value="login"]');
+      const register = form.querySelector('[value="register"]');
+      const help = document.createElement('p');
+      form.before(help);
+      function mode(join) {
+        name.closest('label').hidden = !join;
+        name.disabled = !join;
+        name.required = join;
+        form.elements.namedItem('pin').autocomplete = join ? 'new-password' : 'current-password';
+        login.textContent = join ? 'অ্যাকাউন্ট তৈরি করে এগিয়ে যান' : 'সাইন ইন করুন';
+        login.value = join ? 'register' : 'login';
+        register.type = 'button';
+        register.textContent = join ? 'সাইন ইনে ফিরুন' : 'নতুন প্রতিষ্ঠান নিবন্ধন';
+        register.onclick = () => mode(!join);
+        help.textContent = join ? 'প্রথমে প্রশাসকের অ্যাকাউন্ট তৈরি করুন। পরের ধাপে প্রতিষ্ঠানের নাম ও ধরন দিন।' : 'আগে থেকেই বন্ধু অ্যাকাউন্ট থাকলে সেই নম্বর ও PIN ব্যবহার করুন।';
+      }
+      mode(false);
+    }
     box.querySelectorAll('[data-demo]').forEach(b => { b.onclick = safe(async () => {
       const d = demos[+b.dataset.demo];
       const r = await api('/auth/login', 'POST', {phone: d.phone, pin: d.pin});
-      localStorage.setItem('bondhu_token', r.token);
+      setToken(r.token);
       box.hidden = true;
       await onDone();
     }); });
@@ -183,15 +215,15 @@ window.Portal = (() => {
       const f = new FormData(event.target), action = event.submitter?.value || 'login';
       if (action === 'register' && !String(f.get('name') || '').trim()) throw new Error('নতুন account-এর জন্য নাম লেখো।');
       const r = await api('/auth/' + action, 'POST', {phone: f.get('phone'), pin: f.get('pin'), name: f.get('name') || ''});
-      localStorage.setItem('bondhu_token', r.token);
+      setToken(r.token);
       box.hidden = true;
       await onDone();
     });
     box.hidden = false;
   }
 
-  function signOut() { localStorage.removeItem('bondhu_token'); location.reload(); }
+  function signOut() { sessionStorage.removeItem(sessionKey); localStorage.removeItem(sessionKey); location.reload(); }
 
-  return {$, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token,
+  return {$, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
     skeleton, errorState, reveal, countUp, reduced};
 })();

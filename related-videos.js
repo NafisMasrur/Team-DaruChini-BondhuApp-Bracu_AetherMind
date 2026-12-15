@@ -108,12 +108,31 @@
       <small>${bn?'ভিডিওর এই অংশ থেকে শুরু করো':'Start at'} <strong>${time}</strong> · ${bn?'তারপর নিজে চেষ্টা করো।':'Then try the problem yourself.'}</small></aside>`;
   }
 
+  const HSC_TYPE_VIDEO_KEY = {
+    hsc_phy_vector: 'hsc-physics-1-2',
+    hsc_phy_projectile: 'hsc-physics-1-3',
+    hsc_phy_shm: 'hsc-physics-1-8',
+    hsc_phy_thermo: 'hsc-physics-2-1',
+    hsc_phy_relativity: 'hsc-physics-2-8',
+    chem_hybrid: 'hsc-chemistry-1-3',
+    hsc_chem_kp_kc: 'hsc-chemistry-1-4',
+    hsc_chem_gas: 'hsc-chemistry-2-1',
+    hsc_chem_faraday: 'hsc-chemistry-2-4',
+    hsc_math_matrix: 'hsc-higher_math-1-1',
+    hsc_math_line: 'hsc-higher_math-1-3',
+    hsc_math_perm_comb: 'hsc-higher_math-1-5',
+    poly_derivative: 'hsc-higher_math-1-9',
+    poly_integral: 'hsc-higher_math-1-10',
+    hsc_math_complex: 'hsc-higher_math-2-3',
+  };
   function answerLessons(data,question,grade,bn,scope){
     const hits=new Map(), chapters=new Map();
     for(const part of data.parts?.length?data.parts:[data]){
       const q=part.question||question||'';
-      const level=/\bhsc\b|এইচএসসি/i.test(question)?11:/\bssc\b|এসএসসি/i.test(question)?10:grade;
-      const key=Number(level)>10||part.source?.class==='11-12'?null:keyOf(part.subject,part.lesson_chapter||part.source?.chapter_no);
+      const isHsc = part.source?.class==='11-12' || !!HSC_TYPE_VIDEO_KEY[part.problem_type] || /\bhsc\b|এইচএসসি/i.test(question);
+      const level=isHsc?11:/\bssc\b|এসএসসি/i.test(question)?10:grade;
+      const hscKey = HSC_TYPE_VIDEO_KEY[part.problem_type] || null;
+      const key=hscKey || (Number(level)>10||part.source?.class==='11-12'?null:keyOf(part.subject,part.lesson_chapter||part.source?.chapter_no));
       const hit=matchType(part.lesson_topic||q,part.problem_type,level);
       const label=part.part||'';
       if(hit&&(!key||key===hit.key)){

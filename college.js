@@ -546,7 +546,26 @@
     }
     const add = el('form', {}, `<div class="filters"><label>Bondhu account-এর মোবাইল<input name="phone" required placeholder="01712345678"></label><label>ভূমিকা<select name="role"><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label></div><button class="ghost">Staff যোগ করুন</button>`);
     add.onsubmit = safe(async e => { const f = new FormData(e.target); await api(C('/staff'), 'POST', {phone: f.get('phone'), role: f.get('role')}); toast('যোগ হয়েছে। Section assign করুন Classes & Sections থেকে।'); await go('settings'); });
-    staff.append(add);
+    const invForm = el('form', {style: 'margin-top:12px'}, `<h4>শিক্ষককে আমন্ত্রণ পাঠান (Bondhu Teacher ID বা মোবাইল)</h4><div class="filters"><label>Teacher ID<input name="teacher_code" placeholder="BND-TCH-7P2X81"></label><label>অথবা মোবাইল<input name="phone" placeholder="017..."></label></div><button class="ghost small">প্রতিষ্ঠানে আমন্ত্রণ পাঠান</button>`);
+    invForm.onsubmit = safe(async e => {
+      const f = new FormData(e.target);
+      const r = await api(C('/invite-teacher'), 'POST', {teacher_code: f.get('teacher_code') || '', phone: f.get('phone') || '', assignments: []});
+      toast('আমন্ত্রণ পাঠানো হয়েছে · কোড: ' + r.invite_code);
+    });
+    const signup = el('form',{className:'join-school'},`
+      <h4>নতুন শিক্ষকের নিবন্ধন কোড</h4>
+      <p>একজন শিক্ষকের জন্য একটি কোড। শুধু সংশ্লিষ্ট শিক্ষককে দিন।</p>
+      <div class="filters"><label>সেকশন<select name="sec" required></select></label>
+      <label>বিষয়<select name="sub" required>${Object.entries(SUBJECT).map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('')}</select></label></div>
+      <button type="submit">শিক্ষক কোড তৈরি করুন</button>
+      <output aria-live="polite"></output>`);
+    sectionOptions(signup.elements.sec,false);
+    signup.onsubmit=safe(async e=>{
+      const f=new FormData(e.target);
+      const result=await api(C('/invite-teacher'),'POST',{assignments:[{section_id:Number(f.get('sec')),subject:f.get('sub')}]});
+      signup.querySelector('output').textContent=[s.name,signup.elements.sec.selectedOptions[0].textContent,SUBJECT[f.get('sub')],result.invite_code,'মেয়াদ নেই · একবার ব্যবহারযোগ্য'].join(' · ');
+    });
+    staff.append(add, invForm, signup);
     const sub = el('div', {className: 'panel'}, `<h3>Institution subscription</h3><p>${esc(s.name)} · ${esc(KIND[s.kind] || s.kind)} · ৭ দিনের local pilot, শেষ হবে ${esc(day(s.access_until))}।</p>
       <p>Payment এখনো যুক্ত নয়, কোনো টাকা নেওয়া হয় না। Institution access-এ পরীক্ষা, attendance, report ও consultation থাকে। শিক্ষার্থীর নিজের ফল, ভুলের report ও consultation দেখা সবসময় ফ্রি; নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা প্রতি account-এ ${bn(help.free_total)}টি ফ্রি${help.reset === 'lifetime' ? ' (মোট, reset হয় না)' : ''}, এরপর personal plan।</p>`);
     box.append(staff, sub);
@@ -570,5 +589,15 @@
       box.replaceChildren(wrap);
     }
   }
-  if (Portal.token()) start(); else Portal.authForm(load, 'প্রতিষ্ঠানের পোর্টাল', DEMO);
+  (async () => {
+    const uid = new URLSearchParams(location.search).get('demo_uid');
+    if (uid) {
+      try {
+        const res = await api('/api/demo/token', 'POST', {user_id: Number(uid)});
+        Portal.setToken(res.token, true);
+        history.replaceState(null, '', location.pathname);
+      } catch (e) { toast(e.message, true); }
+    }
+    if (Portal.token()) start(); else Portal.authForm(load, 'প্রতিষ্ঠানের পোর্টাল', DEMO);
+  })();
 })();

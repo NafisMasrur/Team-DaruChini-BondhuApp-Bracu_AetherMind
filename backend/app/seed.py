@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from . import llm
+from . import hsc_books, llm
 from .db import Base, SessionLocal, engine
 from .models import NctbChunk, Question, Topic
 
@@ -35,6 +35,7 @@ def load(embed: bool = False) -> dict:
             for c in json.loads(path.read_text("utf-8")):
                 if (c["chapter"], c.get("page"), c["text"][:80]) not in existing:
                     db.add(NctbChunk(**c))
+        hsc_books.seed_hsc_chunks(db)
         db.commit()
         if embed:
             for c in db.scalars(select(NctbChunk).where(NctbChunk.embedding.is_(None))):

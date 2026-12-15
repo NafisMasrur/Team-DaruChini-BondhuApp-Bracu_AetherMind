@@ -73,7 +73,7 @@ def close_enough(a: float, b: float) -> bool:
 # ---------------------------------------------------------------- heights and distances
 
 _ROLE_WORDS = {
-    "height": ["height", "tall", "high", "উচ্চতা", "উঁচু", "লম্বা", "uchchota", "uchota", "uchu", "lomba"],
+    "height": ["height", "tall", "high", "উচ্চতা", "উঁচু", "uchchota", "uchota", "uchu"],
     "base": ["shadow", "base", "distance", "away", "foot", "ছায়া", "ছায়া", "ভূমি", "দূরত্ব", "দূরে", "গোড়া",
              "chaya", "chhaya", "vumi", "bhumi", "durotto", "dure"],
     "hyp": ["ladder", "hypotenuse", "string", "rope", "wire", "মই", "অতিভুজ", "সুতা", "সুতো", "দড়ি", "তার",
