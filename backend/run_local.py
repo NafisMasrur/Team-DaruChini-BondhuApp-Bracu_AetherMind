@@ -24,7 +24,7 @@ from app.main import app  # noqa: E402
 NO_CACHE = {"Cache-Control": "no-cache"}  # the browser checks for a newer app.js on every load
 FRONT = Path(__file__).resolve().parent.parent
 FILES = {"reaction-lab.js", "live-values.js", "lesson-topics.js", "lessons.html", "index.html", "app.js", "styles.css", "fonts.css", "bondhu-engine.js", "intro.js", "intro.css", "bondhu-hero.jpg", "bondhu-logo.png",
-         "videos.js", "related-videos.js", "sims.html", "sims.js", "sims.css", "hybrid-lab.js",
+         "videos.js", "related-videos.js", "sims.html", "sims.js", "sims.css", "hybrid-lab.js", "reaction-types.js",
          "practice-bank.js", "practice-picker.js", "practice-picker.css", "campus.html", "ui.css",
          "student.html", "student.js", "practice.html", "self-practice.js", "college.html", "college.js", "portal.css", "portal-common.js",
          "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js",

@@ -572,6 +572,7 @@
     if(id==='reaction')return window.ReactionLab.mount(el,values,lang);
     const sim = SIMS[id];
     if (!sim || !el) return null;
+    if (typeof sim.mount === 'function') return sim.mount(el, values, lang); // a lab with its own layout (reaction-types.js)
     const bn = lang !== 'en';
     const L = (o) => (o && typeof o === 'object' ? (bn ? o.bn : o.en) : o || '');
     const fromAnswer = values && typeof values === 'object' && Object.keys(values).length > 0;

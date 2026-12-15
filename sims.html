@@ -41,7 +41,7 @@
     </details>
     </section>
   </main>
-  <script src="reaction-lab.js"></script><script src="sims.js"></script><script src="hybrid-lab.js"></script>
+  <script src="reaction-lab.js"></script><script src="sims.js"></script><script src="hybrid-lab.js"></script><script src="reaction-types.js"></script>
   <script>
     (function () {
       const q = new URLSearchParams(location.search);
@@ -51,7 +51,7 @@
       const groups=[
         ['পদার্থবিজ্ঞান','Physics',['incline','motion','freefall','ohm']],
         ['গণিত','Mathematics',['quadratic','trig_height']],
-        ['রসায়ন','Chemistry',['mole_mass','reaction','hybrid']]
+        ['রসায়ন','Chemistry',['mole_mass','reaction','rxtypes','hybrid']]
       ];
       function catalog(){
         tabs.replaceChildren();picker.replaceChildren();
@@ -80,7 +80,7 @@
         document.getElementById('figLabel').textContent=lang==='bn'?'ঢালু তলের চিত্র আপলোড করো':'Upload a cropped incline diagram';
         document.querySelector('header h1').textContent=lang==='bn'?'বন্ধু সিমুলেশন ল্যাব':'Bondhu Simulation Lab';
         document.querySelector('header p').textContent=lang==='bn'?'মান বদলে দেখো, কীভাবে ফলাফল বদলায়।':'Change the inputs and see how the result changes.';
-        const noFig=cur==='reaction'||cur==='hybrid';
+        const noFig=cur==='reaction'||cur==='hybrid'||cur==='rxtypes';
         document.getElementById('figureTools').hidden=noFig;
         file.hidden=document.getElementById('figLabel').hidden=noFig;
         preview.innerHTML=url&&!noFig?BondhuSims.figurePanel(lang==='bn',url):'';
@@ -89,7 +89,7 @@
         picker.value=cur;
         q.set('sim',cur);q.set('lang',lang);
         if(location.protocol!=='file:')history.replaceState(null,'','?'+q);
-        BondhuSims.mount(document.getElementById('stage'), cur, cur==='reaction' && q.get('eq') ? {reaction:q.get('eq')} : null, lang);
+        BondhuSims.mount(document.getElementById('stage'), cur, cur==='reaction' && q.get('eq') ? {reaction:q.get('eq')} : cur==='rxtypes' && q.get('type') ? {type:q.get('type')} : null, lang);
         document.getElementById('lang').textContent = lang === 'bn' ? 'English' : 'বাংলা';
         document.getElementById('back').textContent = lang === 'bn' ? '← বন্ধুতে ফিরে যাও' : '← Back to Bondhu';
         document.documentElement.lang = lang;

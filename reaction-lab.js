@@ -75,6 +75,14 @@ function fixCase(f){
  return out;
 }
 function atomsOf(f){
+ // a hydrate such as CuSO4·5H2O: the salt plus n water (or other) molecules
+ const dot=f.indexOf('·');
+ if(dot>=0){
+  const h=f.slice(dot+1).match(/^(\d{0,2})([A-Z(].*)$/);check(h&&dot>0);
+  const part=atomsOf(h[2]),out=atomsOf(f.slice(0,dot));
+  for(let i=0;i<Number(h[1]||1);i++)out.push(...part);
+  check(out.length<=120);return out;
+ }
  const stack=[[]];let pos=0;
  for(const t of f.matchAll(/([A-Z][a-z]?|\(|\))(\d*)/g)){
   check(t.index===pos);pos+=t[0].length;
@@ -110,6 +118,15 @@ function ruleStates(f,comp,charge){
  return null;
 }
 function oxStates(f,atoms,charge){
+ if(f.includes('·')&&!charge){
+  // each part keeps its own oxidation numbers (water of crystallisation: H +1, O −2)
+  const out={};
+  for(const part of f.split('·').map(x=>x.replace(/^\d+/,''))){
+   const s=oxStates(part,atomsOf(part),0);if(!s)return null;
+   for(const e in s){if(e in out&&Math.abs(out[e]-s[e])>1e-9)return null;out[e]=s[e]}
+  }
+  return out;
+ }
  const comp=countOf(atoms),els=Object.keys(comp);
  if(els.length===1)return {[els[0]]:charge/atoms.length};
  if(charge)return f==='H3O'&&charge===1?{H:1,O:-2}:ruleStates(f,comp,charge);
@@ -128,12 +145,13 @@ function species(raw,loose){
   const t=raw.match(/^(\d{0,3})(.+?)(\^\d?[+-])?(\((?:aq|g|s|l)\))?$/i);
   if(t)raw=t[1]+fixCase(t[2])+(t[3]||'')+(t[4]||'').toLowerCase();
  }
- const m=raw.match(/^(\d{0,3})([A-Z(][A-Za-z0-9()]*?)(?:\^(\d?)([+-]))?(?:\((aq|g|s|l)\))?$/);
+ raw=raw.replace(/[.*•∙](?=\d{0,2}[A-Z(])/,'·');
+ const m=raw.match(/^(\d{0,3})([A-Z(][A-Za-z0-9()·]*?)(?:\^(\d?)([+-]))?(?:\((aq|g|s|l)\))?$/);
  check(m&&Number(m[1]||1)>0);
  const f=m[2],charge=m[4]?Number(m[3]||1)*(m[4]==='+'?1:-1):0;
  const atoms=atomsOf(f),state=m[5]||(charge?'':data[f]?.[0]||'');
  const states=oxStates(f,atoms,charge);
- const label=pretty(f)+(charge?(Math.abs(charge)>1?String(Math.abs(charge)).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]):'')+(charge>0?'⁺':'⁻'):'')+(state?'('+state+')':'');
+ const label=f.split('·').map((x,i)=>i?x.replace(/^(\d*)(.*)$/,(_,n,r)=>n+pretty(r)):pretty(x)).join('·')+(charge?(Math.abs(charge)>1?String(Math.abs(charge)).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]):'')+(charge>0?'⁺':'⁻'):'')+(state?'('+state+')':'');
  return {atoms,f,state,charge,states,label,n:Number(m[1]||1),hf:charge?(charge===2&&state==='aq'?({Cu:64.4,Zn:-153.9})[f]:undefined):data[f]?.[3][state]};
 }
 function coefficients(matrix,n){
@@ -190,6 +208,9 @@ function parse(raw,loose){
    c.count++;
   });
  }
+ // Average oxidation numbers of carbon in organic molecules can differ with no electron really moving
+ // (ethanol + ethanoic acid → ester), so when only carbon changes and every carbon species holds H, say unknown.
+ if(known&&changes.length&&changes.every(c=>c.e==='C')&&all.filter(t=>t.atoms.includes('C')).every(t=>t.atoms.includes('H')))known=false;
  return {L,R,all,eq,aq,delta,size,changes:known?changes:null};
 }
 // ---------------------------------------------------------------- Reactants only: what forms, and why
@@ -255,7 +276,8 @@ const SOLID=new Map(Object.entries({Cu:['#b5562b','লালচে-বাদা�
  CuO:['#25221f','কালো','black'],Fe2O3:['#9a3c1c','লালচে-বাদামি','reddish-brown'],Fe3O4:['#2e2b2b','কালো','black'],PbO:['#e5b33d','হলুদ','yellow'],HgO:['#c2401f','লাল','red'],Ag2O:['#4a3b30','কালচে-বাদামি','dark brown'],
  CuCO3:['#3f9f87','সবুজ','green'],AgCl:['#fbfbfb','সাদা','white'],AgBr:['#f1e7a2','হালকা হলুদ','pale yellow'],AgI:['#f0d54a','হলুদ','yellow'],PbI2:['#f3c91d','উজ্জ্বল হলুদ','bright yellow'],
  'Cu(OH)2':['#56a6e3','নীল','blue'],'Fe(OH)2':['#6f9152','সবুজ','green'],'Fe(OH)3':['#a5512b','লালচে-বাদামি','reddish-brown'],'Ni(OH)2':['#7cc47f','সবুজ','green'],I2:['#3e2a45','কালচে বেগুনি','dark purple'],
- FeS:['#2f2a26','কালো','black'],CuS:['#1f1d1c','কালো','black'],PbS:['#1f1d1c','কালো','black'],ZnS:['#f4f4f2','সাদা','white']}).map(([f,v])=>[keyOf(atomsOf(f)),v]));
+ FeS:['#2f2a26','কালো','black'],CuS:['#1f1d1c','কালো','black'],PbS:['#1f1d1c','কালো','black'],ZnS:['#f4f4f2','সাদা','white'],
+ CuSO4:['#f1f1ec','সাদা','white'],'CuSO4·5H2O':['#2f7fd8','নীল','blue']}).map(([f,v])=>[keyOf(atomsOf(f)),v]));
 const WHITE=['#f4f4f1','সাদা','white'],GREY=['#9aa3ad','ধূসর','grey'];
 const GASCOL={NO2:['#a0522d','বাদামি','brown'],Cl2:['#c8d94a','হলদে-সবুজ','yellow-green'],Br2:['#c75b1f','কমলা-বাদামি','orange-brown']};
 function solidLook(f){const a=atomsOf(f);return SOLID.get(keyOf(a))||(new Set(a).size===1&&METALS.has(a[0])?GREY:WHITE)}
