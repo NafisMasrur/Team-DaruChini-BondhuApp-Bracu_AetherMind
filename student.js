@@ -16,6 +16,10 @@
   let sitting = null, timer = null, offset = 0, saveQueue = Promise.resolve(), saveError = false;
   const recoveryCache = {};
   const SUP = window.StudentSupport({campus: () => current, openSupport: async () => { instTab = 'support'; await go('inst'); }});
+  // Self practice is open to everyone (see self-practice.js and /practice); here it shares this account's history.
+  const {card: practiceCard, history: mockHistory} = window.SelfPractice({
+    user: () => mine.user.id ?? mine.user.phone,
+    share: r => current ? SUP.shareButton(r) : null});
 
   // ------------------------------------------------------------ navigation
   function buildNav() {
@@ -256,92 +260,6 @@
     const panel = document.createElement('div'); panel.className = 'panel';
     panel.append(await examList()); box.append(panel);
   }
-  const historyKey = () => 'bondhu.mock.history.v1.' + mine.user.id;
-  function mockReview(result, expanded=false) {
-    const box=document.createElement('details');
-    box.className='mock-review';
-    if(!Array.isArray(result.misses)){
-      const note=document.createElement('small');
-      note.textContent='এই পুরোনো পরীক্ষায় শুধু নম্বর রাখা হয়েছিল। কোন প্রশ্নে ভুল হয়েছে তা সংরক্ষিত নেই।';
-      return note;
-    }
-    const wrong=result.misses.filter(m=>m.pick!=null).length;
-    box.open=expanded;
-    box.innerHTML='<summary>'+ (result.misses.length ?
-      'ভুল '+bn(wrong)+'টি · উত্তর দাওনি '+bn(result.misses.length-wrong)+'টি · সমাধান দেখো' : 'সব উত্তর সঠিক!')+'</summary>';
-    for(const m of result.misses){
-      const item=document.createElement('article');
-      const chapter=m.chapter;
-      const subject=chapter.split('-')[0];
-      const type=m.type||'';
-      const topic=chapter==='math-3'&&/[²³]/.test(type)?'বীজগাণিতিক সরলীকরণ':type;
-      item.innerHTML=`<small>প্রশ্ন ${bn(m.no)} · ${esc(type||m.name)}</small>
-        <h3>${esc(m.stem)}</h3><div class="miss">তোমার উত্তর — ${esc(m.pick??'উত্তর দাওনি')}</div>
-        <div class="key">সঠিক উত্তর — ${esc(m.correct)}</div>
-        ${m.hint?'<p>'+esc(m.hint)+'</p>':''}
-        ${m.steps.length?'<strong>ধাপে ধাপে সমাধান</strong><ol>'+m.steps.map(step=>'<li>'+esc(step)+'</li>').join('')+'</ol>':!m.hint?'<p>এই প্রশ্নে ব্যাখ্যা যোগ করা হয়নি।</p>':''}
-        ${m.cite?'<small>'+esc(m.cite)+'</small>':''}`;
-      const video=()=>window.BondhuVideos?.answerLessons({subject,lesson_chapter:Number(chapter.split('-')[1])},
-        topic+' '+m.stem,10,true,'mock-'+result.at+'-'+m.no)||'';
-      const load=()=>{if(box.open){item.insertAdjacentHTML('beforeend',video());box.removeEventListener('toggle',load)}};
-      if(box.open)load();else box.addEventListener('toggle',load);
-      box.append(item);
-    }
-    return box;
-  }
-  function cqReview(result, expanded=false) {
-    const box=document.createElement('details');
-    box.className='mock-review';
-    box.open=expanded;
-    box.innerHTML='<summary>নিজের উত্তর ও নমুনা সমাধান দেখো</summary><p>নিজে মিলিয়ে দেখো। নমুনা উত্তরগুলো এখনও যাচাই করা হয়নি।</p>';
-    const load=()=>{
-      if(!box.open)return;
-      box.removeEventListener('toggle',load);
-      result.cq.forEach((q,i)=>{
-        const article=document.createElement('article');
-        article.innerHTML=`<h3>${bn(i+1)}. ${esc(q.stem)}</h3>`+q.parts.map(p=>`
-          <h4>${esc(p.label)}) ${esc(p.q)} · ${bn(p.marks)} নম্বর</h4>
-          <small>তোমার উত্তর</small><p style="white-space:pre-wrap">${esc(p.response||'উত্তর দাওনি')}</p>
-          <small>নমুনা সমাধান</small><p>${p.a.map(esc).join('<br>')}</p>`).join('');
-        const [subject,n]=q.chapter.split('-');
-        const parts=q.parts.map(p=>({subject,lesson_chapter:Number(n),question:p.q,part:p.label}));
-        article.insertAdjacentHTML('beforeend',window.BondhuVideos?.answerLessons({parts},q.stem,10,true,'cq-'+result.at+'-'+i)||'');
-        box.append(article);
-      });
-    };
-    box.addEventListener('toggle',load);load();
-    return box;
-  }
-  function mockPrint(result) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'small ghost';
-    const full = result.cq || result.paper;
-    button.textContent = full ? 'উত্তরসহ প্রিন্ট / PDF' : 'ভুল ও বাদ পড়া প্রশ্ন উত্তরসহ প্রিন্ট';
-    button.onclick = () => printBondhuQuestions(result.topic, full || result.misses);
-    return button;
-  }
-  function mockHistory() {
-    const card = document.createElement('div');
-    card.className = 'panel';
-    let rows = [];
-    try {
-      const saved = JSON.parse(localStorage.getItem(historyKey()) || '[]');
-      if (Array.isArray(saved)) rows = saved.filter(r => r && Number.isFinite(r.at));
-    } catch { /* Practice still works without saved history. */ }
-    card.innerHTML = '<h2>আমার মক পরীক্ষার ফলাফল</h2><small>এই ব্রাউজারে সর্বশেষ ২০টি পরীক্ষা</small>';
-    if (!rows.length) card.insertAdjacentHTML('beforeend','<p>এখনও কোনো মক পরীক্ষার ফলাফল নেই।</p>');
-    for (const r of rows) {
-      const line = document.createElement('p');
-      line.textContent = new Date(r.at).toLocaleDateString('bn-BD') + ' · ' + r.topic + ' · ' + bn(r.score) + '/' + bn(r.total);
-      if(r.cq)line.textContent+=' অংশের উত্তর দিয়েছ · পূর্ণমান '+bn(r.cq.length*10);
-      card.append(line,r.cq?cqReview(r):mockReview(r));
-      if (r.cq || r.paper || r.misses?.length) line.append(' ',mockPrint(r));
-      if (current && !r.cq) line.append(' ', SUP.shareButton(r));
-    }
-    return card;
-  }
-
   async function startExam(e) {
     if (sitting && !sitting.submitted && sitting.exam.id !== e.id) throw new Error('আগের পরীক্ষাটি আগে জমা দাও।');
     sitting = await api('/campus/exams/' + e.id + '/start', 'POST');
@@ -561,6 +479,7 @@
       ['▶', 'Video', 'প্রতিটি প্রশ্নের ধরনের জন্য বাছাই করা ভিডিও।', '/lessons.html'],
       ['🔬', 'Simulation', 'উচ্চতা ও কোণ, Ohm-এর সূত্র, গতি আর আরও অনেক কিছু হাতে-কলমে।', 'sims.html'],
       ['✍', 'Practice', 'দুর্বল অধ্যায়ে নতুন সংখ্যার প্রশ্নে অনুশীলন।', '/questions?mode=student'],
+      ['📝', 'নিজের অনুশীলন', 'মক পরীক্ষা, নিজে প্রশ্ন তৈরি, বোর্ড ও কলেজের প্রশ্নপত্র। লগইন বা কোড ছাড়াই সবার জন্য।', '/practice'],
       ['📚', 'প্রশ্ন ব্যাংক', 'প্রতিটি অধ্যায়ে রেডিমেড ৩০ MCQ + ৫ সৃজনশীল প্রশ্ন, আর নিজে প্রশ্ন বানিয়ে অনুশীলন।', 'questions.html?mode=student']];
     box.innerHTML = `<p>এগুলো সবার জন্য খোলা, প্রতিষ্ঠানে যোগ দেওয়ার আগেও।</p><div class="grid">${items.map(([i, t, d, h]) => `<a class="card" href="${h}" style="text-decoration:none"><div style="font-size:26px">${i}</div><h3>${t}</h3><p class="tight">${d}</p></a>`).join('')}</div>`;
     const c = await creditLine(); c.style.marginTop = '16px'; box.append(c);
@@ -604,203 +523,6 @@
       $('v-exams').querySelector('button').click();
     }
   }
-  let bankLoad;
-  function practiceCard() {
-    const card = document.createElement('div');
-    card.className = 'panel';
-    card.innerHTML = `<h2>নিজের অনুশীলন</h2><p>স্কুল বা কোচিংয়ের কোড ছাড়াই মক পরীক্ষা দাও। নম্বর শুধু তোমার অনুশীলনের জন্য।</p>
-      <div class="row"><button>মক পরীক্ষা দাও</button><button class="ghost">প্রশ্ন তৈরি করো</button>
-      <a href="/papers">বোর্ড ও কলেজের প্রশ্নপত্র</a>
-          <a href="questions.html?mode=student">অধ্যায়ভিত্তিক প্রশ্নব্যাংক</a></div><small role="status"></small>`;
-    card.querySelectorAll('button').forEach((button,i) => button.onclick = async () => {
-      const status = card.querySelector('small');
-      status.textContent = 'প্রশ্ন লোড হচ্ছে…';
-      bankLoad ??= new Promise((resolve,reject) => {
-        const script = document.createElement('script');
-        script.src = 'topic-sets.js';
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.append(script);
-      });
-      try {
-        await bankLoad;
-        status.textContent = '';
-        if (card.isConnected && !card.closest('[hidden]')) openPractice(window.BONDHU_TOPIC_SETS, i === 1);
-      } catch {
-        bankLoad = null;
-        status.textContent = 'প্রশ্ন বা ব্রাউজার স্টোরেজ খোলা যায়নি। আবার চেষ্টা করো।';
-      }
-    });
-    return card;
-  }
-
-  function openPractice(bank, writing) {
-    if (document.querySelector('dialog.practice')) return;
-    const key = 'bondhu.practice.v1.' + (mine.user.id ?? mine.user.phone);
-    const saved = JSON.parse(localStorage.getItem(key) || '[]');
-    const modal = document.createElement('dialog');
-    modal.className = 'practice panel';
-    modal.innerHTML = `<div class="row between"><h2 id="practiceTitle"></h2><button class="ghost small">বন্ধ করো</button></div><div class="practiceBody"></div>`;
-    modal.setAttribute('aria-labelledby','practiceTitle');
-    const body = modal.lastElementChild;
-    let clock, running = false;
-    function close() {
-      if (!running || confirm('পরীক্ষা বন্ধ করলে উত্তর হারাবে। বন্ধ করবে?')) modal.close();
-    }
-    modal.querySelector('button').onclick = close;
-    modal.oncancel = e => { e.preventDefault(); close(); };
-    modal.onclose = () => { clearInterval(clock); modal.remove(); };
-    document.body.append(modal);
-    modal.showModal();
-    let subject = bank.subjects[0], chapter = '';
-    function setup(write, message = '') {
-      modal.scrollTop = 0;
-      modal.querySelector('h2').textContent = write ? 'প্রশ্ন তৈরি করো' : 'মক পরীক্ষা';
-      body.innerHTML = `<form>
-        ${write?'':`<fieldset class="mock-types"><legend>প্রশ্নের ধরন</legend>
-          <label><input type="radio" name="format" value="mcq" checked>MCQ · বহুনির্বাচনি</label>
-          <label><input type="radio" name="format" value="cq">CQ · সৃজনশীল</label></fieldset>`}
-        <label>বিষয়<select name="sub">${bank.subjects.map(s => `<option value="${s.id}" ${s === subject ? 'selected' : ''}>${esc(s.name.bn)}</option>`).join('')}</select></label>
-        <label>অধ্যায়<select name="chapter"></select></label>
-        ${write ? `<label>প্রশ্ন<textarea name="stem" required maxlength="1200"></textarea></label>
-          ${['ক','খ','গ','ঘ'].map(l => `<label>${l}<input name="opt" required maxlength="300"></label>`).join('')}
-          <label>সঠিক উত্তর<select name="answer"><option>ক</option><option>খ</option><option>গ</option><option>ঘ</option></select></label>
-          <label>ব্যাখ্যা (ঐচ্ছিক)<textarea name="why" maxlength="1500"></textarea></label>
-          <small>প্রশ্ন শুধু এই ব্রাউজারে সংরক্ষিত থাকবে।</small>` :
-          `<label>প্রশ্নের উৎস<select name="source"><option value="verified">বন্ধু · শুধু যাচাইকৃত প্রশ্ন</option><option value="bank">বন্ধু · সব প্রশ্ন (অযাচাইকৃতসহ)</option><option value="own">আমার প্রশ্ন</option></select></label>
-          <label>প্রশ্ন সংখ্যা<input name="count" type="number" min="1" max="100" required value="10"></label>
-          <label>সময় (মিনিট) · ০ দিলে সময়সীমা নেই<input name="minutes" type="number" min="0" max="180" required value="10"></label>
-          <small id="available"></small>`}
-        <div role="status">${message}</div><div class="row"><button>${write ? 'সংরক্ষণ করো' : 'শুরু করো'}</button>
-        <button type="button" class="ghost">${write ? 'মক পরীক্ষা' : 'প্রশ্ন তৈরি করো'}</button></div></form>`;
-      const form = body.querySelector('form'), f = form.elements, status = form.querySelector('[role=status]');
-      let pool;
-      function refresh() {
-        chapter = f.chapter.value;
-        if (write) return;
-        const cq=f.format.value==='cq';
-        f.source.parentElement.style.display=cq?'none':'';
-        pool = cq ? bank.cq.filter(q=>chapter?q.chapter===chapter:subject.chapters.some(c=>c.key===q.chapter)) : (f.source.value === 'own' ? saved : bank.mcq).filter(q =>
-          (f.source.value !== 'verified' || q.verified) &&
-          (chapter ? q.chapter === chapter : subject.chapters.some(c => c.key === q.chapter)) &&
-          q.opts.length === 4 && new Set(q.opts).size === 4 && q.opts.includes(q.correct));
-        form.querySelector('#available').textContent = bn(pool.length) + 'টি প্রশ্ন আছে';
-        f.count.max = Math.min(pool.length || 1,cq?10:100);
-        f.count.value = Math.min(cq?1:10,pool.length || 1);
-        form.querySelector('button').disabled = !pool.length;
-        status.textContent = pool.length ? (cq?'প্রতি প্রশ্নে ক–ঘ মিলিয়ে ১০ নম্বর। জমা দিয়ে অযাচাইকৃত নমুনা উত্তরের সঙ্গে নিজে মিলিয়ে দেখো।':'') : 'এই নির্বাচনে প্রশ্ন নেই। অন্য অধ্যায় বেছে নাও।';
-      }
-      function chapters() {
-        subject = bank.subjects[f.sub.selectedIndex];
-        f.chapter.innerHTML = (write ? '' : '<option value="">সব অধ্যায়</option>') +
-          subject.chapters.map(c => `<option value="${c.key}" ${chapter === c.key ? 'selected' : ''}>${esc(c.name.bn)}</option>`).join('');
-        refresh();
-      }
-      f.sub.onchange = chapters;
-      f.chapter.onchange = refresh;
-      if (!write) {
-        f.source.onchange = refresh;
-        form.querySelector('.mock-types').onchange=()=>{
-          f.minutes.value=f.format.value==='cq'?20:10;
-          refresh();
-        };
-      }
-      chapters();
-      form.querySelector('.ghost').onclick = () => setup(!write);
-      form.onsubmit = e => {
-        e.preventDefault();
-        if (!write) {
-          const questions = [...pool];
-          for (let i = questions.length-1; i>0; i--) {
-            const j = Math.floor(Math.random()*(i+1));
-            [questions[i], questions[j]] = [questions[j], questions[i]];
-          }
-          return start(questions.slice(0,Number(f.count.value)), Number(f.minutes.value),f.format.value==='cq');
-        }
-        const opts = new FormData(form).getAll('opt').map(o => o.trim());
-        const stem = f.stem.value.trim();
-        if (!stem || opts.includes('') || new Set(opts.map(o => o.normalize().toLowerCase())).size !== 4) {
-          status.textContent = 'প্রশ্ন ও চারটি আলাদা অপশন লিখো।';
-          return;
-        }
-        const q = {chapter,stem:{bn:stem},opts,correct:opts[f.answer.selectedIndex],hint:{bn:f.why.value.trim()}};
-        try { localStorage.setItem(key, JSON.stringify([...saved,q])); }
-        catch { status.textContent = 'সংরক্ষণ করা যায়নি। ব্রাউজার স্টোরেজ পরীক্ষা করো।'; return; }
-        saved.push(q);
-        setup(true,'প্রশ্ন সংরক্ষিত হয়েছে। মক পরীক্ষায় “আমার প্রশ্ন” বেছে নাও।');
-      };
-    }
-    function start(questions, minutes, cq=false) {
-      running = true;
-      modal.scrollTop = 0;
-      const title = modal.querySelector('h2');
-      title.textContent = cq?'CQ · পূর্ণমান '+bn(questions.length*10):'MCQ মক পরীক্ষা';
-      body.innerHTML = `<form>${questions.map((q,i) => cq ? `<fieldset class="cq-write"><legend>${bn(i+1)}. ${esc(q.stem)}</legend>
-        ${q.parts.map((p,j)=>`<label>${esc(p.label)}) ${esc(p.q)} · ${bn(p.marks)} নম্বর<textarea rows="3" maxlength="4000" name="p${i}_${j}" placeholder="এখানে উত্তর লেখো"></textarea></label>`).join('')}</fieldset>` : `<fieldset><legend>${bn(i+1)}. ${esc(q.stem.bn)}</legend>
-        ${q.opts.map((o,j) => `<label><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join('')}<div></div></fieldset>`).join('')}
-        <button>জমা দাও</button></form>`;
-      const form = body.querySelector('form');
-      function finish() {
-        if (!running) return;
-        running = false;
-        clearInterval(clock);
-        const answers = new FormData(form);
-        const misses=[];
-        let score = 0;
-        if(!cq)form.querySelectorAll('fieldset').forEach((field,i) => {
-          const q = questions[i], pick = q.opts[answers.get('q'+i)];
-          const ok = pick === q.correct;
-          if (ok) score++;
-          else misses.push({no:i+1,chapter:q.chapter,name:subject.chapters.find(c=>c.key===q.chapter)?.name.bn||subject.name.bn,
-            type:q.qtype,stem:q.stem.bn,pick:pick??null,correct:q.correct,hint:q.hint?.bn,steps:q.steps||[],cite:q.cite?.bn});
-          field.disabled = true;
-          field.lastElementChild.textContent = (ok ? '✓ সঠিক' : (pick == null ? 'উত্তর দাওনি' : 'ভুল') + ' · সঠিক উত্তর — ' + q.correct) + (q.hint?.bn ? ' · '+q.hint.bn : '');
-        });
-        title.textContent = 'ফলাফল · '+bn(score)+' / '+bn(questions.length);
-        const topic = subject.name.bn + (chapter ? ' · ' + subject.chapters.find(c => c.key === chapter).name.bn : '');
-        const result = {topic, at: Date.now(), score, total: questions.length,misses};
-        if(cq){
-          result.topic='CQ · '+topic;
-          result.cq=questions.map((q,i)=>({...q,parts:q.parts.map((p,j)=>({...p,response:String(answers.get('p'+i+'_'+j)||'').trim()}))}));
-          result.total=questions.length*4;
-          result.score=result.cq.flatMap(q=>q.parts).filter(p=>p.response).length;
-          title.textContent='উত্তর দিয়েছ · '+bn(result.score)+'/'+bn(result.total)+' অংশ';
-          form.querySelectorAll('fieldset').forEach(field=>field.remove());
-          form.prepend(cqReview(result,true));
-        }else{
-          result.topic='MCQ · '+topic;
-          result.paper=questions.map(q=>({text:q.stem.bn,opts:q.opts,correct:q.correct,steps:q.steps,concept:q.hint?.bn}));
-          form.prepend(mockReview(result,true));
-        }
-        try {
-          const prev = JSON.parse(localStorage.getItem(historyKey()) || '[]');
-          localStorage.setItem(historyKey(), JSON.stringify([result, ...prev].slice(0,20)));
-          if (view === 'report') $('v-report').firstElementChild.replaceWith(mockHistory());
-        } catch {
-          form.insertAdjacentHTML('afterbegin','<p>ফলাফল সংরক্ষণ করা যায়নি।</p>');
-        }
-        const again = form.querySelector(':scope > button');
-        again.type = 'button';
-        again.textContent = 'নতুন মক পরীক্ষা';
-        again.onclick = () => setup(false);
-        again.before(mockPrint(result));
-        modal.scrollTop = 0;
-      }
-      form.onsubmit = e => { e.preventDefault(); finish(); };
-      if (minutes) {
-        const end = Date.now()+minutes*60000;
-        function tick() {
-          const left = Math.ceil((end-Date.now())/1000);
-          if (left <= 0) return finish();
-          title.textContent = 'সময় বাকি '+bn(Math.floor(left/60))+':'+bn(String(left%60).padStart(2,'0'));
-        }
-        clock = setInterval(tick,500);
-        tick();
-      }
-    }
-    setup(writing);
-  }
-
   (async () => {
     const uid = new URLSearchParams(location.search).get('demo_uid');
     if (uid) {

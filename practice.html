@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bondhu · নিজের অনুশীলন · Self practice</title>
+<link rel="icon" href="bondhu-logo.png"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="ui.css">
+<script src="feat-print.js" defer></script><script src="videos.js" defer></script><script src="related-videos.js" defer></script>
+<script src="self-practice.js" defer></script></head>
+<body class="student">
+<div class="shell" id="app">
+  <aside class="side">
+    <a class="brand" href="/#home"><img src="bondhu-logo.png" alt=""><div><strong>বন্ধু</strong><small>বন্ধু বোঝে তোমাকে</small></div></a>
+    <div class="side-foot"><a href="/#home">← Bondhu মূল অ্যাপ</a></div>
+  </aside>
+  <main>
+    <div class="top"><a class="return-study" href="/#home">← মূল অ্যাপ · Main app</a><h1 id="pageTitle">নিজের অনুশীলন <small class="muted" style="font-size:.55em;font-weight:600">Self practice</small></h1></div>
+    <p class="tight">সবার জন্য খোলা, লগইন বা প্রতিষ্ঠানের কোড ছাড়াই। <span class="muted">Open to every student. No sign-in or school code needed; your marks stay on this device.</span></p>
+    <section id="practiceBox"></section>
+  </main>
+</div>
+<script>
+  // Open to everyone. If this browser is already signed in to Bondhu, practice history is shared with the student portal.
+  addEventListener('DOMContentLoaded', async () => {
+    let user = 'guest';
+    const token = sessionStorage.getItem('bondhu_token') || localStorage.getItem('bondhu_token');
+    if (token) {
+      try {
+        const r = await fetch('/campus/mine', {headers: {Authorization: 'Bearer ' + token}});
+        if (r.ok) { const u = (await r.json()).user; user = u.id ?? u.phone ?? user; }
+      } catch { /* offline or signed out: practise as a guest */ }
+    }
+    const sp = window.SelfPractice({user: () => user});
+    document.getElementById('practiceBox').append(sp.card(), sp.history());
+    const want = new URLSearchParams(location.search).get('start') || location.hash.slice(1);
+    if (want === 'mock' || want === 'write') document.querySelectorAll('#practiceBox button')[want === 'write' ? 1 : 0].click();
+  });
+</script>
+</body></html>
