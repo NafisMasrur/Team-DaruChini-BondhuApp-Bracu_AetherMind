@@ -583,7 +583,7 @@
     // widen a slider when the question's number is outside its usual range
     const ranges = {};
     sim.controls.forEach((ct) => {
-      if (ct.type === 'choice') return;
+      if (ct.type === 'choice' || ct.type === 'text') return;
       const v = start[ct.key];
       let { min, max } = ct;
       if (typeof v === 'number') {
@@ -628,6 +628,12 @@
           return `<div class="bsim-chips" role="group" aria-label="${esc(L(ct.label))}">${ct.options.map((o) =>
             `<button type="button" class="bsim-chip" data-key="${ct.key}" data-v="${o.v}" aria-pressed="${st.s[ct.key] === o.v}">${esc(bn ? o.bn : o.en)}</button>`).join('')}</div>`;
         }
+        if (ct.type === 'text') {
+          return `<div class="bsim-ctl"><span class="bsim-ctl-top"><span>${esc(L(ct.label))}</span></span>
+            <span style="display:flex;gap:6px;"><input type="text" data-text-key="${ct.key}" value="${esc(st.s[ct.key] || '')}"
+              placeholder="${esc(ct.placeholder || '')}" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid #B9CBD8;font-size:14px;">
+            <button type="button" class="bsim-btn" data-text-apply="${ct.key}">${bn ? 'দেখাও' : 'Show'}</button></span></div>`;
+        }
         const r = ranges[ct.key];
         return `<label class="bsim-ctl"><span class="bsim-ctl-top"><span>${esc(L(ct.label))}</span><b data-out="${ct.key}"></b></span>
           <input type="range" data-key="${ct.key}" min="${r.min}" max="${r.max}" step="${ct.step}" value="${st.s[ct.key]}" aria-label="${esc(L(ct.label))}"></label>`;
@@ -670,6 +676,12 @@
       st.raf = requestAnimationFrame(tick);
     }
 
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.dataset && e.target.dataset.textKey) {
+        const btn = root.querySelector(`[data-text-apply="${e.target.dataset.textKey}"]`);
+        if (btn) btn.click();
+      }
+    });
     root.addEventListener('input', (e) => {
       const k = e.target.dataset && e.target.dataset.key;
       if (!k) return;
@@ -680,6 +692,11 @@
     root.addEventListener('click', (e) => {
       const chip = e.target.closest('.bsim-chip');
       if (chip) { stop(); st.s[chip.dataset.key] = chip.dataset.v; st.T = endT(); buildControls(); draw(); return; }
+      const apply = e.target.closest('[data-text-apply]');
+      if (apply) {
+        const inp = root.querySelector(`[data-text-key="${apply.dataset.textApply}"]`);
+        stop(); st.s[apply.dataset.textApply] = inp ? inp.value.trim() : ''; st.T = 0; buildControls(); draw(); play(); return;
+      }
       const act = e.target.closest('[data-act]');
       if (!act) return;
       if (act.dataset.act === 'reset') { stop(); st.s = { ...start }; st.view = null; st.T = endT(); buildControls(); draw(); }

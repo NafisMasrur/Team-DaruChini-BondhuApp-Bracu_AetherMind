@@ -17,6 +17,7 @@ from pathlib import Path
 from .base import Result, Solver, Step, register
 from .chemistry import CHEM, ELEMENTS, SUB, bn
 from .science import normalize
+from .hybrid_gen import generate as _generate_molecule
 
 DATA = json.loads((Path(__file__).resolve().parents[2] / "data" / "hybridization.json").read_text(encoding="utf-8"))
 MOLS = {m["id"]: m for m in DATA["molecules"]}
@@ -66,6 +67,10 @@ def find_molecule(text: str):
     for f in _ANY_FORMULA.findall(t):
         els = re.findall(r"[A-Z][a-z]?", f)
         if all(e in SYMBOLS for e in els) and (re.search(r"\d", f) or len(set(els)) > 1):
+            gen = _generate_molecule(f)  # any single-centre molecule: VSEPR-generated, same sim flow
+            if gen:
+                MOLS[gen["id"]] = gen
+                return gen["id"], None
             return None, f
     return None, None
 
@@ -264,7 +269,7 @@ def _solve_hybrid(p: dict) -> Result:
     m = MOLS[mid]
     h = DATA["hybrids"][m["hybrid"]]
     hy = HYB_SUP[m["hybrid"]]
-    z = ELEMENTS[m["center"]][0]
+    z = ELEMENTS.get(m["center"], (0,))[0]
     many = len(m["centers"]) > 1
     who_bn = "প্রতিটি C" if many else m["center"]
     who_en = "each C" if many else m["center"]

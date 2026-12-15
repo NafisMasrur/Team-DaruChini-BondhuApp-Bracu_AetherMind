@@ -6,7 +6,7 @@ from .. import creative, theory
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from .. import bookq, hsc_books, llm, ocr, search, solvers, understand
+from .. import bookq, figure_bank, hsc_books, llm, ocr, search, solvers, understand
 from ..auth import current_user
 from ..config import settings
 from ..db import get_db
@@ -138,6 +138,26 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
             body["sim"] = sim
         return _save(db, user, text, lang_in, body, chunk)
 
+    # 1a. Curated figure bank: a known figure whose data is tagged by hand.
+    entry = figure_bank.pick(text) if figure_bank.BANK_ASK.search(text) else figure_bank.match(text)
+    if entry:
+        solved = answer_question(db, user, entry["solvable_bn" if lang == "bn" else "solvable_en"], lang)
+        if solved.get("kind") in ("math", "numerical"):
+            solved["figure_bank"] = {"id": entry["id"], "chapter": entry["chapter"],
+                                     "title": entry["title_bn" if lang == "bn" else "title_en"],
+                                     "figure": entry["figure_bn" if lang == "bn" else "figure_en"]}
+            solved["intro"] = (f"চিত্র ব্যাংক থেকে: {entry['title_bn']}। চিত্রে দেওয়া আছে — {entry['figure_bn']}"
+                               if lang == "bn" else
+                               f"From the figure bank: {entry['title_en']}. The figure gives — {entry['figure_en']}")
+            return solved
+
+    # 1b. Figure maths whose data lives only in the picture: confirm values, never guess.
+    fig = _figure_check(text, lang)
+    if fig:
+        return _save(db, user, text, lang_in, {
+            **fig, "language_detected": lang_in, "reply_language": lang, "subject": subject or "math",
+        }, None)
+
     # 2. Facts: answer only from a matching NCTB passage.
     hits = (search.search(db, text, subject=subject, language=lang, k=1) or search.search(db, text, subject=subject, k=1)
             or search.search(db, text, language=lang, k=1) or search.search(db, text, k=1))
@@ -178,6 +198,107 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
         "source": None, "can_report": True, "examples": FALLBACK_EXAMPLES[lang],
     }
     return _save(db, user, text, lang_in, body, None)
+
+
+def _figure_check(text: str, lang: str) -> dict | None:
+    """Figure maths with the data only inside the picture: ask the student to
+    confirm/fill the figure values instead of guessing. The frontend renders
+    the fields; the filled template comes back as a normal solvable question.
+
+    Routing is deliberately narrow: a specific template is only offered when
+    the wording names that figure type. Anything else keeps the student's own
+    question and asks for the values written in the picture, so Bondhu never
+    silently assumes e.g. every shaded region is a square minus a circle, or
+    every figure angle is a central angle.
+    """
+    import re as _re
+    low = text.lower()
+    if not _re.search(r"চিত্র|figure|adjacent|পাশের|ছায়া|shaded|গাঢ়", low):
+        return None
+    bn = lang == "bn"
+    if _re.search(r"ছায়া|shaded|গাঢ়|dark marked", low):
+        if _re.search(r"বলয়|annulus|ring|বাইরের|ভিতরের|outer|inner", low):
+            fields = [
+                {"key": "outer", "label": "বাইরের বৃত্তের ব্যাসার্ধ (সে.মি.)" if bn else "Outer circle radius (cm)"},
+                {"key": "inner", "label": "ভিতরের বৃত্তের ব্যাসার্ধ (সে.মি.)" if bn else "Inner circle radius (cm)"},
+            ]
+            template = ("গাঢ় চিহ্নিত অংশের ক্ষেত্রফল নির্ণয় করো। বাইরের বৃত্তের ব্যাসার্ধ {outer} সে.মি., "
+                        "ভিতরের বৃত্তের ব্যাসার্ধ {inner} সে.মি." if bn else
+                        "Find the shaded area. Outer circle radius {outer} cm, inner circle radius {inner} cm.")
+        elif _re.search(r"আয়ত|rectangle", low):
+            fields = [
+                {"key": "length", "label": "আয়তক্ষেত্রের দৈর্ঘ্য (সে.মি.)" if bn else "Rectangle length (cm)"},
+                {"key": "width", "label": "আয়তক্ষেত্রের প্রস্থ (সে.মি.)" if bn else "Rectangle width (cm)"},
+                {"key": "radius", "label": "বৃত্ত/অর্ধবৃত্তের ব্যাসার্ধ (সে.মি.)" if bn else "Circle/semicircle radius (cm)"},
+            ]
+            half = bool(_re.search(r"অর্ধবৃত্ত|semicircle", low))
+            template = (f"আয়তক্ষেত্রের দৈর্ঘ্য {{length}} সে.মি., প্রস্থ {{width}} সে.মি. এবং ভিতরে "
+                        f"{'অর্ধবৃত্তের' if half else 'বৃত্তের'} ব্যাসার্ধ {{radius}} সে.মি. হলে ছায়াকৃত অংশের ক্ষেত্রফল কত?" if bn else
+                        f"A rectangle is {{length}} cm by {{width}} cm with a {'semicircle' if half else 'circle'} "
+                        f"of radius {{radius}} cm inside. Find the shaded area.")
+        elif _re.search(r"বর্গ|square", low):
+            fields = [
+                {"key": "side", "label": "বর্গক্ষেত্রের বাহু (সে.মি.)" if bn else "Square side (cm)"},
+                {"key": "radius", "label": "বৃত্তের ব্যাসার্ধ (সে.মি.)" if bn else "Circle radius (cm)"},
+            ]
+            template = ("বর্গক্ষেত্রের বাহু {side} সে.মি. ও বৃত্তের ব্যাসার্ধ {radius} সে.মি. হলে ছায়াকৃত অংশের ক্ষেত্রফল কত?"
+                        if bn else
+                        "A circle has radius {radius} cm inside a square of side {side} cm. Find the area of the shaded region.")
+        else:
+            # Unknown shaded shape: keep the question, ask for both shapes + values.
+            fields = [{"key": "given",
+                       "label": "বাইরের ও ভিতরের আকৃতি আর মান (যেমন: বর্গক্ষেত্রের বাহু 14, বৃত্তের ব্যাসার্ধ 7)" if bn
+                       else "Outer and inner shapes with values (e.g. square side 14, circle radius 7)"}]
+            template = f"{text.strip()} ছায়াকৃত অংশ: {{given}}।" if bn else f"{text.strip()} Shaded part: {{given}}."
+    elif _re.search(r"চক্রীয়|বৃত্তস্থ|cyclic", low):
+        fields = [{"key": "angle", "label": "দেওয়া কোণটি (°)" if bn else "The given angle (°)"}]
+        template = ("চিত্রে ABCD চক্রীয় চতুর্ভুজ, ∠A = {angle}° হলে ∠C = কত?" if bn else
+                    "In the figure ABCD is a cyclic quadrilateral and angle A = {angle} degrees. Find angle C.")
+    elif _re.search(r"সমান্তরাল|parallel|∥", low):
+        fields = [
+            {"key": "relation", "label": "কোণ দুটির সম্পর্ক: অনুরূপ / একান্তর / সহ-অন্তঃ" if bn
+             else "Relation: corresponding / alternate / co-interior"},
+            {"key": "angle", "label": "দেওয়া কোণটি (°)" if bn else "The given angle (°)"},
+        ]
+        template = ("চিত্রে AB ∥ CD, {relation} কোণ = {angle}° হলে অপর কোণটি কত?" if bn else
+                    "In the figure AB is parallel to CD and the {relation} angle is {angle} degrees. Find the other angle.")
+    elif _re.search(r"সরলরেখা|straight line", low):
+        fields = [{"key": "given", "label": "জানা কোণগুলো (যেমন: 70°, 60°)" if bn else "Known angles (e.g. 70°, 60°)"}]
+        template = ("পাশের চিত্রে সরলরেখার উপর কোণগুলো {given}, x° হলে x এর মান কত?" if bn else
+                    "In the figure the angles on a straight line are {given} and x°. Find x.")
+    elif _re.search(r"ত্রিভুজ|triangle", low):
+        fields = [
+            {"key": "a", "label": "প্রথম কোণ ∠A (°)" if bn else "First angle A (°)"},
+            {"key": "b", "label": "দ্বিতীয় কোণ ∠B (°)" if bn else "Second angle B (°)"},
+        ]
+        template = ("চিত্রে ত্রিভুজ ABC-তে ∠A = {a}°, ∠B = {b}° হলে ∠C = কত?" if bn else
+                    "In the figure, triangle ABC has angle A = {a} degrees and angle B = {b} degrees. Find angle C.")
+    elif _re.search(r"ট্রাপিজিয়াম|ট্র্যাপিজিয়াম|trapezium|trapezoid", low):
+        fields = [
+            {"key": "a", "label": "একটি সমান্তরাল বাহু (সে.মি.)" if bn else "One parallel side (cm)"},
+            {"key": "b", "label": "অপর সমান্তরাল বাহু (সে.মি.)" if bn else "Other parallel side (cm)"},
+            {"key": "h", "label": "উচ্চতা (সে.মি.)" if bn else "Height (cm)"},
+        ]
+        template = ("চিত্রে ট্রাপিজিয়ামের সমান্তরাল বাহু {a} সে.মি. ও {b} সে.মি., উচ্চতা {h} সে.মি. হলে ক্ষেত্রফল কত?"
+                    if bn else
+                    "In the figure, a trapezium has parallel sides {a} cm and {b} cm and height {h} cm. Find its area.")
+    elif _re.search(r"কেন্দ্র|centre|center|aob|বৃত্ত|circle", low) and _re.search(r"∠|angle|কোণ", low):
+        fields = [{"key": "angle", "label": "কেন্দ্রস্থ কোণ ∠AOB (°)" if bn else "Central angle ∠AOB (°)"}]
+        template = ("চিত্রে O বৃত্তের কেন্দ্র এবং ∠AOB = {angle}° হলে ∠ACB = কত?"
+                    if bn else
+                    "In the figure, O is the centre of the circle and angle AOB = {angle} degrees. Find angle ACB.")
+    else:
+        # Unknown figure type: preserve the student's question verbatim and
+        # append the values they read off the picture.
+        fields = [{"key": "given", "label": "চিত্রে দেওয়া মানগুলো (যেমন: ∠A = 50°, ∠B = 60°)" if bn
+                   else "Values given in the figure (e.g. angle A = 50°, angle B = 60°)"}]
+        template = f"{text.strip()} চিত্রের মান: {{given}}।" if bn else f"{text.strip()} Figure values: {{given}}."
+    answer = ("এটা চিত্রের অংক — চিত্রের ভিতরের মানগুলো আমি এখনো সরাসরি পড়তে পারি না, তাই আন্দাজে উত্তর দেব না। "
+              "চিত্রে যে মানগুলো দেওয়া আছে সেগুলো নিচে বসাও, আমি hint দিয়ে সমাধান করে দিচ্ছি।") if bn else \
+             ("This is a figure problem — I can't read the values inside the picture yet, so I won't guess. "
+              "Fill in the values given in the figure below and I'll solve it with a hint first.")
+    return {"kind": "figure_check", "answer": answer, "figure_fields": fields,
+            "figure_template": template, "source": None, "can_report": True}
 
 
 FALLBACK_EXAMPLES = {
@@ -294,6 +415,8 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     target = bookq.language_switch(text)
     if target:
         return _switch_language(db, user, target)
+    if figure_bank.BANK_ASK.search(text):
+        return answer_question(db, user, text, body.language)
     if bookq.is_request(text):
         return _book_question(db, user, text, body.language)
     if creative.is_creative(text):
@@ -411,6 +534,13 @@ def _read_photo(data: bytes, mime: str) -> dict:
         raise HTTPException(503, str(e))
     except Exception:
         raise HTTPException(502, "Couldn't read the photo. Try again with better light.")
+
+
+@router.get("/figure-bank")
+def list_figure_bank():
+    """Curated figure questions with tagged figure data (Layer 2)."""
+    return {"figures": [{k: e[k] for k in ("id", "chapter", "type", "title_bn", "title_en", "figure_bn", "figure_en")}
+                         for e in figure_bank.FIGURES]}
 
 
 @router.post("/{doubt_id}/report")

@@ -12,7 +12,8 @@
   const MOLS = {};
   DATA.molecules.forEach((m) => { MOLS[m.id] = m; });
   const SUPH = { sp: 'sp', sp2: 'sp²', sp3: 'sp³', sp3d: 'sp³d', sp3d2: 'sp³d²' };
-  const COLORS = { H: '#f8fafc', C: '#3f3f46', N: '#2563eb', O: '#dc2626', F: '#65a30d', Cl: '#16a34a', B: '#db2777', Be: '#ca8a04', P: '#ea580c', S: '#eab308' };
+  const COLORS = { H: '#f8fafc', C: '#3f3f46', N: '#2563eb', O: '#dc2626', F: '#65a30d', Cl: '#16a34a', B: '#db2777', Be: '#ca8a04', P: '#ea580c', S: '#eab308',
+    Mg: '#84cc16', Al: '#f9a8d4', Si: '#d6b48a', As: '#bd80e3', Se: '#ffa100', Br: '#a62929', Sn: '#668080', Sb: '#9e63b5', Te: '#d47a00', I: '#940094', Xe: '#429eb0', Kr: '#5cb8d1' };
   const BN = '০১২৩৪৫৬৭৮৯';
   const digits = (s, bn) => (bn ? String(s).replace(/[0-9]/g, (c) => BN[c]) : String(s));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,18 +77,122 @@
       ${row(bn ? 'মূল' : 'ground', m.boxes.ground)}${row(bn ? 'উত্তেজিত' : 'excited', m.boxes.excited)}${row(bn ? 'সংকরিত' : 'hybrid', m.boxes.hybrid)}</div>`;
   }
 
+
+  // ---------- any single-centre molecule a student types (VSEPR steric-number method) ----------
+  const EL = { H: [1, 1, 2.20], Be: [2, 2, 1.57], B: [3, 2, 2.04], C: [4, 2, 2.55], N: [5, 2, 3.04], O: [6, 2, 3.44],
+    F: [7, 2, 3.98], Mg: [2, 3, 1.31], Al: [3, 3, 1.61], Si: [4, 3, 1.90], P: [5, 3, 2.19], S: [6, 3, 2.58],
+    Cl: [7, 3, 3.16], As: [5, 4, 2.18], Se: [6, 4, 2.55], Br: [7, 4, 2.96], Sn: [4, 5, 1.96], Sb: [5, 5, 2.05],
+    Te: [6, 5, 2.10], I: [7, 5, 2.66], Xe: [8, 5, 2.60], Kr: [8, 4, 3.00] };
+  const MONO = new Set(['H', 'F', 'Cl', 'Br', 'I']);
+  const HYB_BY_STERIC = { 2: 'sp', 3: 'sp2', 4: 'sp3', 5: 'sp3d', 6: 'sp3d2' };
+  const SHAPES = { '2,0': ['সরলরৈখিক', 'linear', 180], '3,0': ['ত্রিকোণীয় সমতলীয়', 'trigonal planar', 120],
+    '3,1': ['কৌণিক (V-আকৃতি)', 'bent (V-shaped)', 119], '4,0': ['চতুস্তলকীয়', 'tetrahedral', 109.5],
+    '4,1': ['ত্রিকোণীয় পিরামিডীয়', 'trigonal pyramidal', 107], '4,2': ['কৌণিক (V-আকৃতি)', 'bent (V-shaped)', 104.5],
+    '5,0': ['ত্রিকোণীয় দ্বি-পিরামিডীয়', 'trigonal bipyramidal', 120], '5,1': ['ঢেঁকি-আকৃতি (seesaw)', 'seesaw', 120],
+    '5,2': ['T-আকৃতি', 'T-shaped', 90], '5,3': ['সরলরৈখিক', 'linear', 180],
+    '6,0': ['অষ্টতলকীয়', 'octahedral', 90], '6,1': ['বর্গ পিরামিডীয়', 'square pyramidal', 90],
+    '6,2': ['বর্গ সমতলীয়', 'square planar', 90] };
+  function genDirs(steric, lone) {
+    const tet = [[0, 1, 0], [0.943, -0.333, 0], [-0.471, -0.333, 0.817], [-0.471, -0.333, -0.817]];
+    if (steric === 2) return { bond: [[-1, 0, 0], [1, 0, 0]], lone: [] };
+    if (steric === 3) {
+      if (lone === 1) return { bond: [[-0.866, -0.5, 0], [0.866, -0.5, 0]], lone: [[0, 1, 0]] };
+      return { bond: [[0, 1, 0], [-0.866, -0.5, 0], [0.866, -0.5, 0]], lone: [] };
+    }
+    if (steric === 4) {
+      if (lone === 1) return { bond: tet.slice(1), lone: [tet[0]] };
+      if (lone === 2) return { bond: [[-0.791, -0.612, 0], [0.791, -0.612, 0]], lone: [[0, 0.582, 0.813], [0, 0.582, -0.813]] };
+      return { bond: tet, lone: [] };
+    }
+    if (steric === 5) {
+      const axial = [[0, 1.15, 0], [0, -1.15, 0]];
+      const equat = [[1.1, 0, 0], [-0.55, 0, 0.953], [-0.55, 0, -0.953]];
+      return { bond: axial.concat(equat.slice(lone)), lone: equat.slice(0, lone) };
+    }
+    const slots = [[0, 1.1, 0], [0, -1.1, 0], [1.1, 0, 0], [-1.1, 0, 0], [0, 0, 1.1], [0, 0, -1.1]];
+    if (lone === 1) return { bond: [slots[0]].concat(slots.slice(2)), lone: [slots[1]] };
+    if (lone === 2) return { bond: slots.slice(2), lone: slots.slice(0, 2) };
+    return { bond: slots, lone: [] };
+  }
+  function generateMolecule(formula) {
+    let f = String(formula || '').trim().replace(/\s+/g, '');
+    if (!f) return null;
+    if (MOLS[f]) return MOLS[f];
+    let charge = 0;
+    const cm = f.match(/(\d?)([+-])$/);
+    if (cm) {
+      if (cm[1] && /\d/.test(f[f.length - 3] || '')) { charge = parseInt(cm[1], 10) * (cm[2] === '+' ? 1 : -1); f = f.slice(0, -2); }
+      else { charge = cm[2] === '+' ? 1 : -1; f = f.slice(0, -1); }
+    }
+    const parts = [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)];
+    if (!parts.length || parts.map((p) => p[0]).join('') !== f) return null;
+    const counts = {};
+    for (const p of parts) { if (!EL[p[1]]) return null; counts[p[1]] = (counts[p[1]] || 0) + parseInt(p[2] || '1', 10); }
+    const centres = Object.keys(counts).filter((e) => e !== 'H');
+    if (!centres.length) return null;
+    const centre = centres.reduce((a, b) => (EL[a][2] <= EL[b][2] ? a : b));
+    if (counts[centre] !== 1) return null;
+    const terminals = [];
+    Object.entries(counts).forEach(([e, n]) => { for (let i = 0; i < (e === centre ? n - 1 : n); i++) terminals.push(e); });
+    const attached = terminals.length;
+    if (attached < 2 || attached > 6) return null;
+    const [valence, period] = EL[centre];
+    const mono = terminals.filter((e) => MONO.has(e)).length;
+    const stericNum = valence + mono - charge;
+    if (stericNum % 2 || !HYB_BY_STERIC[stericNum / 2]) return null;
+    const steric = stericNum / 2, lonePairs = steric - attached;
+    const shape = SHAPES[steric + ',' + lonePairs];
+    if (!shape || lonePairs < 0) return null;
+    const hybrid = HYB_BY_STERIC[steric];
+    const dirs = genDirs(steric, lonePairs);
+    if (dirs.bond.length !== attached) return null;
+    const atoms = [[centre, 0, 0, 0]], bonds = [];
+    terminals.forEach((e, i) => {
+      const len = e === 'H' ? 1.0 : ['Cl', 'Br', 'I'].includes(e) ? 1.25 : 1.12;
+      const d = norm(dirs.bond[i]);
+      atoms.push([e, d[0] * len, d[1] * len, d[2] * len]);
+      bonds.push([0, i + 1, 1]);
+    });
+    const sE = Math.min(2, valence), pE = valence - sE;
+    const ground = [[period + 's', sE]];
+    for (let i = 0; i < 3; i++) ground.push([period + 'p', pE > 3 ? Math.min(2, Math.max(0, pE - i)) : (i < pE ? 1 : 0)]);
+    for (let i = 4; i < steric; i++) ground.push([period + 'd', 0]);
+    const hybridBoxes = [];
+    for (let i = 0; i < lonePairs; i++) hybridBoxes.push([SUPH[hybrid], 2]);
+    for (let i = 0; i < attached; i++) hybridBoxes.push([SUPH[hybrid], 1]);
+    const leftover = { 2: 2, 3: 1 }[steric] || 0;
+    for (let i = 0; i < leftover; i++) hybridBoxes.push(['p', i === 0 ? 1 : 0]);
+    const SUBD = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆' };
+    const pretty = Object.entries(counts).map(([e, n]) => e + (n > 1 ? String(n).split('').map((c) => SUBD[c]).join('') : '')).join('')
+      + (charge ? (Math.abs(charge) > 1 ? Math.abs(charge) : '') + (charge > 0 ? '⁺' : '⁻') : '');
+    return { id: f, formula: pretty, name_bn: pretty, name_en: pretty, names: [], center: centre, hybrid,
+      shape_bn: shape[0], shape_en: shape[1], angle: shape[2],
+      angle_label: terminals[0] + '–' + centre + '–' + terminals[1],
+      angle_text: 'প্রায় ' + shape[2] + '° / about ' + shape[2] + '°',
+      sigma: attached, pi: 0, lone_pairs: lonePairs,
+      boxes: { ground, excited: null, hybrid: hybridBoxes },
+      mix_bn: centre + ' এর σ বন্ধন ' + attached + 'টি + মুক্তজোড় ' + lonePairs + 'টি = ' + steric + 'টি ইলেকট্রন জোড়ের অঞ্চল, তাই সংকরণ ' + SUPH[hybrid] + '।',
+      mix_en: centre + ' has ' + attached + ' σ bond(s) + ' + lonePairs + ' lone pair(s) = ' + steric + ' electron-pair regions, so the hybridization is ' + SUPH[hybrid] + '.',
+      why_bn: steric + 'টি অঞ্চল সবচেয়ে দূরে সরে থাকে; মুক্তজোড় থাকলে বন্ধন কোণ একটু কমে। আকৃতি ' + shape[0] + ', কোণ প্রায় ' + shape[2] + '°।',
+      why_en: 'The ' + steric + ' regions spread as far apart as possible; lone pairs squeeze the bond angle a little. Shape: ' + shape[1] + ', angle about ' + shape[2] + '°.',
+      atoms, bonds, lone: dirs.lone.map((d) => [0].concat(norm(d))), centers: [0], angle_at: [1, 0, 2], generated: true };
+  }
+  window.BondhuHybridGenerate = generateMolecule;
+
   window.BondhuSims.register('hybrid', {
     icon: '🧪',
     title: { bn: 'সংকরণ: অরবিটাল মেশা ও অণুর আকৃতি (৩D)', en: 'Hybridization: orbitals mixing and molecular shape (3D)' },
     controls: [
+      { key: 'custom', type: 'text', label: { bn: 'নিজের অণু লেখো (যেমন SO2, SF4, XeF4, NO3-)', en: 'Type any molecule (e.g. SO2, SF4, XeF4, NO3-)' }, placeholder: 'SO2' },
       { key: 'mol', type: 'choice', label: { bn: 'অণু', en: 'Molecule' }, options: DATA.molecules.map((m) => ({ v: m.id, bn: `${m.formula} (${SUPH[m.hybrid]})`, en: `${m.formula} (${SUPH[m.hybrid]})` })) },
       { key: 'mix', label: { bn: 'সংকরণ ধাপ (০ = আলাদা অরবিটাল, ১০০ = অণু)', en: 'Mixing (0 = separate orbitals, 100 = molecule)' }, min: 0, max: 100, step: 1, unit: { bn: '%', en: '%' } },
       { key: 'yaw', label: { bn: 'ঘোরাও (ছবি টেনেও ঘোরানো যায়)', en: 'Turn (or drag the picture)' }, min: 0, max: 360, step: 1, unit: { bn: '°', en: '°' } },
       { key: 'pitch', label: { bn: 'ওপর-নিচ কাত', en: 'Tilt up-down' }, min: -80, max: 80, step: 1, unit: { bn: '°', en: '°' } },
     ],
-    defaults: { mol: 'CH4', mix: 100, yaw: 35, pitch: 18 },
-    fromSolver: (v) => ({ mol: MOLS[v.mol] ? v.mol : 'CH4', mix: 100 }),
-    calc: (s) => ({ m: MOLS[s.mol] || MOLS.CH4 }),
+    defaults: { mol: 'CH4', custom: '', mix: 100, yaw: 35, pitch: 18 },
+    fromSolver: (v) => (MOLS[v.mol] ? { mol: v.mol, custom: '', mix: 0 } : { mol: 'CH4', custom: v.mol || '', mix: 0 }),
+    calc: (s) => { const g = s.custom ? generateMolecule(s.custom) : null;
+      return { m: g || MOLS[s.mol] || MOLS.CH4, error: s.custom && !g ? s.custom : '' }; },
     duration: () => 8,   // Play: 3 s of mixing, then one full turn
     render(s, c, T, bn) {
       const m = c.m, H = DATA.hybrids[m.hybrid];
@@ -191,7 +296,7 @@
           { k: bn ? 'মুক্তজোড়' : 'Lone pairs', v: String(m.lone_pairs) },
         ],
         formula: bn ? mixBn : mixEn,
-        note: `<b>${esc(bn ? m.mix_bn : m.mix_en)}</b> ${esc(bn ? m.why_bn : m.why_en)}${boxesHtml(m, bn)}
+        note: `${c.error ? `<b>${esc(c.error)}</b> ${bn ? '— এই অণুটি আমি এখনো বানাতে পারি না (একটি কেন্দ্রীয় পরমাণু আছে এমন অণু লেখো, যেমন SO2, PCl3, XeF4)। নিচে আগের অণুটাই দেখাচ্ছি।' : '— I cannot build this one yet (type a molecule with one central atom, e.g. SO2, PCl3, XeF4). Showing the previous molecule below.'}<br>` : ''}<b>${esc(bn ? m.mix_bn : m.mix_en)}</b> ${esc(bn ? m.why_bn : m.why_en)}${boxesHtml(m, bn)}
           <div class="hyb-book">📖 ${esc(bn ? `${book.hsc_book_bn}, অধ্যায় ${digits(book.hsc_chapter_no, true)}: ${book.hsc_chapter_bn}। SSC (৯ম-১০ম) বইয়ের বাইরে; ভিত্তি SSC রসায়ন অধ্যায় ৩ (অরবিটাল) ও ৫ (সমযোজী বন্ধন)।`
             : `${book.hsc_book_en}, chapter ${book.hsc_chapter_no}: ${book.hsc_chapter_en}. Beyond the SSC (class 9-10) book; it builds on SSC Chemistry ch 3 (orbitals) and ch 5 (covalent bonds).`)}</div>`,
       };

@@ -32,9 +32,11 @@ NEW_FIRST = ["hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_the
              "hsc_math_matrix", "hsc_math_line", "hsc_math_complex", "hsc_math_perm_comb",
              "chem_hybrid", "phy_logic_gate", "phy_number_system", "phy_dimension", "phy_vt_graph", "phy_half_life", "phy_hydraulic", "phy_mixing",
              "phy_expansion_av", "phy_network_mixed", "phy_network", "chem_electrolysis", "hsc_chem_faraday", "chem_redox", "chem_dot_cross",
-             "word_train", "word_meeting", "word_boat", "word_work", "word_interest", "word_profit", "word_mixture"]
+             "word_train", "word_meeting", "word_boat", "word_work", "word_interest", "word_profit", "word_mixture",
+             "ages_ratio_future", "perimeter_ratio_sides", "ages_father_son", "ap_sum_given", "gp_first_second",
+             "parallelogram_diagonal", "regular_polygon_area", "circle_theorem_angle", "figure_angle", "trapezium_area", "shaded_area"]
 ORDER = NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
-         "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "stats_word", "statistics", "series_more", "series",
+         "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "probability", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",
          "log_expression", "logarithm", "remainder_theorem", "cube_identity", "difference_of_squares", "expand", "broken_tree", "angle_depression", "height_distance", "trig_ratios_from_one", "trig_equation",
          "trig_value", "symmetry", "similar_triangles", "circle_numbers", "triangle_inequality", "angle_pair",

@@ -93,11 +93,22 @@ def test_not_taken(text, other):
         assert r is not None and r.type_id == other
 
 
-def test_unknown_molecule_is_not_guessed():
-    r = solvers.solve("XeF4 এর সংকরণ কী?")
-    assert r.type_id == "chem_hybrid" and r.extra.get("covered") is False
-    assert "XeF4" in r.answer_bn and "নেই" in r.answer_bn and "figure" not in r.extra
-    assert sim_for("chem_hybrid", "XeF4 এর সংকরণ কী?") is None
+def test_any_single_centre_molecule_is_generated():
+    # students can type any single-centre molecule: VSEPR-generated structure + sim
+    for q, hybrid, shape in [("XeF4 এর সংকরণ কী?", "sp3d2", "square planar"),
+                             ("SO2 এর সংকরণ কী?", "sp2", "bent"),
+                             ("What is the hybridization of SF4?", "sp3d", "seesaw"),
+                             ("NO3- এর আকৃতি কী?", "sp2", "trigonal planar")]:
+        r = solvers.solve(q)
+        assert r.type_id == "chem_hybrid" and r.value["hybrid"] == hybrid, q
+        assert shape in r.value["shape"], q
+        assert "figure" in r.extra, q
+    assert sim_for("chem_hybrid", "XeF4 এর সংকরণ কী?") == {"id": "hybrid", "values": {"mol": "XeF4"}}
+
+
+def test_unsupported_molecule_is_not_guessed():
+    r = solvers.solve("C3H8 এর সংকরণ কী?")
+    assert r is None or r.extra.get("covered") is False
 
 
 def test_general_question_explains_all_types():

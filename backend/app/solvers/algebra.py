@@ -636,7 +636,8 @@ def _rec_series(text: str):
     rest = t[m.end():]
     other = t[:m.start()] + " " + rest
     nm = re.search(r"(\d+)\s*(?:th|tm|তম|টি|ti|terms?|পদ)", rest) or re.search(r"(?:n\s*=\s*)(\d+)", rest) or \
-        re.search(r"(\d+)\s*(?:th|st|nd|rd|tm|তম)\s*(?:term|পদ)", other)
+        re.search(r"(\d+)\s*(?:th|st|nd|rd|tm|তম)\s*(?:term|পদ)", other) or \
+        re.search(r"(?:first|প্রথম)\s*(\d+)\s*(?:terms?|টি|পদ)", other)
     n = int(nm.group(1)) if nm else None
     nth_asked = bool(re.search(r"\d+\s*(?:th|st|nd|rd|tm|তম)\s*(?:term|পদ)", t))
     want_sum = has(text, "sum", "সমষ্টি", "যোগফল", "somosti", "jogfol") or ("+" in m.group(1) and not nth_asked)

@@ -133,8 +133,8 @@ def _solve_boat(p: dict) -> Result:
     else:
         steps.append(Step(bn(f"অনুকূলে বেগ = {_f(B)} + {_f(Sv)} = {_f(down)}, প্রতিকূলে বেগ = {_f(B)} − {_f(Sv)} = {_f(up)} কিমি/ঘণ্টা"),
                           f"Downstream speed = {_f(B)} + {_f(Sv)} = {_f(down)}, upstream speed = {_f(B)} − {_f(Sv)} = {_f(up)} km/h"))
-    en = f"Speed in still water = {_f(B)} km/h, speed of the stream = {_f(Sv)} km/h"
-    bn_ = f"স্থির পানিতে নৌকার বেগ = {_f(B)} কিমি/ঘণ্টা, স্রোতের বেগ = {_f(Sv)} কিমি/ঘণ্টা"
+    en = f"Speed in still water = {_f(B)} km/h, speed of the stream = {_f(Sv)} km/h, downstream = {_f(down)} km/h, upstream = {_f(up)} km/h"
+    bn_ = f"স্থির পানিতে নৌকার বেগ = {_f(B)} কিমি/ঘণ্টা, স্রোতের বেগ = {_f(Sv)} কিমি/ঘণ্টা, অনুকূলে বেগ = {_f(down)} কিমি/ঘণ্টা, প্রতিকূলে বেগ = {_f(up)} কিমি/ঘণ্টা"
     value = (float(B), float(Sv))
     timed = [(k, tr) for k, tr in trips.items() if "h" not in tr]
     if timed:

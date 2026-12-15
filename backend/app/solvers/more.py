@@ -619,6 +619,10 @@ def _log_to_sympy(e: str) -> str:
     e = clean(e).lower()
     e = re.sub(r"log\s*_\s*\(?(sqrt\s*\(?\d+\)?|[\d.]+|[a-z])\)?\s*\(?([0-9a-z.^/()*sqrt ]+?)\)?(?=\s*(?:[+\-=]|$|log))", r"log(\2, \1)", e)
     e = re.sub(r"log(\d+(?:\.\d+)?)\s+\(?([0-9a-z.^/()*sqrt]+)\)?", r"log(\2, \1)", e)
+    # "2log3 + log4": no space and no separate argument, so the digits are the
+    # argument of a common (base-10) log, not a base. Without this, sympy
+    # reads log3/log4 as unknown symbols and the whole rule fails.
+    e = re.sub(r"log(\d+(?:\.\d+)?)(?![\d.])", r"log(\1, 10)", e)
     e = re.sub(r"log\s+(\d+(?:\.\d+)?)", r"log(\1, 10)", e)
     e = re.sub(r"(\d|\))\s*log", r"\1*log", e)
     return e
@@ -1233,6 +1237,9 @@ def _rec_similar(text: str):
     want_area = has(text, "area", "ক্ষেত্রফল")
     if m:
         return {"side_ratio": [int(m.group(1)), int(m.group(2))], "want": "area" if want_area else "side"}
+    if want_area and len(ns) == 2:
+        # "corresponding sides 4 cm and 6 cm ... ratio of their areas"
+        return {"side_ratio": [int(ns[0]), int(ns[1])], "want": "area"}
     if len(ns) >= 3:
         return {"a1": ns[0], "a2": ns[1], "b1": ns[2], "want_area": want_area}
     return None
@@ -1241,6 +1248,9 @@ def _rec_similar(text: str):
 def _solve_similar(p: dict) -> Result:
     if "side_ratio" in p:
         a, b = p["side_ratio"]
+        import math as _math
+        _g = _math.gcd(a, b)
+        a, b = a // _g, b // _g
         steps = [Step("সদৃশ ত্রিভুজের ক্ষেত্রফলের অনুপাত = অনুরূপ বাহুর অনুপাতের বর্গ", "The ratio of areas of similar triangles = square of the ratio of matching sides"),
                  Step(bn(f"= {a}² : {b}² = {a * a} : {b * b}"), f"= {a}² : {b}² = {a * a} : {b * b}")]
         return Result("similar_triangles", f"{a * a} : {b * b}", bn(f"{a * a} : {b * b}"), steps, "বাহুর অনুপাতকে বর্গ করো।", "Square the side ratio.", (a * a, b * b))

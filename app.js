@@ -3861,6 +3861,18 @@
     if (d.kind === 'error') {
       return `<div class="eval-verdict eval-verdict--fix">⚠️ ${isBn ? 'লোকাল সার্ভারে সমস্যা হয়েছে:' : 'The local server had a problem:'} ${esc(d.answer)}</div>`;
     }
+    if (d.kind === 'figure_check') {
+      const fid = 'fig' + (liveIdx === null ? Math.random().toString(36).slice(2, 8) : liveIdx);
+      const inputs = (d.figure_fields || []).map((f) =>
+        `<label style="display:block;font-size:12px;font-weight:700;margin-top:8px;">${esc(f.label)}
+           <input type="text" inputmode="decimal" data-figure-field="${esc(f.key)}" data-figure-form="${fid}"
+             style="display:block;width:100%;margin-top:4px;padding:9px 11px;border-radius:10px;border:1px solid #B9CBD8;font-size:14px;" /></label>`).join('');
+      return `<div class="eval-verdict eval-verdict--fix">🖼️ ${esc(d.answer)}</div>${inputs}
+        <div class="socratic-choice-row" style="margin-top:10px;">
+          <button type="button" class="socratic-btn socratic-btn--solid" data-figure-solve="${fid}"
+            data-figure-template="${esc(d.figure_template || '')}">${isBn ? 'মান বসিয়ে সমাধান করো' : 'Solve with these values'}</button>
+        </div>`;
+    }
     if (d.kind === 'fallback') {
       const ex = (d.examples || []).map((t) => `<button type="button" class="socratic-btn" data-engine-example="${esc(t)}">${esc(t)}</button>`).join('');
       return `<div class="eval-verdict eval-verdict--fix">🙂 ${esc(d.answer)}</div>
@@ -4572,6 +4584,18 @@
       });
       thread.querySelectorAll('[data-engine-example]').forEach((btn) => {
         btn.addEventListener('click', () => sendChatMessage(btn.dataset.engineExample));
+      });
+      thread.querySelectorAll('[data-figure-solve]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          let text = btn.dataset.figureTemplate || '';
+          let filled = true;
+          thread.querySelectorAll(`[data-figure-form="${btn.dataset.figureSolve}"]`).forEach((inp) => {
+            const v = inp.value.trim();
+            if (!v) filled = false;
+            text = text.split('{' + inp.dataset.figureField + '}').join(v);
+          });
+          if (filled && text) sendChatMessage(text);
+        });
       });
     }
 

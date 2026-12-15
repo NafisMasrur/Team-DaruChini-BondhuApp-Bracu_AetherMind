@@ -312,7 +312,9 @@ def _rec_mensuration(text: str):
         return None
     if shape == "triangle" and has(text, "right", "সমকোণী") and has(text, "angle", "কোণ", "°"):
         return None
-    if has(text, "volume", "আয়তন", "আয়তন", "ayoton", "capacity", "ধারণ"):
+    if shape in ("rectangle", "square") and has(text, "diagonal", "কর্ণ", "korno"):
+        want = "diagonal"
+    elif has(text, "volume", "আয়তন", "আয়তন", "ayoton", "capacity", "ধারণ"):
         want = "volume"
     elif has(text, "surface", "তলের ক্ষেত্রফল", "পৃষ্ঠ", "talar"):
         want = "surface"
@@ -366,8 +368,10 @@ def _solve_mensuration(p: dict) -> Result:
                    "surface": ("2(ab + bc + ca)", "2(ab + bc + ca)", lambda: 2 * (v["length"] * v["width"] + v["width"] * v["height"] + v["height"] * v["length"]))},
         "cube": {"volume": ("a³", "a³", lambda: v["side"]**3), "surface": ("6a²", "6a²", lambda: 6 * v["side"]**2)},
         "rectangle": {"area": ("দৈর্ঘ্য × প্রস্থ", "length × width", lambda: v["length"] * v["width"]),
-                      "perimeter": ("২(দৈর্ঘ্য + প্রস্থ)", "2(length + width)", lambda: 2 * (v["length"] + v["width"]))},
-        "square": {"area": ("a²", "a²", lambda: v["side"]**2), "perimeter": ("4a", "4a", lambda: 4 * v["side"])},
+                      "perimeter": ("২(দৈর্ঘ্য + প্রস্থ)", "2(length + width)", lambda: 2 * (v["length"] + v["width"])),
+                      "diagonal": ("√(দৈর্ঘ্য² + প্রস্থ²)", "√(length² + width²)", lambda: sp.sqrt(v["length"]**2 + v["width"]**2))},
+        "square": {"area": ("a²", "a²", lambda: v["side"]**2), "perimeter": ("4a", "4a", lambda: 4 * v["side"]),
+                   "diagonal": ("a√2", "a√2", lambda: v["side"] * sp.sqrt(2))},
         "triangle": {"area": ("½ × ভূমি × উচ্চতা", "½ × base × height", lambda: v["base"] * v["height"] / 2)},
         "equilateral": {"area": ("(√3/4)a²", "(√3/4)a²", lambda: sp.sqrt(3) / 4 * v["side"]**2), "perimeter": ("3a", "3a", lambda: 3 * v["side"])},
         "parallelogram": {"area": ("ভূমি × উচ্চতা", "base × height", lambda: v["base"] * v["height"])},
@@ -384,11 +388,11 @@ def _solve_mensuration(p: dict) -> Result:
     except (KeyError, TypeError, IndexError):
         raise ValueError("missing measurements")
     what = {"area": ("ক্ষেত্রফল", "Area"), "perimeter": ("পরিসীমা/পরিধি", "Perimeter"), "volume": ("আয়তন", "Volume"),
-            "surface": ("সমগ্রতলের ক্ষেত্রফল", "Total surface area")}[want]
+            "surface": ("সমগ্রতলের ক্ষেত্রফল", "Total surface area"), "diagonal": ("কর্ণ", "Diagonal")}[want]
     given = ", ".join(f"{k} = {show(x)}" for k, x in v.items())
     steps += [Step(bn(f"দেওয়া আছে: {given}"), f"Given: {given}"), Step(f"{what[0]} = {f_bn}", f"{what[1]} = {f_en}"),
               Step(bn(f"= {num(val)}" + (" (π ≈ ৩.১৪১৬)" if val.has(sp.pi) else "")), f"= {num(val)}" + (" (π ≈ 3.1416)" if val.has(sp.pi) else ""))]
-    unit = {"area": "²", "surface": "²", "volume": "³", "perimeter": ""}[want]
+    unit = {"area": "²", "surface": "²", "volume": "³", "perimeter": "", "diagonal": ""}[want]
     ans = f"{num(val)} (unit{unit})"
     return Result("mensuration", ans, bn(f"{num(val)} (একক{unit})"), steps, f"{what[0]} এর সূত্রটা কী? মাপগুলো একই এককে আছে কি না দেখো।",
                   f"What's the formula for the {what[1].lower()}? Check all lengths are in the same unit.", float(val))

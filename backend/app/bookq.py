@@ -80,7 +80,10 @@ def pick(text: str, lang: str, exclude: set[str] | None = None) -> dict | None:
     if types:
         pool = [q for q in pool if q["type"] in types] or pool
     # Every question has a Bangla and an English text, so the reply language doesn't narrow the choice.
-    fresh = [q for q in pool if q["text"] not in (exclude or set())]
+    # The same question can appear as a Bangla entry and an English entry, so a
+    # recent pick must exclude both wordings, not just the entry's own text.
+    seen = exclude or set()
+    fresh = [q for q in pool if not ({q.get("text"), q.get("text_bn"), q.get("text_en")} & seen)]
     return random.choice(fresh or pool)
 
 
