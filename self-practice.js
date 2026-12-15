@@ -7,6 +7,12 @@ window.SelfPractice = cfg => {
   const bn = v => String(v ?? '').replace(/\d/g, d => BN[d]);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const historyKey = () => 'bondhu.mock.history.v1.' + cfg.user();
+  // Board importance (board-importance.js): counted from real SSC board papers, shown next to the chapter name.
+  const importanceMark = key => {
+    const [sub, no] = key.split('-'), s = window.BONDHU_BOARD_IMPORTANCE?.subjects?.[sub];
+    const r = s?.chapters.find(c => c.no === Number(no));
+    return !r ? '' : r.level === 'high' ? ' · 🔥 বোর্ডে বেশি এসেছে' : r.level === 'medium' ? ' · বোর্ডে মাঝে মাঝে' : '';
+  };
   function mockReview(result, expanded=false) {
     const box=document.createElement('details');
     box.className='mock-review';
@@ -183,7 +189,7 @@ window.SelfPractice = cfg => {
       function chapters() {
         subject = bank.subjects[f.sub.selectedIndex];
         f.chapter.innerHTML = (write ? '' : '<option value="">সব অধ্যায়</option>') +
-          subject.chapters.map(c => `<option value="${c.key}" ${chapter === c.key ? 'selected' : ''}>${esc(c.name.bn)}</option>`).join('');
+          subject.chapters.map(c => `<option value="${c.key}" ${chapter === c.key ? 'selected' : ''}>${esc(c.name.bn)}${importanceMark(c.key)}</option>`).join('');
         refresh();
       }
       f.sub.onchange = chapters;
@@ -235,11 +241,12 @@ window.SelfPractice = cfg => {
         running = false;
         clearInterval(clock);
         const answers = new FormData(form);
-        const misses=[];
+        const misses=[], items=[];
         let score = 0;
         if(!cq)form.querySelectorAll('fieldset').forEach((field,i) => {
           const q = questions[i], pick = q.opts[answers.get('q'+i)];
           const ok = pick === q.correct;
+          items.push({chapter:q.chapter, ok});
           if (ok) score++;
           else misses.push({no:i+1,chapter:q.chapter,name:subject.chapters.find(c=>c.key===q.chapter)?.name.bn||subject.name.bn,
             type:q.qtype,stem:q.stem.bn,pick:pick??null,correct:q.correct,hint:q.hint?.bn,steps:q.steps||[],cite:q.cite?.bn});
@@ -248,7 +255,7 @@ window.SelfPractice = cfg => {
         });
         title.textContent = 'ফলাফল · '+bn(score)+' / '+bn(questions.length);
         const topic = subject.name.bn + (chapter ? ' · ' + subject.chapters.find(c => c.key === chapter).name.bn : '');
-        const result = {topic, at: Date.now(), score, total: questions.length,misses};
+        const result = {topic, at: Date.now(), score, total: questions.length,misses,items};
         if(cq){
           result.topic='CQ · '+topic;
           result.cq=questions.map((q,i)=>({...q,parts:q.parts.map((p,j)=>({...p,response:String(answers.get('p'+i+'_'+j)||'').trim()}))}));

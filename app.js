@@ -301,7 +301,7 @@
       welcomeTitle: 'বন্ধু, তোমাকে স্বাগতম!',
       welcomeSub: 'শুধু উত্তর মুখস্থ নয়। আগে কনসেপ্ট ও হিন্ট দিয়ে নিজে শেখো, বইয়ের রেফারেন্স দেখো: ইংরেজি, ICT ও সাধারণ গণিতসহ বিজ্ঞান ও ব্যবসায় শিক্ষার সব বিষয়।',
       chooseLang: 'ভাষা বেছে নাও',
-      privateNote: '১০০% প্রাইভেট স্টুডেন্ট স্পেস। কোনো বাধ্যতামূলক অভিভাবক ফর্ম নেই। ফ্যামিলি পোর্টাল কেবল অপশনাল Family প্ল্যানে।',
+      privateNote: '১০০% প্রাইভেট স্টুডেন্ট স্পেস। কোনো বাধ্যতামূলক অভিভাবক ফর্ম নেই। অভিভাবক রিপোর্ট শুধু তোমার স্কুল বা কলেজ চালু করলে।',
       startBtn: 'শুরু করো, ৩ প্রশ্নের কুইক চেক →',
       skipBtn: 'সরাসরি হোমে যাও',
       jumpChat: '💬 চ্যাট ও প্রজেক্ট খুলো',
@@ -338,20 +338,20 @@
       pillarPractice: '🎯 প্র্যাকটিস',
       pillarCq: '📝 সৃজনশীল (CQ)',
       pillarCheck: '✍️ উত্তর যাচাই',
-      segParent: 'ফ্যামিলি পোর্টাল',
+      segParent: 'অভিভাবক রিপোর্ট (স্কুল/কলেজ)',
       segCoaching: 'কোচিং · রোডম্যাপ',
       roadmapBadge: 'রোডম্যাপ · ২য় বছর',
       roadmapSoon: '২য় বছরে আসছে',
       roadmapNote: 'রোডম্যাপ প্রিভিউ, লঞ্চ প্ল্যানের অংশ নয়।',
       privacyLbl: 'গোপনীয়তা:',
       privacyTxt: 'শিক্ষার্থীর অ্যাকাউন্ট ডিফল্টভাবে ১০০% প্রাইভেট, এক ক্লিকে ডেটা মুছে ফেলা যায়, কোনো ডেটা বিক্রি করা হয় না।',
-      parentTitle: 'অপশনাল ফ্যামিলি প্রগ্রেস পোর্টাল',
-      parentSub: 'অভিভাবক Bondhu Family (৳১৯৯/মাস) নিলেই ছেলে/মেয়ের অ্যাকাউন্ট সরাসরি কানেক্টেড থাকবে, শিক্ষার্থীর আলাদা সাবস্ক্রিপশন লাগবে না।',
+      parentTitle: 'স্কুল ও কলেজের অভিভাবক রিপোর্ট',
+      parentSub: 'স্কুল বা কলেজ Bondhu নিলে প্রতিষ্ঠানই অভিভাবককে সাপ্তাহিক সারাংশ পাঠায়। নিজে নিজে পড়া শিক্ষার্থীর সব তথ্য ব্যক্তিগত থাকে।',
       coachingTitle: 'আদর্শ কোচিং সেন্টার, ব্যাচ SSC-26 (৩৮ জন)',
       coachingAlert: 'আগামীকালের ক্লাসে ১৫ মি. ত্রিকোণমিতি (অ. ১০) ও হিসাব সমীকরণ (অ. ২) রিভিশন দিন।',
       coachingPriv: '🔒 শিক্ষার্থীদের ব্যক্তিগত ডাউট চ্যাট কখনোই শিক্ষক বা অভিভাবকের কাছে যায় না',
       btnRevision: '📄 অটো রিভিশন শিট',
-      btnSendSms: '💬 ফ্যামিলি সামারি পাঠাও',
+      btnSendSms: '💬 অভিভাবক সারাংশ পাঠাও',
       segPlus: 'ট্রায়াল ও প্ল্যান',
       segBkt: 'কীভাবে কাজ করে',
       segSettings: 'সেটিংস'
@@ -362,7 +362,7 @@
       welcomeTitle: 'Welcome to Bondhu!',
       welcomeSub: 'Learn with hints before spoilers across General subjects (Math, English, ICT) plus Science and Business Studies.',
       chooseLang: 'Choose language',
-      privateNote: '100% private student space. No mandatory parent form or tracking. Family Portal is optional under Bondhu Family only.',
+      privateNote: '100% private student space. No mandatory parent form or tracking. Parent reports exist only when your school or college turns them on.',
       startBtn: 'Get Started, 3 Question Check →',
       skipBtn: 'Skip to Home Dashboard',
       jumpChat: '💬 Open Chat & Projects',
@@ -399,20 +399,20 @@
       pillarPractice: '🎯 Practice',
       pillarCq: '📝 Creative CQ',
       pillarCheck: '✍️ Check Answer',
-      segParent: 'Family Portal',
+      segParent: 'Parent report (school/college)',
       segCoaching: 'Coaching · Roadmap',
       roadmapBadge: 'Roadmap · Year 2',
       roadmapSoon: 'Coming in Year 2',
       roadmapNote: 'Roadmap preview, not part of the launch plan.',
       privacyLbl: 'Privacy:',
       privacyTxt: 'Student accounts are 100% private by default, One-click data deletion, Zero data selling.',
-      parentTitle: 'Optional Family Progress Portal',
-      parentSub: '1 Bondhu Family pack (৳199/mo) links parent and child automatically, the student needs no separate subscription.',
+      parentTitle: 'School & College Parent Report',
+      parentSub: 'When a school or college uses Bondhu, the institution sends parents a weekly summary. Students studying on their own stay fully private.',
       coachingTitle: 'Adarsha Coaching Centre, Batch SSC-26 (38 Students)',
       coachingAlert: 'Spend 15 min revising Trigonometry (Ch. 10) and Accounting Equation (Ch. 2) tomorrow.',
       coachingPriv: '🔒 Private student doubts are never exposed to teachers or parents',
       btnRevision: '📄 Auto Revision Sheet',
-      btnSendSms: '💬 Send Family Summaries',
+      btnSendSms: '💬 Send Parent Summaries',
       segPlus: 'Trial & Plans',
       segBkt: 'How Bondhu Works',
       segSettings: 'Settings'
@@ -443,7 +443,7 @@
       grade: 10,
       name: { bn: 'আরাদ', en: 'Arad' },
       fullName: { bn: 'আরাদ আহমেদ', en: 'Arad Ahmed' },
-      parent: { bn: 'ফ্যামিলি পোর্টাল (অভিভাবক)', en: 'Family Portal (Parent)' },
+      parent: { bn: 'অভিভাবক রিপোর্ট (স্কুল/কলেজ)', en: 'Parent report (school/college)' },
       streak: 12,
       // Minutes actually studied, Sat → Fri (demo data). No fixed daily target.
       weeklyMins: [18, 32, 12, 41, 27, 35, 22],
@@ -454,7 +454,7 @@
       grade: 10,
       name: { bn: 'নুসরাত', en: 'Nusrat' },
       fullName: { bn: 'নুসরাত জাহান', en: 'Nusrat Jahan' },
-      parent: { bn: 'ফ্যামিলি পোর্টাল (অভিভাবক)', en: 'Family Portal (Parent)' },
+      parent: { bn: 'অভিভাবক রিপোর্ট (স্কুল/কলেজ)', en: 'Parent report (school/college)' },
       streak: 8,
       weeklyMins: [24, 15, 38, 20, 29, 17, 33],
       chapters: chaptersFor('business')
@@ -3128,7 +3128,7 @@
     document.getElementById('sbNavChat').textContent = l === 'bn' ? 'চ্যাট ও ভয়েস' : 'Chat & Voice';
     document.getElementById('sbNavMistakes').textContent = l === 'bn' ? 'ভুল থেকে শিখি' : 'Learn from Mistakes';
     document.getElementById('sbNavCheckin').textContent = l === 'bn' ? 'সন্ধ্যার চেক-ইন' : 'Evening Check-in';
-    document.getElementById('sbNavReports').textContent = l === 'bn' ? 'ফ্যামিলি ও কোচিং' : 'Family & Coaching';
+    document.getElementById('sbNavReports').textContent = l === 'bn' ? 'অভিভাবক ও কোচিং' : 'Parents & Coaching';
     document.getElementById('sbNavMore').textContent = l === 'bn' ? 'ট্রায়াল, প্ল্যান ও AI' : 'Trial, Plans & AI';
     document.getElementById('sbProjHeader').textContent = l === 'bn' ? 'আমার স্টাডি প্রজেক্টসমূহ' : 'Study Projects';
     document.getElementById('sbUserName').textContent = window.BondhuEngine?.student?.name || p.fullName[l];
@@ -3173,7 +3173,7 @@
       checkin: l === 'bn' ? 'সন্ধ্যার চেক-ইন' : 'Evening Check-in',
       mistakes: l === 'bn' ? 'ভুল থেকে শিখি' : 'Learn from Mistakes',
       voice: `${activeProj().icon} ${loc(activeProj().name)}`,
-      reports: l === 'bn' ? 'ফ্যামিলি ও কোচিং পোর্টাল' : 'Family & Coaching Portals',
+      reports: l === 'bn' ? 'অভিভাবক ও কোচিং পোর্টাল' : 'Parent & Coaching Portals',
       more: l === 'bn' ? '৭ দিনের ট্রায়াল, প্ল্যান ও AI' : '7 Day Trial, Plans & AI'
     };
     document.getElementById('webViewTitle').textContent = viewTitles[state.view] || tr.brandName;
@@ -3607,7 +3607,7 @@
     document.getElementById('ciParents').innerHTML = `
       <div class="section-head"><h3>${isBn ? '🔒 অভিভাবক কী দেখবেন, কী দেখবেন না' : '🔒 What parents will and won’t see'}</h3></div>
       <div class="ci-two">
-        <div class="ci-will"><strong>${isBn ? 'দেখবেন (শুধু Family প্ল্যানে)' : 'Will see (Family plan only)'}</strong><ul>
+        <div class="ci-will"><strong>${isBn ? 'দেখবেন (শুধু স্কুল/কলেজ চালু করলে)' : 'Will see (only if your school or college turns it on)'}</strong><ul>
           <li>${isBn ? `আজ মোট পড়ার সময় (${toBnDigits(minsDone)} মিনিট)` : `Total study time today (${minsDone} min)`}</li>
           <li>${isBn ? `প্ল্যান কতটা শেষ (${toBnDigits(doneItems.length)}/${toBnDigits(plan.length)})` : `Plan completion (${doneItems.length}/${plan.length})`}</li>
           <li>${isBn ? 'অধ্যায়ভিত্তিক অগ্রগতির শতাংশ ও স্ট্রিক' : 'Chapter progress percentages and streak'}</li></ul></div>
@@ -3856,6 +3856,38 @@
   }
 
   // liveIdx / liveMsg: the chat message this answer belongs to, so its given values can be changed (top level only)
+  // Bondhu tutor block (backend/app/tutor.py): exam layout, why each step, usual mistakes, a twin question with
+  // new numbers solved by the same solver, and how often the board asks this chapter. Teaching only; the answer
+  // above stays the solver's.
+  function engineImportanceHtml(imp, isBn) {
+    if (!imp) return '';
+    const tone = imp.level === 'high' ? '#B45309' : imp.level === 'medium' ? '#047857' : '#475569';
+    return `<div style="margin-top:6px;font-size:12px;color:${tone};font-weight:700;">📊 ${esc(isBn ? imp.label_bn : imp.label_en)} · <span style="font-weight:600;">${esc(isBn ? imp.sentence_bn : imp.sentence_en)}</span></div>`;
+  }
+  function engineTutorHtml(t, isBn) {
+    if (!t) return '';
+    const L = (bn, en) => (isBn ? bn : en);
+    const lay = t.exam_layout;
+    const layout = lay ? `<details class="step-card"><summary style="cursor:pointer;font-weight:700;">📝 ${L('পরীক্ষার খাতায় যেভাবে লিখবে', 'How to write it in the exam')}</summary>
+        <div style="font-size:12.8px;line-height:1.65;margin-top:6px;">
+          <div><strong>${L('প্রদত্ত', 'Given')}:</strong> ${lay.given.map(esc).join(', ')}</div>
+          ${lay.find ? `<div><strong>${L('নির্ণেয়', 'To find')}:</strong> ${esc(lay.find)}</div>` : ''}
+          ${lay.formula ? `<div><strong>${L('সূত্র', 'Formula')}:</strong> ${esc(lay.formula)}</div>` : ''}
+          <div><strong>${L('সমাধান', 'Working')}:</strong><br>${lay.working.map(esc).join('<br>')}</div>
+          <div><strong>${L('উত্তর', 'Answer')}:</strong> ${esc(lay.answer)}</div>
+          <div style="color:#557069;margin-top:4px;">${esc(lay.tip)}</div></div></details>` : '';
+    const reasons = (t.step_reasons || []).filter((r) => r.why);
+    const why = reasons.length ? `<details class="step-card"><summary style="cursor:pointer;font-weight:700;">🤔 ${L('কোন ধাপ কেন', 'Why each step')}</summary>
+        <ol style="margin:6px 0 0;padding-left:18px;font-size:12.6px;line-height:1.6;">${reasons.map((r) => `<li><span style="font-family:inherit;">${esc(r.step)}</span><br><span style="color:#1f6b66;">→ ${esc(r.why)}</span></li>`).join('')}</ol></details>` : '';
+    const mistakes = (t.mistakes || []).length ? `<div class="step-card" style="font-size:12.6px;"><strong>⚠️ ${L('সাধারণ ভুল, এড়িয়ে চলো', 'Common mistakes to avoid')}:</strong><ul style="margin:4px 0 0;padding-left:18px;">${t.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '';
+    const tw = t.twin;
+    const twin = tw ? `<div class="step-card" style="font-size:12.8px;"><strong>🎯 ${L('এরকম আরেকটা চেষ্টা করো', 'Try one like it')}:</strong> ${esc(tw.question)}
+        <div style="color:#557069;font-size:11.5px;margin-top:2px;">${esc(tw.note)}</div>
+        <details style="margin-top:4px;"><summary style="cursor:pointer;">${L('উত্তর মিলিয়ে নাও', 'Check your answer')}</summary><strong>${esc(tw.answer)}</strong> <span style="font-size:11px;color:#557069;">(${L('যাচাই', 'checked by')}: ${esc(tw.verified_by)})</span></details>
+        <div class="socratic-choice-row" style="margin-top:6px;"><button type="button" class="socratic-btn" data-engine-example="${esc(tw.question)}">${L('ধাপে ধাপে সমাধান দেখাও', 'Show the steps')}</button></div></div>` : '';
+    return `<div class="bondhu-tutor" style="display:grid;gap:6px;margin-top:8px;">${layout}${why}${mistakes}${twin}${engineImportanceHtml(t.importance, isBn)}</div>`;
+  }
+
   function engineAnswerHtml(d, isBn, liveIdx = null, liveMsg = null) {
     if (!d) return '';
     if (d.kind === 'error') {
@@ -3905,13 +3937,15 @@
           ${window.BondhuSims ? window.BondhuSims.slot(d, isBn) : ''}
         </details>
         ${d.friendly ? `<p style="margin:0;font-size:13px;" data-live="friendly">${esc(d.friendly)}</p>` : ''}
-        ${engineSourceHtml(d.source, isBn)}`;
+        ${engineSourceHtml(d.source, isBn)}
+        ${engineTutorHtml(d.tutor, isBn)}`;
     }
     if (d.kind === 'passage') {
       return `
         ${d.from_book_scan ? `<div style="font-size:11px;color:#B45309;font-weight:700;">${isBn ? 'বইয়ের স্ক্যান থেকে (OCR, ছোটখাটো ভুল থাকতে পারে)' : 'From the book scan (OCR, may have small errors)'}</div>` : ''}
         <p style="margin:0;font-size:13.4px;line-height:1.6;white-space:pre-line;">${esc(d.answer)}</p>
-        ${engineSourceHtml(d.source, isBn)}`;
+        ${engineSourceHtml(d.source, isBn)}
+        ${engineImportanceHtml(d.importance, isBn)}`;
     }
     if (d.kind === 'creative') {
       const parts = (d.parts || []).map((pt) => `
@@ -4750,7 +4784,7 @@
 
     if (isBnR) { const wa = document.getElementById('waText'); wa.innerHTML = dg(wa.innerHTML, 'bn'); }
     document.getElementById('smsText').innerHTML =
-      `<strong>[Bondhu Family SMS, No Internet]</strong><br/>${p.name.en} studied ${totalM}m this week. Readiness: ${score}% | Predicted GPA: ${liveGpa}. Focus: ${weak.name.en} (${weak.mastery}%). Strong: ${strong.name.en} (${strong.mastery}%).`;
+      `<strong>[Bondhu school parent SMS, no internet]</strong><br/>${p.name.en} studied ${totalM}m this week. Readiness: ${score}% | Predicted GPA: ${liveGpa}. Focus: ${weak.name.en} (${weak.mastery}%). Strong: ${strong.name.en} (${strong.mastery}%).`;
 
     const days = state.lang === 'bn' ? ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র'] : ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
     document.getElementById('parentBarsSvg').innerHTML =
@@ -5032,7 +5066,7 @@
     });
     document.getElementById('btnCoachSms').addEventListener('click', () => {
       coachOut.classList.remove('hidden');
-      coachOut.textContent = state.lang === 'bn' ? '✓ ফ্যামিলি সামারি কিউ হয়েছে (ব্যক্তিগত ডাউট গোপন রাখা হয়েছে)।' : '✓ Queued Family Summaries (private student doubts hidden).';
+      coachOut.textContent = state.lang === 'bn' ? '✓ অভিভাবক সারাংশ কিউ হয়েছে (ব্যক্তিগত ডাউট গোপন রাখা হয়েছে)।' : '✓ Queued parent summaries (private student doubts hidden).';
     });
 
     document.getElementById('segPlus').addEventListener('click', () => { state.moreSeg = 'plus'; renderMore(); });

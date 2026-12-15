@@ -466,6 +466,7 @@
     area.append(box);
   }
   async function renderReport(box) {
+    if (window.BondhuProgress) box.append(window.BondhuProgress.panel({user: () => mine.user.id ?? mine.user.phone}));
     box.append(mockHistory(), practiceCard());
     if (!current) return;
     const p = document.createElement('p'); p.textContent = `${current.name} · ${current.classroom}। শুধু তুমি ও তোমার শিক্ষক এই report দেখতে পান।`;

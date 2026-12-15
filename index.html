@@ -101,7 +101,7 @@
               <span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span id="sbNavCheckin">সন্ধ্যার চেক-ইন</span></span>
             </button>
             <button class="sb-item" data-view="reports" type="button">
-              <span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="13" width="4" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="10" y="9" width="4" height="11" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="16" y="5" width="4" height="15" rx="1.5" stroke="currentColor" stroke-width="2"/></svg></span><span id="sbNavReports">ফ্যামিলি ও কোচিং পোর্টাল</span></span>
+              <span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="4" y="13" width="4" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="10" y="9" width="4" height="11" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="16" y="5" width="4" height="15" rx="1.5" stroke="currentColor" stroke-width="2"/></svg></span><span id="sbNavReports">অভিভাবক ও কোচিং পোর্টাল</span></span>
             </button>
             <button class="sb-item" data-view="more" type="button">
               <span class="sb-item-left"><span class="sb-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 8V16M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span id="sbNavMore">প্ল্যান, ট্রায়াল ও AI</span></span>
@@ -349,6 +349,8 @@
               </button>
             </div>
 
+            <div class="card-modern" id="homeStudyProgress" style="margin:0 0 14px;" hidden></div>
+
             <div class="card-modern self-practice-card" style="margin:0 0 14px;">
               <div class="section-head">
                 <h3 data-copy-bn="নিজের অনুশীলন" data-copy-en="Self practice">নিজের অনুশীলন</h3>
@@ -473,7 +475,7 @@
               <div class="card-modern">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
                   <div>
-                    <span class="mini-pill mini-pill--sub-active" style="font-size:10.5px;padding:2px 8px;margin-bottom:4px;display:inline-block;" data-html-en="Bondhu Family Plan Feature (৳199/mo)" data-html-bn="বন্ধু Family প্ল্যানের ফিচার (৳১৯৯/মাস)">বন্ধু Family প্ল্যানের ফিচার (৳১৯৯/মাস)</span>
+                    <span class="mini-pill mini-pill--sub-active" style="font-size:10.5px;padding:2px 8px;margin-bottom:4px;display:inline-block;" data-html-en="School &amp; college feature" data-html-bn="স্কুল ও কলেজের ফিচার">স্কুল ও কলেজের ফিচার</span>
                     <h3 id="repParentTitle" style="margin:0;font-size:15.5px;"></h3>
                     <div id="repParentSub" style="font-size:12px;color:#64748B;"></div>
                   </div>
@@ -484,7 +486,7 @@
                 </div>
 
                 <div class="wa-box" id="waPreview">
-                  <div class="wa-head"><span>Bondhu Family Portal ✓</span><span class="en" style="font-size:11px;" data-html-en="Weekly Summary" data-html-bn="সাপ্তাহিক সারাংশ">সাপ্তাহিক সারাংশ</span></div>
+                  <div class="wa-head"><span>Bondhu School Parent Report ✓</span><span class="en" style="font-size:11px;" data-html-en="Weekly Summary" data-html-bn="সাপ্তাহিক সারাংশ">সাপ্তাহিক সারাংশ</span></div>
                   <div class="wa-inner" id="waText"></div>
                 </div>
 
@@ -504,9 +506,7 @@
                   </div>
                   <svg id="parentBarsSvg" viewBox="0 0 360 112" width="100%" height="128" aria-label="Weekly study bar chart"></svg>
                 </div>
-                <div style="margin-top:12px;background:#eef6f3;border:1px solid #c8e0da;border-radius:12px;padding:10px 12px;font-size:12px;color:#122c56;" data-html-en="
-                  &lt;strong&gt;How Bondhu Family Works:&lt;/strong&gt; Buying &lt;strong&gt;Bondhu Family (৳199/mo)&lt;/strong&gt; automatically links your child’s account, they do &lt;strong&gt;not&lt;/strong&gt; need a separate student subscription. Only high-level study time and readiness are shown; private doubts always stay hidden. (&lt;strong&gt;Bondhu Private ৳99 → ৳149/mo&lt;/strong&gt; has zero parent view.)
-                " data-html-bn="&lt;strong&gt;বন্ধু Family কীভাবে কাজ করে:&lt;/strong&gt; &lt;strong&gt;বন্ধু Family (৳১৯৯/মাস)&lt;/strong&gt; নিলে সন্তানের অ্যাকাউন্ট নিজে থেকেই যুক্ত হয়, আলাদা স্টুডেন্ট সাবস্ক্রিপশন &lt;strong&gt;লাগে না&lt;/strong&gt;। শুধু পড়ার সময় আর প্রস্তুতির হার দেখা যায়; ব্যক্তিগত প্রশ্ন সবসময় গোপন। (&lt;strong&gt;বন্ধু Private ৳৯৯ → ৳১৪৯/মাস&lt;/strong&gt;-এ অভিভাবকের কোনো ভিউ নেই।)"><strong>বন্ধু Family কীভাবে কাজ করে:</strong> <strong>বন্ধু Family (৳১৯৯/মাস)</strong> নিলে সন্তানের অ্যাকাউন্ট নিজে থেকেই যুক্ত হয়, আলাদা স্টুডেন্ট সাবস্ক্রিপশন <strong>লাগে না</strong>। শুধু পড়ার সময় আর প্রস্তুতির হার দেখা যায়; ব্যক্তিগত প্রশ্ন সবসময় গোপন। (<strong>বন্ধু Private ৳৯৯ → ৳১৪৯/মাস</strong>-এ অভিভাবকের কোনো ভিউ নেই।)</div>
+                <div style="margin-top:12px;background:#eef6f3;border:1px solid #c8e0da;border-radius:12px;padding:10px 12px;font-size:12px;color:#122c56;" data-html-en="&lt;strong&gt;How the parent report works:&lt;/strong&gt; it comes with your &lt;strong&gt;school or college&lt;/strong&gt;. The institution sends parents a weekly summary of study time and readiness; private doubts always stay hidden. A student studying on their own sees all of this, and no parent view exists." data-html-bn="&lt;strong&gt;অভিভাবক রিপোর্ট কীভাবে কাজ করে:&lt;/strong&gt; এটি আসে তোমার &lt;strong&gt;স্কুল বা কলেজের&lt;/strong&gt; মাধ্যমে। প্রতিষ্ঠান অভিভাবককে পড়ার সময় আর প্রস্তুতির সাপ্তাহিক সারাংশ পাঠায়; ব্যক্তিগত প্রশ্ন সবসময় গোপন। নিজে নিজে পড়া শিক্ষার্থীর কোনো অভিভাবক ভিউ নেই।"><strong>অভিভাবক রিপোর্ট কীভাবে কাজ করে:</strong> এটি আসে তোমার <strong>স্কুল বা কলেজের</strong> মাধ্যমে। প্রতিষ্ঠান অভিভাবককে পড়ার সময় আর প্রস্তুতির সাপ্তাহিক সারাংশ পাঠায়; ব্যক্তিগত প্রশ্ন সবসময় গোপন। নিজে নিজে পড়া শিক্ষার্থীর কোনো অভিভাবক ভিউ নেই।</div>
               </div>
             </div>
 
@@ -637,7 +637,7 @@
               <div class="trial-banner">
                 <div>
                   <strong style="font-size:14.5px;display:block;" data-html-en="🎁 7-Day Free Trial on Your First Subscription" data-html-bn="🎁 প্রথম সাবস্ক্রিপশনে ৭ দিন ফ্রি ট্রায়াল">🎁 প্রথম সাবস্ক্রিপশনে ৭ দিন ফ্রি ট্রায়াল</strong>
-                  <span style="font-size:12px;color:#FDE68A;" data-html-en="Try Bondhu Private or Family risk-free for 7 days, Cancel anytime" data-html-bn="বন্ধু Private বা Family ৭ দিন ঝুঁকি ছাড়া চালিয়ে দেখো, যখন খুশি বাতিল করো">বন্ধু Private বা Family ৭ দিন ঝুঁকি ছাড়া চালিয়ে দেখো, যখন খুশি বাতিল করো</span>
+                  <span style="font-size:12px;color:#FDE68A;" data-html-en="Try Bondhu Private risk-free for 7 days, Cancel anytime" data-html-bn="বন্ধু Private ৭ দিন ঝুঁকি ছাড়া চালিয়ে দেখো, যখন খুশি বাতিল করো">বন্ধু Private ৭ দিন ঝুঁকি ছাড়া চালিয়ে দেখো, যখন খুশি বাতিল করো</span>
                 </div>
                 <div class="mfs-badges">
                   <span class="mfs-tag mfs-tag--bkash">bKash</span>
@@ -671,20 +671,15 @@
                 <div class="card-modern" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
                   <div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                      <span class="mini-pill" style="font-size:10.5px;padding:2px 8px;background:#FFFBEB;border-color:#FDE68A;color:#92400E;" data-html-en="Includes Parent Portal" data-html-bn="অভিভাবক পোর্টাল সহ">অভিভাবক পোর্টাল সহ</span>
-                      <span class="en" style="font-size:11px;font-weight:800;color:#B45309;" data-html-en="7-DAY TRIAL" data-html-bn="৭ দিনের ট্রায়াল">৭ দিনের ট্রায়াল</span>
+                      <span class="mini-pill" style="font-size:10.5px;padding:2px 8px;background:#FFFBEB;border-color:#FDE68A;color:#92400E;" data-html-en="Parent reports included" data-html-bn="অভিভাবক রিপোর্ট সহ">অভিভাবক রিপোর্ট সহ</span>
+                      <span class="en" style="font-size:11px;font-weight:800;color:#B45309;" data-html-en="FOR INSTITUTIONS" data-html-bn="প্রতিষ্ঠানের জন্য">প্রতিষ্ঠানের জন্য</span>
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                      <strong style="font-size:17px;">Bondhu Family</strong>
-                      <span class="en" style="font-size:20px;font-weight:800;color:#0B0F19;" data-html-en="৳199 &lt;small style=&quot;font-size:11px;color:#46616A;&quot;&gt;/ month&lt;/small&gt;" data-html-bn="৳১৯৯ &lt;small style=&quot;font-size:11px;color:#46616A;&quot;&gt;/ মাস&lt;/small&gt;">৳১৯৯ <small style="font-size:11px;color:#46616A;">/ মাস</small></span>
+                      <strong style="font-size:17px;" data-html-en="Bondhu for Schools &amp;amp; Colleges" data-html-bn="স্কুল ও কলেজের জন্য বন্ধু">স্কুল ও কলেজের জন্য বন্ধু</strong>
                     </div>
-                    <p style="margin:7px 0 0;font-size:12.8px;color:#334E6F;" data-html-en="
-                      &lt;strong&gt;1 subscription covers both parent &amp;amp; child&lt;/strong&gt; (no separate student subscription needed). Your child gets full Bondhu access, connected to your Parent Portal with weekly WhatsApp/SMS summaries. Private doubts stay hidden.
-                    " data-html-bn="&lt;strong&gt;একটা সাবস্ক্রিপশনেই অভিভাবক ও সন্তান দুজনই&lt;/strong&gt; (আলাদা স্টুডেন্ট সাবস্ক্রিপশন লাগে না)। সন্তান পুরো বন্ধু ব্যবহার করতে পারবে, আর আপনি পাবেন সাপ্তাহিক WhatsApp/SMS সারাংশ। ব্যক্তিগত প্রশ্ন গোপন থাকে।"><strong>একটা সাবস্ক্রিপশনেই অভিভাবক ও সন্তান দুজনই</strong> (আলাদা স্টুডেন্ট সাবস্ক্রিপশন লাগে না)। সন্তান পুরো বন্ধু ব্যবহার করতে পারবে, আর আপনি পাবেন সাপ্তাহিক WhatsApp/SMS সারাংশ। ব্যক্তিগত প্রশ্ন গোপন থাকে।</p>
+                    <p style="margin:7px 0 0;font-size:12.8px;color:#334E6F;" data-html-en="Your school or college signs up: teacher portal, exams, weakness heatmap and weekly parent reports by WhatsApp/SMS. Parents get the report through the institution; private doubts stay hidden." data-html-bn="তোমার স্কুল বা কলেজ Bondhu নিলে: শিক্ষক পোর্টাল, পরীক্ষা, দুর্বলতার হিটম্যাপ আর WhatsApp/SMS-এ সাপ্তাহিক অভিভাবক রিপোর্ট। অভিভাবক রিপোর্ট পান প্রতিষ্ঠানের মাধ্যমে; ব্যক্তিগত প্রশ্ন গোপন থাকে।">তোমার স্কুল বা কলেজ Bondhu নিলে: শিক্ষক পোর্টাল, পরীক্ষা, দুর্বলতার হিটম্যাপ আর WhatsApp/SMS-এ সাপ্তাহিক অভিভাবক রিপোর্ট। অভিভাবক রিপোর্ট পান প্রতিষ্ঠানের মাধ্যমে; ব্যক্তিগত প্রশ্ন গোপন থাকে।</p>
                   </div>
-                  <button class="btn-ghost" type="button" style="width:100%;" data-mfs-plan="Bondhu Family + Parent Portal (7-Day Trial, then ৳199/mo)" data-mfs-amt="৳0 Today (then ৳199/mo)" data-html-en="
-                    Start Family Trial, bKash / Nagad / Rocket →
-                  " data-html-bn="Family ট্রায়াল শুরু করো, bKash / Nagad / Rocket →">Family ট্রায়াল শুরু করো, bKash / Nagad / Rocket →</button>
+                  <a class="btn-ghost" href="/college" style="width:100%;text-align:center;text-decoration:none;" data-html-en="School or college? See the portal →" data-html-bn="স্কুল বা কলেজ? পোর্টাল দেখুন →">স্কুল বা কলেজ? পোর্টাল দেখুন →</a>
                 </div>
               </div>
 
@@ -787,8 +782,8 @@
                         <td>Partial (ungrounded in NCTB)</td>
                       </tr>
                       <tr>
-                        <td><strong>Family &amp; Coaching Loop</strong></td>
-                        <td class="vs-win">✓ Linked Family Plan (1 sub for parent + child), Coaching B2B on Year 2 roadmap</td>
+                        <td><strong>Parent &amp; Coaching Loop</strong></td>
+                        <td class="vs-win">✓ School &amp; college parent reports, Coaching B2B on Year 2 roadmap</td>
                         <td>✕ Student-only silo</td>
                         <td>✕ Student-only silo</td>
                       </tr>
@@ -1122,6 +1117,17 @@
   <script src="practice-picker.js"></script>
   <script src="live-values.js"></script>
   <script src="app.js"></script>
+  <script src="board-importance.js"></script><script src="study-progress.js"></script>
+  <script>
+    // Home: the student's real progress from their own mock exams (same history as /practice).
+    window.BondhuProgress && BondhuProgress.resolveUser().then((user) => {
+      const slot = document.getElementById('homeStudyProgress');
+      if (!slot) return;
+      const p = BondhuProgress.panel({ user: () => user });
+      p.classList.remove('panel'); slot.append(p); slot.hidden = false;
+      addEventListener('focus', () => p.refresh());
+    });
+  </script>
   <script src="feat-common.js"></script>
 </body>
 </html>

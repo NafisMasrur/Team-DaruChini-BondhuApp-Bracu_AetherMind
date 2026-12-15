@@ -3,6 +3,7 @@
 <title>Bondhu · নিজের অনুশীলন · Self practice</title>
 <link rel="icon" href="bondhu-logo.png"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="ui.css">
 <script src="feat-print.js" defer></script><script src="videos.js" defer></script><script src="related-videos.js" defer></script>
+<script src="board-importance.js" defer></script><script src="study-progress.js" defer></script>
 <script src="self-practice.js" defer></script></head>
 <body class="student">
 <div class="shell" id="app">
@@ -27,7 +28,9 @@
         if (r.ok) { const u = (await r.json()).user; user = u.id ?? u.phone ?? user; }
       } catch { /* offline or signed out: practise as a guest */ }
     }
-    const sp = window.SelfPractice({user: () => user});
+    const progress = window.BondhuProgress?.panel({user: () => user});
+    const sp = window.SelfPractice({user: () => user, onSaved: () => progress?.refresh()});
+    if (progress) document.getElementById('practiceBox').append(progress);
     document.getElementById('practiceBox').append(sp.card(), sp.history());
     const want = new URLSearchParams(location.search).get('start') || location.hash.slice(1);
     if (want === 'mock' || want === 'write') document.querySelectorAll('#practiceBox button')[want === 'write' ? 1 : 0].click();

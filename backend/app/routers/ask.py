@@ -6,7 +6,7 @@ from .. import creative, theory
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from .. import bookq, figure_bank, hsc_books, llm, ocr, search, solvers, understand
+from .. import bookq, figure_bank, hsc_books, importance, llm, ocr, search, solvers, tutor, understand
 from ..auth import current_user
 from ..config import settings
 from ..db import get_db
@@ -129,6 +129,10 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
         }
         if d.get("figure"):
             body["figure"] = d["figure"]
+        try:   # teaching around the checked answer: never allowed to break the answer itself
+            body["tutor"] = tutor.for_solved(text, res.type_id, subj, chapter_no, d["steps"], d["answer"], lang)
+        except Exception:
+            body["tutor"] = None
         given = understand.editable(text)
         if given:   # "মান বদলে দেখো": the student can change these and POST /ask/recompute solves again
             body["given"] = given
@@ -172,6 +176,7 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
             "ai_written": friendly is not None, "from_book_scan": chunk.source_type == "ocr",
             "match_score": score, "source": _source(chunk), "explain_options": EXPLAIN_OPTIONS[lang],
             "check_question": _check_question(db, SUBJECT_TOPIC.get(chunk.subject), lang),
+            "importance": importance.chapter(chunk.subject, chunk.chapter_no),
         }
         return _save(db, user, text, lang_in, body, chunk)
 

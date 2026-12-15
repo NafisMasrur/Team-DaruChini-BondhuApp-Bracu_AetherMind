@@ -29,7 +29,8 @@ FILES = {"reaction-lab.js", "live-values.js", "lesson-topics.js", "lessons.html"
          "student.html", "student.js", "practice.html", "self-practice.js", "college.html", "college.js", "portal.css", "portal-common.js",
          "questions.html", "question-maker.js", "question-maker.css", "topic-sets.js",
          "misreads.html", "misreads.js", "support.js", "support.css", "student-support.js", "student-teachers.js", "college-support.js",
-         "teacher.html", "teacher.js", "teacher.css", "demo.html", "demo.js"}
+         "teacher.html", "teacher.js", "teacher.css", "demo.html", "demo.js",
+         "board-importance.js", "study-progress.js"}
 
 app.mount("/fonts", StaticFiles(directory=FRONT / "fonts"), name="fonts")
 
