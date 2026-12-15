@@ -238,8 +238,8 @@
 
         <div style="overflow-x:auto">
           <table class="stu-table">
-            <thead><tr><th>রোল</th><th>নাম</th><th>Bondhu Student ID</th><th>প্রাইভেট টিউটর</th><th>পোর্টাল</th></tr></thead>
-            <tbody id="stuRows"><tr><td colspan="5">লোড হচ্ছে...</td></tr></tbody>
+            <thead><tr><th>রোল</th><th>নাম</th><th>Bondhu Student ID</th><th>পোর্টাল</th></tr></thead>
+            <tbody id="stuRows"><tr><td colspan="4">লোড হচ্ছে...</td></tr></tbody>
           </table>
         </div>
       </div>`;
@@ -257,9 +257,8 @@
           <td><strong>${bn(s.roll || '-')}</strong></td>
           <td>${esc(s.name)} ${q.trim() ? `<small style="color:#64748b">(${esc(s.classroom || '')})</small>` : ''}</td>
           <td><span class="code-chip">${esc(s.student_code || '')}</span></td>
-          <td>${s.private_teachers ? bn(s.private_teachers) + ' জন' : '—'}</td>
           <td><a class="small" target="_blank" href="/student?demo_uid=${s.user_id}">খুলুন ↗</a></td>
-        </tr>`).join('') : '<tr><td colspan="5">কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>';
+        </tr>`).join('') : '<tr><td colspan="4">কোনো শিক্ষার্থী পাওয়া যায়নি।</td></tr>';
     }
 
     async function loadStudents(q = '') {

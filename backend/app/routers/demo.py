@@ -196,14 +196,7 @@ def browse_school_students(
         )
 
     rows = list(db.execute(stmt.order_by(Enrollment.roll, User.id).limit(limit)))
-    uids = [u.id for _, u, _ in rows]
-    priv_counts = dict(
-        db.execute(
-            select(TeacherStudentConnection.student_id, func.count(TeacherStudentConnection.id))
-            .where(TeacherStudentConnection.student_id.in_(uids), TeacherStudentConnection.status == "active")
-            .group_by(TeacherStudentConnection.student_id)
-        ).all()
-    ) if uids else {}
+    # A student's private-tutor links belong to the student: the school roster never sees them.
 
     return {
         "students": [
@@ -216,7 +209,6 @@ def browse_school_students(
                 "klass": sec.klass if sec else str(u.klass),
                 "section": sec.section if sec else "",
                 "classroom": enr.classroom,
-                "private_teachers": priv_counts.get(u.id, 0),
             }
             for enr, u, sec in rows
         ]
