@@ -1044,7 +1044,7 @@
               <span class="badge">${esc(T(r.action_bn, r.action_en))}</span>
             </div>
             <p class="tight" style="margin-top:4px;font-size:.875rem">${esc(T(r.reason_bn, r.reason_en))}</p>
-            <p class="tight"><small>${r.board ? esc(T(r.board.sentence_bn, r.board.sentence_en)) : T('বোর্ড তথ্য মেলেনি, শিক্ষার্থীর ফল অনুযায়ী সাজানো।', 'No matched board data. Ranked by learning evidence.')}</small></p>
+            <p class="tight"><small>${r.board ? esc(T(r.board.sentence_bn, r.board.sentence_en)) : T('বোর্ডে আসার হার জানা নেই: গোনা হয়েছে শুধু SSC ২০২৫ পদার্থবিজ্ঞান ও রসায়ন প্রশ্নপত্র থেকে। তাই শিক্ষার্থীর ফল অনুযায়ী সাজানো।', 'No board frequency for this topic: only SSC 2025 physics and chemistry papers were counted. Ranked by learning evidence.')}</small></p>
             ${r.suggested_questions && r.suggested_questions.length ? `<small style="color:#475569">${T('প্রস্তাবিত প্রশ্ন', 'Suggested')}: ${r.suggested_questions.map(q => esc(q.text)).join(' · ')}</small>` : ''}
           </div>`).join('') : `<p>${T('এখনো কোনো বাড়তি সুপারিশ নেই।', 'No additional recommendations right now.')}</p>`}
       </div>`;

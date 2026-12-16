@@ -123,6 +123,7 @@
         </div>
         <div class="bp-next"><h3>এরপর কী পড়বে</h3><small class="muted">দুর্বলতা × বোর্ডে আসার হার মিলিয়ে বাছাই</small><ol><li>হিসাব হচ্ছে…</li></ol></div>
         ${st.subjects.map(s => `<details class="bp-sub"><summary><header><span>${esc(s.name_bn)}</span><span>${bn(s.percent)}%</span></header>${bar(s.percent, '', esc(s.name_bn) + ' অগ্রগতি')}</summary>
+          ${s.chapters.some(c => c.importance) ? '' : `<small class="muted">বোর্ডে আসার হার জানা নেই: গোনা হয়েছে শুধু SSC ২০২৫ পদার্থবিজ্ঞান ও রসায়ন প্রশ্নপত্র থেকে। এই বিষয়ের অধ্যায়ে তাই কোনো বোর্ড চিহ্ন নেই।</small>`}
           ${s.chapters.map(c => {
             const pct = c.mastery === null ? 0 : Math.round(100 * c.mastery);
             const cls = c.mastery === null ? '' : c.mastery < 0.55 ? 'weak' : c.mastery < MASTERED ? 'mid' : '';

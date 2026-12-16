@@ -13,6 +13,14 @@ window.SelfPractice = cfg => {
     const r = s?.chapters.find(c => c.no === Number(no));
     return !r ? '' : r.level === 'high' ? ' · 🔥 বোর্ডে বেশি এসেছে' : r.level === 'medium' ? ' · বোর্ডে মাঝে মাঝে' : '';
   };
+  // Subjects with no counted board papers (maths: the 2025 PDFs print no chapter per question) say so instead of showing nothing.
+  const boardNote = sub => {
+    const d = window.BONDHU_BOARD_IMPORTANCE;
+    if (!d) return '';
+    if (d.subjects?.[sub]) return `অধ্যায়ের পাশের "বোর্ডে বেশি/মাঝে মাঝে" চিহ্ন SSC ২০২৫ ${sub === 'physics' ? 'পদার্থবিজ্ঞান' : sub === 'chemistry' ? 'রসায়ন' : ''} প্রশ্নপত্রের অধ্যায়-ট্যাগ গুনে বানানো।`;
+    const why = d.not_counted?.find(x => x.subject === sub);
+    return `এই বিষয়ে বোর্ড-গুরুত্বের তথ্য নেই। ${why ? why.reason_bn + ' ' : ''}বোর্ড-গুরুত্ব আছে শুধু SSC ২০২৫ পদার্থবিজ্ঞান ও রসায়নে।`;
+  };
   function mockReview(result, expanded=false) {
     const box=document.createElement('details');
     box.className='mock-review';
@@ -190,6 +198,9 @@ window.SelfPractice = cfg => {
         subject = bank.subjects[f.sub.selectedIndex];
         f.chapter.innerHTML = (write ? '' : '<option value="">সব অধ্যায়</option>') +
           subject.chapters.map(c => `<option value="${c.key}" ${chapter === c.key ? 'selected' : ''}>${esc(c.name.bn)}${importanceMark(c.key)}</option>`).join('');
+        let note = form.querySelector('.board-note');
+        if (!note) { note = document.createElement('small'); note.className = 'board-note muted'; note.style.display = 'block'; f.chapter.closest('label')?.after(note); }
+        note.textContent = boardNote(subject.id);
         refresh();
       }
       f.sub.onchange = chapters;

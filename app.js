@@ -3376,6 +3376,13 @@
     // Weak chapters first; if fewer than 3 are weak, the next one joins as a short revision.
     const picks = sorted.slice(0, 3);
     const days = examInfo().days;
+    // Board frequency only from counted SSC 2025 papers (board-importance.js); maths, ICT and accounting have none.
+    const REAL_BOARD = { ohm: 'physics-11', force: 'physics-3' };
+    function realBoardHigh(ch) {
+      const [sub, no] = (REAL_BOARD[ch.id] || '').split('-');
+      const r = window.BONDHU_BOARD_IMPORTANCE?.subjects?.[sub]?.chapters.find((c) => c.no === Number(no));
+      return r && r.level === 'high' ? r : null;
+    }
     return picks.map((ch) => {
       const d = state.diagResults.find((r) => r.chapterId === ch.id);
       let mins = ch.mastery < 45 ? 15 : ch.mastery < 60 ? 12 : ch.mastery < 75 ? 8 : 5;
@@ -3386,7 +3393,7 @@
       else if (d && d.status === 'wrong') why = { bn: 'কুইক চেকে এই প্রশ্নে ভুল হয়েছিল', en: 'You missed this one in the quick check' };
       else if (openMist) why = { bn: 'আজ এখানে একটা ভুল হয়েছে, নতুন সংখ্যায় আবার দেখব', en: 'You slipped here today; we retry with fresh numbers' };
       else if (d && d.status === 'right') why = { bn: 'কুইক চেকে ঠিক করেছ, ছোট্ট রিভিশনে পাকা করো', en: 'Right in the quick check; a short revision locks it in' };
-      else if (ch.boardWeight === 'high') why = { bn: `দক্ষতা ${toBnDigits(ch.mastery)}%, আর বোর্ডে এই অধ্যায় থেকে প্রায় প্রতি বছর প্রশ্ন আসে`, en: `Mastery ${ch.mastery}%, and the board asks from this chapter almost every year` };
+      else if (realBoardHigh(ch)) { const r = realBoardHigh(ch); why = { bn: `দক্ষতা ${toBnDigits(ch.mastery)}%, আর SSC ২০২৫-এ ${toBnDigits(r.board_count)}টি বোর্ডে এই অধ্যায় থেকে ${toBnDigits(r.cq)}টি সৃজনশীল প্রশ্ন এসেছে`, en: `Mastery ${ch.mastery}%, and SSC 2025 boards set ${r.cq} creative questions from this chapter across ${r.board_count} boards` }; }
       else why = { bn: `দক্ষতা ${toBnDigits(ch.mastery)}%, একটু অনুশীলনেই ৭৫% ছোঁয়া যায়`, en: `Mastery ${ch.mastery}%; a little practice reaches 75%` };
       const task = ch.mastery < 45
         ? { bn: 'কনসেপ্ট + ২টি প্র্যাকটিস', en: 'Concept + 2 practice questions' }
@@ -3860,7 +3867,8 @@
   // new numbers solved by the same solver, and how often the board asks this chapter. Teaching only; the answer
   // above stays the solver's.
   function engineImportanceHtml(imp, isBn) {
-    if (!imp) return '';
+    // no counted board papers for this chapter (maths and every subject except SSC 2025 physics/chemistry): say so
+    if (!imp) return `<div style="margin-top:6px;font-size:.875rem;color:#475569;">📊 ${isBn ? 'বোর্ডে আসার হার জানা নেই: গোনা হয়েছে শুধু SSC ২০২৫ পদার্থবিজ্ঞান ও রসায়ন প্রশ্নপত্র থেকে।' : 'No board frequency: only SSC 2025 physics and chemistry papers were counted.'}</div>`;
     const tone = imp.level === 'high' ? '#B45309' : imp.level === 'medium' ? '#047857' : '#475569';
     return `<div style="margin-top:6px;font-size:.875rem;color:${tone};font-weight:700;">📊 ${esc(isBn ? imp.label_bn : imp.label_en)} · <span style="font-weight:600;">${esc(isBn ? imp.sentence_bn : imp.sentence_en)}</span></div>`;
   }
@@ -3945,7 +3953,7 @@
         ${d.from_book_scan ? `<div style="font-size:.875rem;color:#B45309;font-weight:700;">${isBn ? 'বইয়ের স্ক্যান থেকে (OCR, ছোটখাটো ভুল থাকতে পারে)' : 'From the book scan (OCR, may have small errors)'}</div>` : ''}
         <p style="margin:0;font-size:.875rem;line-height:1.6;white-space:pre-line;">${esc(d.answer)}</p>
         ${engineSourceHtml(d.source, isBn)}
-        ${engineImportanceHtml(d.importance, isBn)}`;
+        ${d.importance ? engineImportanceHtml(d.importance, isBn) : ""}`;
     }
     if (d.kind === 'creative') {
       const parts = (d.parts || []).map((pt) => `

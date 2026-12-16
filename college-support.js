@@ -200,7 +200,7 @@ window.CollegeSupport = (ctx) => {
       for (const item of priorities) {
         const {topic,subject,chapter,group,board} = item;
         const block = el('details', {}, `<summary>${stars(item)} <strong>${esc(topic)}</strong> · ${bn(group.length)} জন · ${group.length > 1 ? 'দলে বুঝিয়ে দিন' : 'একক পরামর্শ দিন'}</summary>`);
-        const reason = board ? board.sentence_bn : 'এই অধ্যায়ের সঙ্গে নির্ভরযোগ্য বোর্ড তথ্য মেলেনি। শুধু দক্ষতার ঘাটতি ধরা হয়েছে।';
+        const reason = board ? board.sentence_bn : 'বোর্ডে আসার হার জানা নেই: গোনা হয়েছে শুধু SSC ২০২৫ পদার্থবিজ্ঞান ও রসায়ন প্রশ্নপত্র থেকে। তাই শুধু দক্ষতার ঘাটতি ধরে সাজানো।';
         block.append(el('p', {className:'tight'}, `<strong>${esc(S.subj(subject))} · ${esc(chapter)}</strong> — ${esc(reason)}`));
         block.open = !plan.querySelector('details');
         const picks = group.map(r => {
