@@ -7,7 +7,7 @@
 <link rel="icon" href="bondhu-logo.png">
 <script>
   // Old links such as /#home or /#chat belong to the study app, which now lives at /app
-  if (location.hash && location.hash.length > 1) location.replace('/app' + location.hash);
+  if (!['#plans','#how'].includes(location.hash) && location.hash && location.hash.length > 1) location.replace('/app' + location.hash);
 </script>
 <script src="showcase-mode.js"></script>
 <link rel="stylesheet" href="fonts.css">
@@ -30,7 +30,7 @@
   .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
   .logo img{width:40px;height:40px;border-radius:11px;border:1px solid var(--line)}
   .logo strong{font-size:22px;line-height:1}
-  .logo small{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+  .logo small{display:block;font-size:.875rem;color:var(--muted);margin-top:3px}
   .bar nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .bar nav a{font-size:15px;font-weight:600;text-decoration:none;color:var(--ink-2);padding:8px 12px;border-radius:10px}
   .bar nav a:hover{background:#eaeef9;color:var(--ink)}
@@ -38,7 +38,7 @@
   /* hero */
   .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,5vw,64px);align-items:center;padding:clamp(24px,6vh,72px) 0 clamp(28px,6vh,56px)}
   .eyebrow{display:inline-block;font-size:14px;font-weight:700;color:var(--brand);background:var(--brand-soft);border:1px solid var(--brand-line);padding:4px 12px;border-radius:999px}
-  h1{font-size:clamp(40px,6vw,68px);line-height:1.12;letter-spacing:-.02em;margin:18px 0 14px;font-weight:700}
+  h1{font-size:clamp(40px,6vw,68px);line-height:1.12;margin:18px 0 14px;font-weight:700}
   h1 span{color:var(--brand)}
   .lead{font-size:clamp(18px,1.6vw,21px);color:var(--ink-2);max-width:34em;margin:0 0 10px}
   .lead-en{font-size:16px;color:var(--muted);margin:0 0 28px;font-family:'Plus Jakarta Sans',var(--font)}
@@ -51,7 +51,7 @@
   .entry svg{width:28px;height:28px;color:var(--brand)}
   .entry strong{font-size:18px;line-height:1.3}
   .entry span{font-size:14px;color:var(--muted);line-height:1.5}
-  .entry em{font-style:normal;font-size:13px;font-weight:700;color:var(--brand);margin-top:auto}
+  .entry em{font-style:normal;font-size:.875rem;font-weight:700;color:var(--brand);margin-top:auto}
   .entry.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   .entry.primary svg,.entry.primary em{color:#fff}
   .entry.primary span{color:#dcdaff}
@@ -60,11 +60,11 @@
   /* the learning-journey illustration: a student's mastery climbing after a teacher steps in */
   .journey{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 22px 16px;box-shadow:0 24px 60px -30px rgba(18,35,58,.4)}
   .journey h2{font-size:15px;margin:0 0 2px}
-  .journey p{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+  .journey p{font-size:.875rem;color:var(--muted);margin:0 0 12px}
   .journey svg{width:100%;height:auto;display:block}
   .j-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-  .j-steps div{font-size:12.5px;line-height:1.4;color:var(--ink-2)}
-  .j-steps b{display:block;font-size:12px;color:var(--muted);font-weight:700}
+  .j-steps div{font-size:.875rem;line-height:1.4;color:var(--ink-2)}
+  .j-steps b{display:block;font-size:.875rem;color:var(--muted);font-weight:700}
   .j-path{stroke-dasharray:640;stroke-dashoffset:640;animation:draw 2.4s .3s var(--ease) forwards}
   .j-dot{opacity:0;animation:pop .45s var(--ease) forwards}
   .j-dot:nth-of-type(1){animation-delay:.4s}.j-dot:nth-of-type(2){animation-delay:1s}.j-dot:nth-of-type(3){animation-delay:1.7s}.j-dot:nth-of-type(4){animation-delay:2.4s}
@@ -77,7 +77,7 @@
   /* capabilities */
   section.block{padding:clamp(36px,7vh,72px) 0;border-top:1px solid var(--line)}
   .kicker{font-size:14px;font-weight:700;color:var(--brand);margin:0 0 6px}
-  h2.title{font-size:clamp(26px,3vw,36px);line-height:1.25;letter-spacing:-.01em;margin:0 0 10px}
+  h2.title{font-size:clamp(26px,3vw,36px);line-height:1.25;margin:0 0 10px}
   .sub{color:var(--ink-2);max-width:40em;margin:0 0 28px}
   .caps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   .cap{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
@@ -85,11 +85,11 @@
   .cap .ico svg{width:22px;height:22px}
   .cap h3{font-size:17px;margin:0 0 6px;line-height:1.35}
   .cap p{font-size:14.5px;color:var(--ink-2);margin:0;line-height:1.6}
-  .cap small{display:block;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .cap small{display:block;font-size:.875rem;color:var(--muted);margin-top:8px}
 
   .story{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
   .story div{counter-increment:s;padding:18px;border-left:3px solid var(--brand-line)}
-  .story div::before{content:'০' counter(s, bengali);display:block;font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px}
+  .story div::before{content:'০' counter(s, bengali);display:block;font-size:.875rem;font-weight:700;color:var(--brand);margin-bottom:6px}
   .story strong{display:block;font-size:16.5px;margin-bottom:4px}
   .story p{font-size:14.5px;color:var(--ink-2);margin:0}
 
@@ -132,22 +132,22 @@
   <main>
     <section class="hero">
       <div>
-        <span class="eyebrow">শিক্ষার্থী · শিক্ষক · প্রতিষ্ঠান</span>
+        <span class="eyebrow">স্কুল ও কলেজের জন্য · শিক্ষক ও শিক্ষার্থীর সঙ্গে</span>
         <h1>বন্ধু — <span>বোঝে তোমাকে।</span></h1>
-        <p class="lead">প্রতিটি ভুলই বোঝার একটি সুযোগ। বন্ধু খুঁজে বের করে শিক্ষার্থী কোথায় আটকে আছে, ভুলটা বুঝতে সাহায্য করে, আর শিক্ষককে আগেভাগে পাশে দাঁড়ানোর সুযোগ দেয়।</p>
-        <p class="lead-en">Every mistake is an opportunity to understand.</p>
+        <p class="lead">ক্লাস টেস্টের পর কাকে কোন টপিক আবার বোঝাবেন? সেকশনের উত্তর দেখে শিক্ষক সাহায্যের তালিকা বানাতে পারেন। শিক্ষার্থী চুপচাপ সময় চাইতে পারে। পরের ছোট পরীক্ষায় দুজনেই দেখতে পায় কতটা উন্নতি হলো।</p>
+        <p class="lead-en"><a href="/school.html" style="color:var(--brand)">স্কুলের জন্য এক পাতার পরিচিতি ও খরচ →</a></p>
         <div class="entries">
-          <a class="entry primary" href="/app#home">
+          <a class="entry primary" href="/organization-login">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>
+            <strong>স্কুল ও কলেজ</strong><span>ক্লাস, হাজিরা, পরীক্ষা ও দুর্বলতার মানচিত্র।</span><em>I'm an Institution →</em>
+          </a>
+          <a class="entry" href="/app#home">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg>
             <strong>আমি শিক্ষার্থী</strong><span>প্রশ্ন করো, অনুশীলন করো, ভুল থেকে শেখো।</span><em>I'm a Student →</em>
           </a>
           <a class="entry" href="/teacher-login">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="10" r="3"/><path d="M2 21v-2a5 5 0 0 1 10 0v2M4 5V3h18v13h-8M11 13l6-5"/></svg>
             <strong>আমি শিক্ষক</strong><span>কে পিছিয়ে পড়ছে, প্রমাণসহ দেখুন।</span><em>I'm a Teacher →</em>
-          </a>
-          <a class="entry" href="/organization-login">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20"/></svg>
-            <strong>আমি প্রতিষ্ঠান</strong><span>ক্লাস, হাজিরা, পরীক্ষা ও দুর্বলতার মানচিত্র।</span><em>I'm an Institution →</em>
           </a>
         </div>
       </div>
@@ -216,12 +216,35 @@
 
     <section class="block" id="plans" aria-labelledby="plansTitle">
       <p class="kicker">প্ল্যান</p>
-      <h2 class="title" id="plansTitle">যার যেটা দরকার</h2>
+      <h2 class="title" id="plansTitle">কার জন্য কত খরচ?</h2>
+      <p>প্রস্তাবিত মাসিক মূল্য · এখন কোনো টাকা নেওয়া হচ্ছে না। পাইলট সর্বোচ্চ এক মাস।</p>
       <div class="plans">
-        <div class="plan"><h3>শিক্ষার্থী</h3><p>অনুশীলন, মক পরীক্ষা ও প্রশ্ন ব্যাংক বিনামূল্যে, সাইন-ইন ছাড়াই। বিস্তারিত ব্যাখ্যার জন্য ব্যক্তিগত প্ল্যান।</p><a href="/app#more">প্ল্যান দেখো →</a></div>
-        <div class="plan"><h3>শিক্ষক</h3><p>প্রাইভেট ব্যাচ বা প্রতিষ্ঠানের সেকশন: পরীক্ষা, খাতা মূল্যায়ন, দুর্বলতা বিশ্লেষণ ও পরামর্শ।</p><a href="/teacher-register">শিক্ষক নিবন্ধন →</a></div>
-        <div class="plan"><h3>স্কুল ও কলেজ</h3><p>ক্লাস ও সেকশন, হাজিরা, পরীক্ষা, শিক্ষার্থী × টপিক হিটম্যাপ। ৭ দিনের লোকাল পাইলট।</p><a href="/organization-login">প্রতিষ্ঠান পোর্টাল →</a></div>
+        <div class="plan"><h3>স্কুল ও কলেজ</h3><p>শিক্ষার্থীপ্রতি বেসিক ৳১০ · স্ট্যান্ডার্ড ৳২০ · অ্যাডভান্সড ৳৩০</p>
+          <p>বেসিকে সেকশন, পরীক্ষা ও ফলাফল। স্ট্যান্ডার্ডে দুর্বলতা বিশ্লেষণ ও পরামর্শ। অ্যাডভান্সডে প্রস্তাবিত শিক্ষক সহায়ক ও বিস্তারিত রিপোর্ট।</p>
+          <a href="/organization-login">প্রতিষ্ঠান পোর্টাল →</a></div>
+        <div class="plan"><h3>প্রাইভেট শিক্ষক</h3><p>১৫ জন পর্যন্ত ফ্রি · ৫০ জন ৳২৯৯ · ১৫০ জন ৳৫৯৯ · বড় কোচিং ৳৯৯৯ থেকে।</p>
+          <p>ব্যাচে পরীক্ষা ও বাড়ির কাজ দিন। স্কুলের শিক্ষার্থীরা ব্যক্তিগত ব্যাচের সীমায় গণনা হয় না।</p><a href="/teacher-register">শিক্ষক নিবন্ধন →</a></div>
+        <div class="plan"><h3>শিক্ষার্থী</h3><p>স্কুল ও ব্যাচে যোগদান, শিক্ষকের পরীক্ষা, ফলাফল ও পরামর্শ ফ্রি। ব্যক্তিগত অনলাইন AI আলাদা।</p>
+          <p>লাইট ৳৯৯ · প্রিমিয়াম ৳১৯৯ · প্লাস ৳৩৪৯</p><a href="/app#more">ব্যবহারের সীমা দেখো →</a></div>
       </div>
+      <form class="plan" style="margin-top:16px" id="estimate">
+        <h3>প্রতিষ্ঠানের মাসিক বাজেট</h3>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+          <label>শিক্ষার্থী <input style="font:inherit;width:7em;padding:6px" name="count" type="number" min="1" max="1000000" required value="500"></label>
+          <label>প্ল্যান <select name="rate" style="font:inherit;padding:6px"><option value="10">বেসিক</option><option value="20" selected>স্ট্যান্ডার্ড</option><option value="30">অ্যাডভান্সড</option></select></label>
+          <output style="font-size:22px;font-weight:bold;color:var(--brand)" aria-live="polite"></output>
+        </div><p>ব্যক্তিগত AI সাবস্ক্রিপশন এই হিসাবে নেই।</p>
+      </form>
+      <script>
+        const quote = document.getElementById('estimate');
+        quote.onsubmit = e => e.preventDefault();
+        quote.oninput = () => {
+          quote.querySelector('output').value = quote.checkValidity()
+            ? '৳' + (quote.elements.count.valueAsNumber * Number(quote.elements.rate.value)).toLocaleString('bn-BD') + ' / মাস'
+            : 'শিক্ষার্থীর সঠিক সংখ্যা দিন';
+        };
+        quote.oninput();
+      </script>
     </section>
   </main>
 

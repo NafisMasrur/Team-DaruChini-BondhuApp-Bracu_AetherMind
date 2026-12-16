@@ -51,13 +51,13 @@
   function buildNav(pending) {
     $('sideNav').replaceChildren(...GROUPS.filter(g => !g[3] || isAdmin()).map(([k, n]) => {
       const b = el('button', {type: 'button', className: 'nav-item'}, `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k] || ''}</svg><span>${esc(n)}</span>${k === 'students' && pending ? `<span class="count">${bn(pending)}</span>` : ''}${navCounts[k] ? `<span class="count">${bn(navCounts[k])}</span>` : ''}`);
-      b.dataset.go = k; b.onclick = safe(() => go(k));
+      b.dataset.go = k; b.onclick = safe(() => go(k, {push: true}));
       if (k === groupOf(view)[0]) b.setAttribute('aria-current', 'page');
       return b;
     }));
     $('roleLine').textContent = (isAdmin() ? 'Institution admin' : 'Teacher: শুধু assigned section') + ' · ' + current.name;
   }
-  async function go(name) {
+  async function go(name, {push = false} = {}) {
     if (name === 'settings' && !isAdmin()) name = 'overview';
     view = name;
     const group = groupOf(name);
@@ -65,12 +65,13 @@
     let sub = $('subNav');
     if (!sub) { sub = el('div', {id: 'subNav', className: 'subtabs ux-subnav'}); sub.setAttribute('role', 'tablist'); $('view').before(sub); }
     sub.hidden = group[2].length < 2;
-    sub.replaceChildren(...group[2].map(k => { const b = el('button', {type: 'button', textContent: VIEWS.find(v => v[0] === k)[1]}); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === name)); b.onclick = safe(() => go(k)); return b; }));
+    sub.replaceChildren(...group[2].map(k => { const b = el('button', {type: 'button', textContent: VIEWS.find(v => v[0] === k)[1]}); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === name)); b.onclick = safe(() => go(k, {push: true})); return b; }));
     document.querySelector('#sideNav [aria-current=page]')?.scrollIntoView?.({inline: 'center', block: 'nearest', behavior: Portal.reduced() ? 'auto' : 'smooth'});
     const title = $('pageTitle');
     title.textContent = group[1];
     title.style.animation = 'none'; void title.offsetWidth; title.style.animation = '';
-    if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+    // each place is a history entry, so the phone's Back button returns to the previous place
+    if (location.hash.slice(1) !== name) history[push ? 'pushState' : 'replaceState'](null, '', '#' + name);
     const box = $('view');
     const ticket = ++renderTicket;
     box.className = '';
@@ -91,9 +92,11 @@
     Portal.reveal(box);
   }
   let renderTicket = 0;
+  addEventListener('popstate', () => { const h = location.hash.slice(1); if (current && VIEWS.some(v => v[0] === h) && h !== view) go(h); });
   $('switcher').onchange = safe(async () => {
     current = list.find(i => i.id === Number($('switcher').value));
     localStorage.setItem('bondhu_college_campus', current.id);
+    EXT.resetFilters();
     buildNav(); await go(view);
   });
   $('signOut').onclick = e => { e.preventDefault(); Portal.signOut(); };
@@ -107,7 +110,7 @@
       <p>${first ? 'এই account কোনো প্রতিষ্ঠানের admin বা teacher নয়। নতুন প্রতিষ্ঠান তৈরি করো, অথবা আপনার admin-কে বলুন এই নম্বরটি staff হিসেবে যোগ করতে।' : ''}</p>
       <form id="createForm"><label>স্কুল / কলেজ / কোচিংয়ের নাম<input name="name" required minlength="2" maxlength="120"></label>
       <label>ধরন<select name="kind"><option value="school">স্কুল</option><option value="college">কলেজ</option><option value="coaching">কোচিং</option></select></label>
-      <p class="muted" style="font-size:13px">৭ দিনের local pilot। কোনো payment নেওয়া হয় না।</p>
+      <p class="muted" style="font-size:.875rem">৭ দিনের local pilot। কোনো payment নেওয়া হয় না।</p>
       <div class="row"><button>তৈরি করো</button>${first ? '' : '<button type="button" class="ghost" id="cancelSetup">বাতিল</button>'}</div></form></div>`;
     if (!first) { $('app').hidden = true; $('cancelSetup').onclick = () => { box.hidden = true; $('app').hidden = false; }; }
     $('createForm').onsubmit = safe(async e => {
@@ -122,6 +125,234 @@
 
   // ------------------------------------------------------------ views
   const RENDER = {};
+
+  // Institution overview: which topic needs help, in which section, and who. One data model (section-summary.js)
+  // feeds a phone list (default below 768px) and the desktop table (optional on phones). Every learner stays reachable.
+  const heatState = {klass: '', section: '', view: sessionStorage.getItem('bondhu_heat_view') || '', campus: null};
+  function sectionHeatmap(acad, available) {
+    const SS = window.SectionSummary;
+    if (heatState.campus !== current.id) Object.assign(heatState, {klass: '', section: '', campus: current.id});   // a new campus never inherits old filters
+    const subj = t => SUBJECT[t.subject] || t.subject;
+    const narrow = () => matchMedia('(max-width: 767px)').matches;
+    const view = () => heatState.view || (narrow() ? 'list' : 'table');
+    const panel = el('section', {className: 'panel section-heat', ariaLabelledby: 'heatTitle'});
+    panel.setAttribute('aria-labelledby', 'heatTitle');
+    panel.innerHTML = `<div class="sh-head"><h2 id="heatTitle" class="tight">কোন টপিকে সাহায্য দরকার?</h2>
+        <div class="sh-filters"><label>ক্লাস<select name="heatClass"></select></label><label>সেকশন<select name="heatSection"></select></label></div>
+        <div class="sh-view" role="group" aria-label="দেখার ধরন"><button type="button" class="ghost small" data-view="list">তালিকা</button><button type="button" class="ghost small" data-view="table">টেবিল</button></div>
+      </div>`;
+    const [klass, section] = panel.querySelectorAll('select');
+    const body = el('div', {className: 'sh-body'});
+    body.setAttribute('aria-live', 'polite');
+    panel.append(body);
+    const classes = [...new Set(available.map(s => s.klass))].sort((a, b) => a.localeCompare(b, 'bn', {numeric: true}));
+    klass.add(new Option('সব ক্লাস', ''));
+    classes.forEach(k => klass.add(new Option('Class ' + bn(k), k)));
+    if (!classes.includes(heatState.klass)) heatState.klass = '';
+    klass.value = heatState.klass;
+    const fillSections = () => {
+      const list = available.filter(s => !klass.value || s.klass === klass.value);
+      section.replaceChildren(new Option('সব সেকশন', ''), ...list.map(s => new Option(s.label, s.id)));
+      // a section from another class is never kept, and none is picked automatically
+      if (!list.some(s => String(s.id) === String(heatState.section))) heatState.section = '';
+      section.value = heatState.section;
+    };
+    fillSections();
+    const viewButtons = panel.querySelectorAll('[data-view]');
+    const markView = () => viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view())));
+    viewButtons.forEach(b => b.onclick = () => { heatState.view = b.dataset.view; sessionStorage.setItem('bondhu_heat_view', b.dataset.view); markView(); draw(); });
+    markView();
+    let back = null;   // where to return: scroll position and the button that opened a detail
+    const remember = opener => { back = {y: scrollY, id: opener?.dataset.ret || ''}; };
+    const restore = () => {
+      draw();
+      if (!back) return;
+      scrollTo({top: back.y, behavior: 'instant'});
+      const target = back.id && body.querySelector(`[data-ret="${CSS.escape(back.id)}"]`);
+      (target || section).focus({preventScroll: true});
+      back = null;
+    };
+    const backButton = label => { const b = button('← ' + label, restore, 'ghost small sh-back'); return b; };
+    const stateWord = {intervention: 'সহায়তা দরকার', practice: 'অনুশীলন দরকার', strong: 'ঠিক আছে', insufficient: 'তথ্য কম', none: 'উত্তর নেই'};
+
+    function topicItem(g, t, i) {
+      const s = t.stats;
+      const li = el('li', {className: 'sum-item sum-' + s.tone});
+      const pct = s.assessed ? Math.round(s.need / s.assessed * 100) : 0;
+      li.innerHTML = `<p class="sum-meta">${esc(subj(t))} · ${esc(t.chapter)}</p>
+        <p class="sum-topic">${esc(t.topic)}</p>
+        <p class="sum-count"><strong>${esc(SS.countLine(s))}</strong></p>
+        ${s.assessed ? `<div class="sum-bar" role="img" aria-label="${bn(s.assessed)} জন মূল্যায়িতের মধ্যে ${bn(s.need)} জনের সহায়তা দরকার"><span style="width:${pct}%"></span></div>` : ''}`;
+      const who = button('কারা আটকে আছে? →', () => { remember(who); showTopic(g, t); }, 'ghost small');
+      who.dataset.ret = g.section.id + '|' + t.id;
+      who.setAttribute('aria-label', `${g.section.label}, ${t.topic}: কারা আটকে আছে?`);
+      li.append(who);
+      return li;
+    }
+
+    function sectionCard(g) {
+      const card = el('article', {className: 'sum-card'});
+      const h = `${bn(g.enrolled)} জন শিক্ষার্থী · মূল্যায়িত ${bn(g.assessedAny)} জন${g.missing ? ' · তথ্য বাকি ' + bn(g.missing) + ' জন' : ''}`;
+      card.innerHTML = `<h3 class="tight">${esc(g.section.label)}</h3><p class="sum-cover">${h}</p>`;
+      if (!g.enrolled) { card.append(el('p', {className: 'muted', textContent: 'এই সেকশনে এখনো কেউ ভর্তি নেই।'})); return card; }
+      if (!g.topics.length) card.append(el('p', {className: 'sum-note', textContent: 'এখনো কোনো পরীক্ষার উত্তর নেই, তাই কোনো সিদ্ধান্ত দেওয়া হয়নি।'}));
+      else if (!g.lead.length) card.append(el('p', {className: 'sum-note', textContent: g.topics.some(t => t.stats.assessed) ? 'মূল্যায়িত উত্তরে কোনো টপিকে সহায়তা দরকার ধরা পড়েনি।' : 'সিদ্ধান্তের মতো যথেষ্ট উত্তর এখনো নেই।'}));
+      else {
+        const top = g.lead[0].stats.need, ties = g.topics.filter(t => t.stats.need === top).length;
+        if (ties > 1) card.append(el('p', {className: 'sum-note', textContent: `${bn(ties)}টি টপিকে সমান ${bn(top)} জন করে সহায়তা দরকার। ক্রম শুধু তালিকার জন্য, অগ্রাধিকার সমান।`}));
+        const ol = el('ol', {className: 'sum-topics'});
+        g.lead.forEach((t, i) => ol.append(topicItem(g, t, i)));
+        card.append(ol);
+        if (g.tiedBeyond) card.append(el('p', {className: 'sum-note', textContent: `আরও ${bn(g.tiedBeyond)}টি টপিকে তৃতীয়টির সমান সংখ্যা। “সব টপিক দেখুন”-এ আছে।`}));
+      }
+      if (g.topics.length > g.lead.length) {
+        const all = el('details', {className: 'sum-all'}, `<summary>সব টপিক দেখুন (${bn(g.topics.length)}টি)</summary>`);
+        const ol = el('ol', {className: 'sum-topics'});
+        g.topics.forEach((t, i) => ol.append(topicItem(g, t, i)));
+        all.append(ol);
+        card.append(all);
+      }
+      const actions = el('div', {className: 'row sum-actions'});
+      const allBtn = button('সব শিক্ষার্থী দেখুন →', () => { remember(allBtn); showStudents(g); });
+      allBtn.dataset.ret = 'all|' + g.section.id;
+      allBtn.setAttribute('aria-label', g.section.label + ': সব শিক্ষার্থী দেখুন');
+      actions.append(allBtn, button('বিষয়ভিত্তিক তুলনা ও প্রমাণ', () => EXT.sectionReport(g.section), 'ghost small'));
+      card.append(actions);
+      return card;
+    }
+
+    function table(model) {
+      // the matrix: rows are sections, columns are topics; count first, then the assessed denominator
+      const topics = [];
+      const seen = new Set();
+      for (const g of model.groups) for (const t of g.topics) if (!seen.has(t.id)) { seen.add(t.id); topics.push(t); }
+      const wrap = el('div', {className: 'ux-heat', tabIndex: 0});
+      wrap.dataset.optionalScroll = '';
+      wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', 'সেকশন ও টপিকের টেবিল, পাশে সরিয়ে দেখুন');
+      wrap.innerHTML = `<table><caption class="sr-only">প্রতিটি ঘরে: সহায়তা দরকার / মূল্যায়িত শিক্ষার্থী</caption><thead><tr><th class="name" scope="col">সেকশন</th>${topics.map(t => `<th scope="col">${esc(t.topic)}<small>${esc(subj(t))} · ${esc(t.chapter)}</small></th>`).join('')}</tr></thead><tbody></tbody></table>`;
+      const tb = wrap.querySelector('tbody');
+      for (const g of model.groups) {
+        const tr = el('tr');
+        const th = el('th', {className: 'name', scope: 'row'}, `${esc(g.section.label)}<small>${bn(g.enrolled)} জন · মূল্যায়িত ${bn(g.assessedAny)}</small>`);
+        const all = button('সব শিক্ষার্থী →', () => { remember(all); showStudents(g); }, 'ghost small');
+        all.dataset.ret = 'all|' + g.section.id; all.disabled = !g.enrolled;
+        all.setAttribute('aria-label', g.section.label + ': সব শিক্ষার্থী দেখুন');
+        th.append(all); tr.append(th);
+        for (const t of topics) {
+          const mine = g.topics.find(x => x.id === t.id);
+          const td = el('td');
+          if (!mine) { td.className = 'ux-h-insufficient'; td.innerHTML = '—<small>উত্তর নেই</small>'; tr.append(td); continue; }
+          const s = mine.stats;
+          td.className = 'ux-h-' + s.tone;
+          const b = el('button', {type: 'button', className: 'cellbtn'}, s.assessed ? `${bn(s.need)} / ${bn(s.assessed)}<small>${stateWord[s.tone]}</small>` : `—<small>তথ্য কম</small>`);
+          b.dataset.ret = g.section.id + '|' + t.id;
+          b.setAttribute('aria-label', `${g.section.label}, ${t.topic}: ${SS.countLine(s)}`);
+          b.onclick = function () { remember(this); showTopic(g, mine); };
+          td.append(b); tr.append(td);
+        }
+        tb.append(tr);
+      }
+      return wrap;
+    }
+
+    function legend() {
+      return el('details', {className: 'sh-how'}, `<summary>কীভাবে হিসাব হয়েছে?</summary>
+        <p>প্রতিটি টপিকে একজন শিক্ষার্থীর অন্তত ${bn(3)}টি উত্তর থাকলে তবেই সিদ্ধান্ত দেওয়া হয়; এর কম হলে “তথ্য কম”, কোনো উত্তর না থাকলে “উত্তর নেই”। এরা মূল্যায়িতের হিসাবে আসে না।</p>
+        <ul class="sh-legend"><li><i class="ux-h-intervention"></i><strong>সহায়তা দরকার</strong>: টপিকে দক্ষতা ${esc(acad.legend?.intervention || '< ৫০%')}</li>
+        <li><i class="ux-h-practice"></i><strong>অনুশীলন দরকার</strong>: ${esc(acad.legend?.practice || '৫০–৭৪%')}</li>
+        <li><i class="ux-h-strong"></i><strong>ঠিক আছে</strong>: ${esc(acad.legend?.strong || '≥ ৭৫%')}</li>
+        <li><i class="ux-h-insufficient"></i><strong>তথ্য কম / উত্তর নেই</strong>: সিদ্ধান্ত নেই, কখনো সবুজ দেখানো হয় না</li></ul>
+        <p>টেবিলের ঘরে প্রথম সংখ্যা সহায়তা দরকার এমন শিক্ষার্থী, দ্বিতীয়টি মূল্যায়িত শিক্ষার্থী। সমান সংখ্যার টপিক সমান গুরুত্বের।</p>`);
+    }
+
+    function draw() {
+      heatState.klass = klass.value; heatState.section = section.value;
+      const model = SS.build(acad, available, {klass: klass.value, section: section.value});
+      body.replaceChildren();
+      if (!model.groups.length) { body.append(el('p', {className: 'empty', textContent: 'দেখানোর মতো সেকশন নেই।'})); return; }
+      const best = model.best;
+      body.append(el('p', {className: 'sh-best', textContent: best.length
+        ? 'সবচেয়ে বেশি সহায়তা দরকার: ' + best.map(t => subj(t) + ' · ' + t.topic).join(' / ') + ` (${bn(best[0].need)} জন${best.length > 1 ? ' করে' : ''}, মূল্যায়িত ${best.length > 1 ? best.map(t => bn(t.assessed)).join(' / ') : bn(best[0].assessed)} জন)`
+        : model.anyAssessed ? 'মূল্যায়িত ফলাফলে কোনো টপিকে সহায়তা দরকার ধরা পড়েনি।' : 'সিদ্ধান্তের মতো যথেষ্ট উত্তর এখনো নেই।'}));
+      if (view() === 'list') {
+        const list = el('div', {className: 'sum-list'});
+        model.groups.forEach(g => list.append(sectionCard(g)));
+        body.append(list);
+      } else body.append(table(model));
+      body.append(legend());
+    }
+
+    function showTopic(g, t) {
+      const B = SS.learners(acad, g, t);
+      body.replaceChildren(backButton('সব সেকশনের সারাংশ'));
+      const head = el('div', {className: 'sh-detail-head'}, `<p class="sum-meta">${esc(g.section.label)} · ${esc(subj(t))} · ${esc(t.chapter)}</p><h3 class="tight" tabindex="-1">${esc(t.topic)}</h3><p class="sum-count"><strong>${esc(SS.countLine(t.stats))}</strong></p>`);
+      body.append(head);
+      const groups = [['intervention', 'সহায়তা দরকার'], ['practice', 'অনুশীলন দরকার'], ['strong', 'ঠিক আছে'], ['insufficient', 'তথ্য কম (৩টির কম উত্তর)'], ['none', 'এই টপিকে কোনো উত্তর নেই']];
+      const picks = [];
+      for (const [k, label] of groups) {
+        if (!B[k].length) continue;
+        const box = el('section', {className: 'sh-group sh-group-' + k}, `<h4>${label} · ${bn(B[k].length)} জন</h4>`);
+        const ul = el('ul', {className: 'sh-people'});
+        for (const r of B[k]) {
+          const li = el('li');
+          if (k === 'intervention') {
+            const l = el('label', {className: 'check'}, `<input type="checkbox" checked> <span>${esc(r.name)}</span>`);
+            picks.push([l.querySelector('input'), r]);
+            li.append(l);
+          } else li.append(el('span', {className: 'sh-name', textContent: r.name}));
+          const facts = r.cell ? (r.cell.mastery != null && k !== 'insufficient' ? `দক্ষতা ${bn(r.cell.mastery)}% · ${bn(r.cell.evidence)}টি উত্তর` : `${bn(r.cell.evidence)}টি উত্তর`) : 'উত্তর নেই';
+          li.append(el('small', {textContent: `রোল ${bn(r.roll || '—')} · ${facts}`}));
+          const p = button('প্রোফাইল', () => EXT.profile(r.user_id), 'ghost small');
+          p.setAttribute('aria-label', r.name + ': প্রোফাইল দেখুন');
+          li.append(p);
+          ul.append(li);
+        }
+        box.append(ul);
+        body.append(box);
+      }
+      if (picks.length) {
+        const act = el('div', {className: 'sh-assign'}, '<p class="tight"><strong>বাছাই করা শিক্ষার্থীদের জন্য পরের ধাপ</strong> · তালিকা বদলাতে টিক তুলুন বা দিন</p>');
+        const row = el('div', {className: 'row'});
+        const chosen = () => { const s = picks.filter(([i]) => i.checked).map(([, r]) => ({id: r.user_id, name: r.name, roll: r.roll})); if (!s.length) throw new Error('অন্তত একজন শিক্ষার্থী বাছুন।'); return s; };
+        row.append(button('অনুশীলন দিন', () => EXT.assignForm({students: chosen(), topic: t.topic, subject: t.subject, kind: 'practice'})),
+          button('পরামর্শের সময় দিন', () => EXT.scheduleForm({students: chosen(), topic: t.topic, subject: t.subject}), 'ghost'),
+          button('পুনঃমূল্যায়ন', () => EXT.assignForm({students: chosen(), topic: t.topic, subject: t.subject, kind: 'reassessment'}), 'ghost'));
+        act.append(row);
+        body.append(act);
+      }
+      body.append(backButton('সব সেকশনের সারাংশ'));
+      head.querySelector('h3').focus({preventScroll: true});
+      panel.scrollIntoView({block: 'start'});
+    }
+
+    function showStudents(g) {
+      body.replaceChildren(backButton('সব সেকশনের সারাংশ'));
+      body.append(el('div', {className: 'sh-detail-head'}, `<h3 class="tight" tabindex="-1">${esc(g.section.label)} · ${bn(g.enrolled)} জন শিক্ষার্থী</h3><p class="sum-cover">মূল্যায়িত ${bn(g.assessedAny)} জন${g.missing ? ' · তথ্য বাকি ' + bn(g.missing) + ' জন' : ''}</p>`));
+      const topics = g.topics;
+      const H = acad.heatmap;
+      const ul = el('ul', {className: 'sh-people sh-roster'});
+      for (const r of g.rows) {
+        const cells = topics.map(t => [t, H.cells[[r.user_id, t.subject, t.chapter, t.topic].join('|')]]);
+        const need = cells.filter(([, c]) => c?.status === 'intervention');
+        const li = el('li');
+        li.append(el('span', {className: 'sh-name', textContent: r.name}),
+          el('small', {textContent: `রোল ${bn(r.roll || '—')} · ` + (need.length ? `${bn(need.length)}টি টপিকে সহায়তা দরকার: ${need.slice(0, 3).map(([t]) => t.topic).join(', ')}${need.length > 3 ? ' …' : ''}` : cells.some(([, c]) => c && c.status !== 'insufficient') ? 'কোনো টপিকে সহায়তা দরকার নেই' : 'সিদ্ধান্তের মতো উত্তর নেই')}));
+        const p = button('প্রোফাইল', () => EXT.profile(r.user_id), 'ghost small');
+        p.setAttribute('aria-label', r.name + ': প্রোফাইল দেখুন');
+        li.append(p);
+        ul.append(li);
+      }
+      if (!g.rows.length) body.append(el('p', {className: 'empty', textContent: 'এই সেকশনে কেউ ভর্তি নেই।'}));
+      body.append(ul, button('পূর্ণ বিশ্লেষণ, টেবিল ও উত্তরের প্রমাণ →', () => EXT.sectionReport(g.section), 'ghost small'), backButton('সব সেকশনের সারাংশ'));
+      body.querySelector('h3').focus({preventScroll: true});
+      panel.scrollIntoView({block: 'start'});
+    }
+
+    klass.onchange = () => { heatState.klass = klass.value; heatState.section = ''; fillSections(); back = null; draw(); };
+    section.onchange = () => { heatState.section = section.value; back = null; draw(); };
+    draw();
+    return panel;
+  }
 
   RENDER.overview = async box => {
     const [o, acad] = await Promise.all([api(C('/overview')), api(C('/academic')).catch(() => null)]);
@@ -141,30 +372,8 @@
         ${kpi(acad ? bn(k.pending_requests) : '—', 'খোলা সাহায্যের অনুরোধ', 'শিক্ষকের উত্তরের অপেক্ষায়')}
         ${kpi(acad ? bn(k.completed_consultations) : '—', 'সম্পন্ন ফলো-আপ', acad ? `${bn(k.improved)} জনের দক্ষতা বেড়েছে` : '', 'ux-kpi--good')}
       </div>`;
-    if (acad && acad.heatmap.topics.length) {
-      const H = acad.heatmap;
-      // the hardest topics across the institution, and the students with the most red in them
-      const topics = (acad.difficult_topics || []).slice(0, 6).map(t => t.topic).filter(t => H.topics.some(x => x.topic === t));
-      const cols = topics.length ? topics : H.topics.slice(0, 6).map(t => t.topic);
-      const cellOf = (uid, t) => H.cells[uid + '|' + t];
-      const score = r => cols.reduce((n, t) => n + (cellOf(r.user_id, t)?.status === 'intervention' ? 2 : cellOf(r.user_id, t)?.status === 'practice' ? 1 : 0), 0);
-      const rows = H.rows.filter(r => cols.some(t => cellOf(r.user_id, t))).map(r => [score(r), r]).sort((x, y) => y[0] - x[0] || x[1].mastery - y[1].mastery).slice(0, 10).map(x => x[1]);
-      const cls = st => ({strong: 'ux-h-strong', practice: 'ux-h-practice', intervention: 'ux-h-intervention'}[st] || 'ux-h-insufficient');
-      const heat = el('div', {className: 'panel'}, `<div class="row between" style="align-items:flex-end;gap:10px;flex-wrap:wrap"><div><h3 class="tight">শিক্ষার্থী × টপিক দক্ষতা হিটম্যাপ</h3>
-          <p class="tight" style="font-size:14px">সবচেয়ে কঠিন টপিকগুলোতে যাদের সবচেয়ে বেশি লাল ঘর। একজনের সমস্যা নাকি পুরো ক্লাসের, এক নজরে বোঝা যায়।</p></div></div>
-        <div class="ux-heat"><table><thead><tr><th class="name">শিক্ষার্থী</th>${cols.map(t => `<th scope="col">${esc(t)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(r => `<tr><th class="name" scope="row">${esc(r.name)}<small>${esc(r.classroom || '')}${r.roll ? ' · রোল ' + bn(r.roll) : ''}</small></th>${cols.map(t => { const c = cellOf(r.user_id, t); return c ? `<td class="${cls(c.status)}" title="${bn(c.evidence)}টি উত্তর">${c.status === 'insufficient' ? '·' : bn(c.mastery) + '%'}</td>` : '<td class="ux-h-insufficient">–</td>'; }).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="ux-legend"><span><i class="ux-h-strong"></i>দক্ষ ${esc(acad.legend?.strong || '')}</span><span><i class="ux-h-practice"></i>অনুশীলন দরকার ${esc(acad.legend?.practice || '')}</span><span><i class="ux-h-intervention"></i>সহায়তা দরকার ${esc(acad.legend?.intervention || '')}</span><span><i class="ux-h-insufficient"></i>তথ্য কম</span></p>`);
-      heat.append(button('পূর্ণ বিশ্লেষণ ও প্রতিটি উত্তরের প্রমাণ →', () => go('academic'), 'ghost small'));
-      box.append(heat);
-      if ((acad.sections || []).length > 1) {
-        const subs = [...new Set(acad.sections.flatMap(s => Object.keys(s.by_subject || {})))];
-        const st = m => m == null ? 'insufficient' : m >= 75 ? 'strong' : m >= 50 ? 'practice' : 'intervention';
-        box.append(el('div', {className: 'panel'}, `<h3>সেকশনভিত্তিক দক্ষতা</h3><p class="tight" style="font-size:14px">পুরো সেকশন পিছিয়ে থাকলে এখানে দেখা যায়।</p>
-          <div class="ux-heat"><table><thead><tr><th class="name">সেকশন</th>${subs.map(x => `<th>${esc(SUBJECT[x] || x)}</th>`).join('')}<th>মোট</th></tr></thead>
-          <tbody>${acad.sections.map(s => `<tr><th class="name" scope="row">${esc(s.label)}</th>${subs.map(x => { const m = s.by_subject?.[x]; return `<td class="${cls(st(m))}">${m == null ? '–' : bn(m) + '%'}</td>`; }).join('')}<td class="${cls(st(s.mastery))}">${bn(s.mastery)}%</td></tr>`).join('')}</tbody></table></div>`));
-      }
-    }
+    if (acad) box.append(sectionHeatmap(acad, sections));
+    else box.append(el('p', {className:'empty', textContent:'সেকশনের রিপোর্ট লোড হয়নি। আবার চেষ্টা করুন।'}));
     const next = el('div', {className: 'panel'}, '<h3>আসন্ন পরীক্ষা</h3>' + (o.upcoming.length ? o.upcoming.map(e => `<p class="tight">${badge(e.phase)} <strong>${esc(e.title)}</strong> · ${esc(e.classroom)} · ${esc(when(e.opens_at))}</p>`).join('') : '<p>কোনো পরীক্ষা নির্ধারিত নেই।</p>'));
     const quick = el('div', {className: 'row'});
     if (o.pending) quick.append(button('Pending enrollment দেখুন', () => go('students')));
@@ -277,6 +486,12 @@
     await refresh();
   };
 
+  // phones: each row of a .stack table becomes a small card; the column name is shown beside each value
+  function stackLabels(t) {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; }));
+  }
+
   RENDER.attendance = async box => {
     if (!sections.length) { box.append(el('p', {className: 'empty', textContent: 'আগে section তৈরি বা assign করুন।'})); return; }
     const panel = el('div', {className: 'panel'});
@@ -301,7 +516,7 @@
       rows = await api(C(`/attendance/${date.value}?section_id=${secSel.value}`));
       if (!rows.length) { reg.innerHTML = '<p class="empty">এই section-এ কোনো enrolled শিক্ষার্থী নেই।</p>'; }
       else {
-        const t = el('table', {}, '<thead><tr><th>Roll</th><th>নাম</th><th>অবস্থা</th></tr></thead>');
+        const t = el('table', {className: 'stack'}, '<thead><tr><th>Roll</th><th>নাম</th><th>অবস্থা</th></tr></thead>');
         const tb = el('tbody');
         for (const r of rows) {
           const tr = el('tr', {}, `<td>${esc(r.roll)}</td><td>${esc(r.name)}</td>`);
@@ -312,10 +527,11 @@
           }
           td.append(g); tr.append(td); tb.append(tr);
         }
-        t.append(tb); reg.replaceChildren(t);
+        t.append(tb); stackLabels(t); reg.replaceChildren(t);
       }
       const summary = await api(C(`/attendance-report?section_id=${secSel.value}&days=30`));
-      repBody.innerHTML = summary.length ? `<table><thead><tr><th>Roll</th><th>নাম</th><th>উপস্থিত</th><th>অনুপস্থিত</th><th>দেরি</th><th>ছুটি</th><th>হার</th></tr></thead><tbody>${summary.map(r => `<tr><td>${esc(r.roll)}</td><td>${esc(r.name)}</td><td>${bn(r.present)}</td><td>${bn(r.absent)}</td><td>${bn(r.late)}</td><td>${bn(r.excused)}</td><td>${r.rate === null ? '—' : bn(r.rate) + '%'}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">কোনো তথ্য নেই।</p>';
+      repBody.innerHTML = summary.length ? `<table class="stack"><thead><tr><th>Roll</th><th>নাম</th><th>উপস্থিত</th><th>অনুপস্থিত</th><th>দেরি</th><th>ছুটি</th><th>হার</th></tr></thead><tbody>${summary.map(r => `<tr><td>${esc(r.roll)}</td><td>${esc(r.name)}</td><td>${bn(r.present)}</td><td>${bn(r.absent)}</td><td>${bn(r.late)}</td><td>${bn(r.excused)}</td><td>${r.rate === null ? '—' : bn(r.rate) + '%'}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">কোনো তথ্য নেই।</p>';
+      const rt = repBody.querySelector('table'); if (rt) stackLabels(rt);
     }
     secSel.onchange = safe(refresh); date.onchange = safe(refresh);
     await refresh();
@@ -334,6 +550,60 @@
         d.dataset.loaded = '1';
         const r = await api(C(`/exams/${e.id}/results`));
         d.querySelector('.body').innerHTML = r.rows.length ? `<table><thead><tr><th>Roll</th><th>নাম</th><th>নম্বর</th><th>উত্তর দেয়নি</th></tr></thead><tbody>${r.rows.sort((a, b) => a.roll.localeCompare(b.roll, undefined, {numeric: true})).map(x => `<tr><td>${esc(x.roll)}</td><td>${esc(x.name)}</td><td>${x.submitted ? bn(x.score) + ' / ' + bn(r.total) : 'চলছে'}</td><td>${x.submitted ? bn(x.unanswered) : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">কেউ এখনো পরীক্ষা শুরু করেনি।</p>';
+        if (e.offline_mcq && e.phase === 'completed') {
+          const roster = await api(C('/students?status=active&section_id=' + e.section_id));
+          const pending = roster.filter(s => !r.rows.some(x => x.user_id === s.user_id));
+          if (!pending.length) return;
+          // Paper answers: one letter per question in question order. Online questions may have up to six options,
+          // so A-F and ক-চ are accepted; the server still checks each letter against that question's options.
+          const paper = el('form', {className: 'paper-entry'}, `<h4>কাগজের খাতা থেকে উত্তর দিন</h4>
+            <label>শিক্ষার্থী<select name="student">${pending.map(s => `<option value="${s.user_id}">${esc(s.roll)} · ${esc(s.name)}</option>`).join('')}</select></label>
+            <label>প্রশ্নের ক্রমে ${bn(e.count)}টি উত্তর<input name="sheet" placeholder="ক খ - ঘ অথবা A B - D" required autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
+            <p class="tight muted">ক/A = ১ম অপশন, খ/B = ২য়, গ/C = ৩য়, ঘ/D = ৪র্থ। কোনো প্রশ্নে ৫–৬টি অপশন থাকলে ঙ/E ও চ/F লিখুন। উত্তর না থাকলে হাইফেন (-)।</p>
+            <div class="paper-review" hidden></div>
+            <div class="row"><button type="submit" name="check">যাচাই করুন</button></div>`);
+          const review = paper.querySelector('.paper-review');
+          const KEYS = {A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, 'ক': 0, 'খ': 1, 'গ': 2, 'ঘ': 3, 'ঙ': 4, 'চ': 5, '-': null, '–': null};
+          const LETTER = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ'];
+          let parsed = null;
+          paper.sheet.oninput = paper.student.onchange = () => { parsed = null; review.hidden = true; review.replaceChildren(); };
+          paper.onsubmit = safe(async ev => {
+            ev.preventDefault();
+            if (!parsed) {
+              const raw = [...paper.sheet.value.toUpperCase().replace(/[\s,।]/g, '')];
+              const bad = raw.filter(k => !(k in KEYS));
+              if (bad.length) throw new Error(`এই অক্ষর চেনা যায়নি: ${[...new Set(bad)].join(' ')}। শুধু ক–চ, A–F বা - লিখুন।`);
+              if (raw.length !== e.count) throw new Error(`${bn(e.count)}টি প্রশ্ন, কিন্তু ${bn(raw.length)}টি উত্তর লেখা হয়েছে। প্রতিটি প্রশ্নের জন্য একটি অক্ষর বা - দিন।`);
+              if (raw.every(k => KEYS[k] === null)) throw new Error('অন্তত একটি উত্তর দিন।');
+              parsed = raw.map(k => KEYS[k]);
+              // review before the irreversible step: every question number with the letter that will be saved
+              review.innerHTML = `<p class="tight"><strong>${esc(paper.student.selectedOptions[0].text)}</strong> · জমা দিলে আর বদলানো যাবে না। মিলিয়ে নিন:</p>
+                <ol class="paper-grid">${parsed.map((v, i) => `<li><span>${bn(i + 1)}</span><b>${v === null ? '–' : LETTER[v]}</b></li>`).join('')}</ol>`;
+              const row = el('div', {className: 'row'});
+              row.append(button('ঠিক করুন', () => { parsed = null; review.hidden = true; paper.sheet.focus(); }, 'ghost'));
+              const go2 = el('button', {type: 'submit', textContent: 'নিশ্চিত করে জমা দিন'});
+              row.append(go2);
+              review.append(row);
+              review.hidden = false;
+              paper.querySelector('[name=check]').hidden = true;
+              go2.focus();
+              return;
+            }
+            const answers = {};
+            parsed.forEach((v, i) => { if (v !== null) answers[i] = v; });
+            try {
+              const result = await api(C(`/exams/${e.id}/offline/${paper.student.value}`), 'POST', {answers});
+              toast(paper.student.selectedOptions[0].text + ' · নম্বর ' + bn(result.score) + ' / ' + bn(e.count));
+              await go('exams');
+            } catch (err) {
+              parsed = null; review.hidden = true; paper.querySelector('[name=check]').hidden = false;
+              if (/আগে থেকেই আছে|409/.test(err.message)) throw new Error('এই শিক্ষার্থীর উত্তর আগেই জমা আছে। দুবার জমা হয়নি।');
+              if (/option|answer numbers/i.test(err.message)) throw new Error('কোনো প্রশ্নে এতগুলো অপশন নেই। খাতার অক্ষরগুলো প্রশ্নপত্রের সাথে মিলিয়ে আবার যাচাই করুন।');
+              throw err;
+            }
+          });
+          d.querySelector('.body').append(paper);
+        }
       });
       panel.append(d);
     }
@@ -349,7 +619,7 @@
     const form = el('form', {className: 'body'}, `<p>MCQ · প্রতিটি প্রশ্নে topic ও প্রশ্নের ধরন দিন, যাতে report-এ কোন জায়গায় সাহায্য দরকার বোঝা যায়। শিক্ষকের তৈরি প্রশ্ন board প্রশ্ন হিসেবে দেখানো হয় না।</p>
       <div class="filters"><label>শিরোনাম<input name="title" required minlength="2" maxlength="120"></label><label>Section<select name="section"></select></label>
       <label>সময় (মিনিট)<input name="duration" type="number" min="1" max="240" value="20" required></label>
-      <label>খুলবে<input name="opens" type="datetime-local" required></label><label>বন্ধ হবে<input name="closes" type="datetime-local" required></label></div>
+      <label>খুলবে<input name="opens" type="datetime-local" required></label><label>বন্ধ হবে<input name="closes" type="datetime-local" required></label></div><label class="check"><input type="checkbox" name="paper"> কাগজে নেওয়া MCQ পরীক্ষা · শুরুর ও শেষের সময় অতীতে দিন। এরপর পরীক্ষা খুলে খাতার উত্তর যোগ করুন।</label>
       <div class="qs"></div><div class="row"><button type="button" class="ghost add">+ প্রশ্ন যোগ করুন</button><button>Publish করুন</button></div>`);
     sectionOptions(form.section, false);
     const now = new Date(); form.opens.value = toLocalInput(now.getTime() / 1000); form.closes.value = toLocalInput(now.getTime() / 1000 + 86400);
@@ -359,7 +629,7 @@
       const f = el('fieldset', {}, `<legend>প্রশ্ন ${bn(qs.children.length + 1)}${pre ? (pre.verified ? ' · NCTB সেট (যাচাইকৃত)' : ' · NCTB সেট (AI-তৈরি, দেখে নিন)') : ''}</legend><label>প্রশ্ন<textarea data-k="text" required maxlength="3000"></textarea></label>
         <div class="filters"><label>Subject<select data-k="subject">${Object.entries(SUBJECT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <label>Topic<input data-k="topic" required maxlength="100" placeholder="উচ্চতা ও দূরত্ব"></label><label>প্রশ্নের ধরন<input data-k="question_type" required maxlength="100" placeholder="একটি কোণ দিয়ে উচ্চতা নির্ণয়"></label></div>
-        <div class="filters"><label>অধ্যায় (ঐচ্ছিক)<input data-k="chapter" maxlength="120" placeholder="ত্রিকোণমিতি"></label><label>উপ-টপিক (ঐচ্ছিক)<input data-k="subtopic" maxlength="120"></label>
+        <div class="filters"><label>অধ্যায় (ঐচ্ছিক)<input data-k="chapter" maxlength="120" placeholder="ত্রিকোণমিতি"></label><label>অধ্যায় নম্বর (ঐচ্ছিক)<input type="number" min="1" max="20" data-k="chapter_no"></label><label>উপ-টপিক (ঐচ্ছিক)<input data-k="subtopic" maxlength="120"></label>
         <label>কঠিনতা<select data-k="difficulty"><option value="">—</option><option value="easy">সহজ</option><option value="medium">মাঝারি</option><option value="hard">কঠিন</option></select></label></div>
         <label>Options (প্রতি লাইনে একটি)<textarea data-k="options" required></textarea></label><label>সঠিক option নম্বর<input data-k="correct" type="number" min="1" max="6" value="1" required></label>
         <details><summary>“বুঝিয়ে দাও”-এর জন্য concept, সমাধান, ভিডিও ও simulation (ঐচ্ছিক)</summary>
@@ -369,7 +639,7 @@
       f.append(button('প্রশ্ন সরান', () => f.remove(), 'danger small'));
       if (pre) {
         const set = (k, v) => { const i = f.querySelector(`[data-k="${k}"]`); if (i) i.value = v ?? ''; };
-        set('text', pre.text); set('subject', pre.subject); set('topic', pre.topic); set('question_type', pre.question_type);
+        set('chapter', pre.chapter); set('chapter_no', pre.chapter_no); set('text', pre.text); set('subject', pre.subject); set('topic', pre.topic); set('question_type', pre.question_type);
         set('options', pre.options.join('\n')); set('correct', pre.correct + 1); set('concept', pre.concept); set('solution', pre.solution);
       }
       qs.append(f);
@@ -389,7 +659,7 @@
       <p class="tight">প্রতিটি অধ্যায়ে রেডিমেড ৩০ MCQ, অথবা নির্দিষ্ট সংখ্যক এলোমেলো প্রশ্ন। সৃজনশীল প্রশ্ন (CQ) প্রিন্ট করতে <a href="questions.html?mode=teacher" target="_blank">প্রশ্ন ব্যাংক</a> খুলুন।</p></summary>
       <div class="body"><div class="filters"><label>Subject<select data-b="subject"></select></label><label>অধ্যায়<select data-b="chapter"></select></label>
       <label>এলোমেলো কয়টি<input data-b="n" type="number" min="1" max="100" value="20"></label></div>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input data-b="v" type="checkbox" style="width:auto;margin:0"> শুধু যাচাইকৃত প্রশ্ন</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input data-b="v" type="checkbox" style="width:auto;margin:0"> শুধু যাচাইকৃত প্রশ্ন</label>
       <p class="tight muted" data-b="info"></p><div class="row" style="margin-top:8px"></div></div>`);
     bank.style.margin = '12px 0';
     const B = k => bank.querySelector(`[data-b="${k}"]`);
@@ -398,7 +668,7 @@
       return new Promise((ok, fail) => { const sc = document.createElement('script'); sc.src = 'topic-sets.js'; sc.onload = () => ok(window.BONDHU_TOPIC_SETS); sc.onerror = () => fail(new Error('topic-sets.js লোড হয়নি')); document.head.append(sc); });
     }
     const usable = q => q && q.stem?.bn && Array.isArray(q.opts) && q.opts.length >= 2 && q.opts.length <= 6 && new Set(q.opts).size === q.opts.length && q.opts.includes(q.correct);
-    const toItem = (q, chName) => ({text: q.stem.bn, subject: q.chapter.split('-')[0], topic: chName.slice(0, 100), question_type: (q.qtype || 'প্রশ্ন').slice(0, 100), options: q.opts,
+    const toItem = (q, chName) => ({text: q.stem.bn, chapter: chName, chapter_no: Number(q.chapter.split('-')[1]) || null, subject: q.chapter.split('-')[0], topic: chName.slice(0, 100), question_type: (q.qtype || 'প্রশ্ন').slice(0, 100), options: q.opts,
       correct: q.opts.indexOf(q.correct), concept: (q.hint?.bn || '').slice(0, 3000), solution: (q.steps || []).join('\n').slice(0, 3000), verified: !!q.verified});
     bank.ontoggle = safe(async () => {
       if (!bank.open || bank.dataset.ready) return;
@@ -434,11 +704,12 @@
       const fd = new FormData(form);
       const questions = [...qs.children].map(f => {
         const q = Object.fromEntries([...f.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value]));
+        q.chapter_no = Number(q.chapter_no) || null;
         q.options = q.options.split('\n').map(v => v.trim()).filter(Boolean); q.correct = Number(q.correct) - 1; q.video_start = Number(q.video_start) || 0;
         q.video_id = q.video_id.trim() || null; q.simulation_id = q.simulation_id || null; return q;
       });
       if (!questions.length) throw new Error('অন্তত একটি প্রশ্ন দিন।');
-      await api(C('/exams'), 'POST', {title: fd.get('title'), section_id: Number(fd.get('section')), duration_minutes: Number(fd.get('duration')),
+      await api(C('/exams'), 'POST', {paper: fd.has('paper'), title: fd.get('title'), section_id: Number(fd.get('section')), duration_minutes: Number(fd.get('duration')),
         opens_at: fromLocalInput(fd.get('opens')), closes_at: fromLocalInput(fd.get('closes')), questions});
       toast('পরীক্ষা publish হয়েছে।'); await go('exams');
     });
@@ -606,7 +877,7 @@
     });
     staff.append(add, invForm, signup);
     const sub = el('div', {className: 'panel'}, `<h3>Institution subscription</h3><p>${esc(s.name)} · ${esc(KIND[s.kind] || s.kind)} · ৭ দিনের local pilot, শেষ হবে ${esc(day(s.access_until))}।</p>
-      <p>Payment এখনো যুক্ত নয়, কোনো টাকা নেওয়া হয় না। Institution access-এ পরীক্ষা, attendance, report ও consultation থাকে। শিক্ষার্থীর নিজের ফল, ভুলের report ও consultation দেখা সবসময় ফ্রি; নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা প্রতি account-এ ${bn(help.free_total)}টি ফ্রি${help.reset === 'lifetime' ? ' (মোট, reset হয় না)' : ''}, এরপর personal plan।</p>`);
+      <p><a href="/#plans">প্রতিষ্ঠানের বাজেট হিসাব করুন →</a> এখন কোনো টাকা নেওয়া হয় না। Institution access-এ পরীক্ষা, attendance, report ও consultation থাকে। শিক্ষার্থীর নিজের ফল, ভুলের report ও consultation দেখা সবসময় ফ্রি; নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা প্রতি account-এ ${bn(help.free_total)}টি ফ্রি${help.reset === 'lifetime' ? ' (মোট, reset হয় না)' : ''}, এরপর personal plan।</p>`);
     box.append(staff, sub);
   };
 

@@ -101,10 +101,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 /* =====================================================================
    PORTALS: /student, /college, /questions
    ===================================================================== */
-body.student, body.college, body.qmaker { font: 16px/1.6 var(--u-font); }
-body.student h1, body.college h1, body.qmaker h1 { font-size: clamp(26px, 2.6vw, 34px); font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
-body.student h2, body.college h2, body.qmaker h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-body.student h3, body.college h3, body.qmaker h3 { font-size: 16.5px; font-weight: 700; }
+body.student, body.college, body.qmaker { font: var(--fs-body)/var(--lh-body) var(--u-font); }
+body.student h1, body.college h1, body.qmaker h1 { font-size: var(--fs-page); font-weight: 700; letter-spacing: 0; line-height: 1.35; }
+body.student h2, body.college h2, body.qmaker h2 { font-size: var(--fs-section); font-weight: 700; letter-spacing: 0; line-height: 1.4; }
+body.student h3, body.college h3, body.qmaker h3 { font-size: var(--fs-title); font-weight: 600; line-height: 1.45; }
 
 /* buttons: one solid, one quiet. Step up on hover, press on click. */
 body.student button, body.student .btn, body.college button, body.college .btn, body.qmaker button, body.qmaker .btn {
@@ -157,10 +157,10 @@ body.student label, body.college label { color: var(--u-ink-2); }
 .side { background: #faf9f5; border-right: 1px solid var(--u-line); padding: 22px 14px 18px; gap: 10px; }
 .brand { padding: 2px 8px 18px; margin-bottom: 4px; border-bottom: 1px solid var(--u-line); gap: 12px; }
 .brand img { width: 40px; height: 40px; border-radius: 11px; object-fit: cover; box-shadow: none; border: 1px solid var(--u-line); }
-.brand strong { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--u-ink); }
-.brand small { font-size: 12.5px; color: var(--u-muted); margin-top: 3px; }
+.brand strong { font-size: 22px; font-weight: 700; letter-spacing: 0; color: var(--u-ink); }
+.brand small { font-size: .875rem; color: var(--u-muted); margin-top: 3px; }
 body.student .nav-item, body.college .nav-item {
-  position: relative; background: none; color: var(--u-ink-2); font-weight: 600; font-size: 14.5px;
+  position: relative; background: none; color: var(--u-ink-2); font-weight: 600; font-size: var(--fs-row);
   padding: 10px 12px; min-height: 44px; border-radius: 10px; box-shadow: none; gap: 12px;
 }
 body.student .nav-item svg, body.college .nav-item svg { color: #7a8494; flex: none; transition: color .18s, transform .25s var(--u-ease); }
@@ -189,8 +189,8 @@ main { padding: 32px clamp(16px, 3.2vw, 48px) 96px; max-width: 1240px; }
 details.card:hover, .card:has(table):hover { transform: none; }
 /* stat tiles: number large, label small, no side bar */
 .grid > .card:has(.stat)::before { display: none; }
-.stat { font-size: 32px; font-weight: 700; letter-spacing: -.02em; color: var(--u-ink); }
-.stat small { font-size: 13.5px; color: var(--u-muted); font-weight: 500; letter-spacing: 0; margin-top: 6px; line-height: 1.45; }
+.stat { font-size: 32px; font-weight: 700; letter-spacing: 0; color: var(--u-ink); }
+.stat small { font-size: .875rem; color: var(--u-muted); font-weight: 600; letter-spacing: 0; margin-top: 6px; line-height: 1.45; }
 .badge { font-weight: 600; border-radius: 999px; padding: 2px 10px; }
 .badge.ongoing { background: var(--u-brand); }
 .badge.ongoing::before { background: #8be3c4; }
@@ -213,7 +213,7 @@ details.card:hover, .card:has(table):hover { transform: none; }
 .subtabs button[aria-selected=true], body.student .subtabs button[aria-selected=true], body.college .subtabs button[aria-selected=true] {
   background: none; color: var(--u-brand-hover); box-shadow: inset 0 -2px 0 var(--u-brand);
 }
-th { background: #f8f7f3; color: var(--u-muted); font-size: 12px; letter-spacing: .04em; }
+th { background: #f8f7f3; color: var(--u-muted); font-size: var(--fs-meta); line-height: var(--lh-meta); letter-spacing: 0; text-transform: none; }
 th, td { border-bottom-color: var(--u-line); padding: 11px 10px; }
 tbody tr:hover { background: #f6f5f0; }
 .table-wrap { border: 1px solid var(--u-line); border-radius: var(--u-r); }
@@ -228,7 +228,7 @@ fieldset { border-color: var(--u-line); border-radius: var(--u-r); }
 .empty::before { content: ''; width: 36px; height: 36px; margin: 0 auto 10px; border-radius: 10px;
   background: var(--u-brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23145651' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5V6a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z'/%3E%3Cpath d='M9 8h6'/%3E%3C/svg%3E") center / 20px no-repeat; }
 .result-hero { background: var(--u-brand-soft); border: 1px solid var(--u-brand-line); border-radius: var(--u-r-lg); }
-.result-hero .score { color: var(--u-brand-hover); letter-spacing: -.02em; }
+.result-hero .score { color: var(--u-brand-hover); letter-spacing: 0; }
 .sitting-head { background: rgba(255, 255, 255, .94); }
 #sittingQuestions .option { border-color: var(--u-line); border-radius: var(--u-r); min-height: 44px; }
 #sittingQuestions .option:hover { background: var(--u-bg); border-color: var(--u-line-2); }
@@ -302,9 +302,9 @@ dialog.practice::backdrop { background: rgba(18, 35, 58, .45); }
   transition: background-color .18s, transform .18s var(--u-ease), box-shadow .18s; box-shadow: var(--u-sh-1); }
 .sb-new-proj:hover { background: var(--u-brand-hover); color: #fff; transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(20, 86, 81, .45); }
 .sb-new-proj:active { transform: scale(.98); }
-.sb-section-label { font-size: 11.5px; font-weight: 700; color: var(--u-muted) !important; margin: 0 0 6px; padding: 0 10px; }
+.sb-section-label { font-size: .875rem; font-weight: 700; color: var(--u-muted) !important; margin: 0 0 6px; padding: 0 10px; }
 .sb-nav { gap: 2px; }
-.sb-item { position: relative; color: var(--u-ink-2); font-weight: 600; font-size: 13.5px; padding: 10px 10px; min-height: 42px; border-radius: 10px; text-decoration: none; }
+.sb-item { position: relative; color: var(--u-ink-2); font-weight: 600; font-size: .875rem; padding: 10px 10px; min-height: 42px; border-radius: 10px; text-decoration: none; }
 a.sb-item { display: flex; }
 .sb-item .sb-ico { color: #7a8494; transition: color .18s, transform .25s var(--u-ease); }
 .sb-item:hover { background: var(--u-bg-2); color: var(--u-ink); }
@@ -512,14 +512,14 @@ body.u-papers dialog::backdrop { background: rgba(18, 35, 58, .5); }
 .welcome-setup-card .setup-heading h2{margin:0;color:var(--u-ink)}
 .welcome-setup-card .welcome-quick-setup{gap:13px}
 .welcome-setup-card .setup-row{gap:6px}
-.welcome-setup-card .setup-row label,.plan-options summary{color:var(--u-ink-2);font-size:13px;font-weight:600}
+.welcome-setup-card .setup-row label,.plan-options summary{color:var(--u-ink-2);font-size:.875rem;font-weight:600}
 .plan-options summary{cursor:pointer;padding:5px 0;color:var(--u-brand)}
 .plan-options[open]>*+*{margin-top:12px}
 .welcome-setup-card .mini-pill{padding:7px 9px}
 .welcome-setup-card .lang-card{padding:10px}
 .welcome-setup-card .welcome-quiz-invite{background:#edfaf8;border-color:#bce6de;color:#115451}
 .welcome-quiz-invite :is(p,.quiz-invite-label){color:#165e5a}
-#btnJumpChat{font-size:13px;color:var(--u-brand)}
+#btnJumpChat{font-size:.875rem;color:var(--u-brand)}
 #screen-welcome .welcome-journey{display:none}
 #btnSkipHome,.btn-primary,#authForm button:not(.ghost),.practice form > button:not(.ghost){background:linear-gradient(105deg,#5142ce,#6155e1);box-shadow:0 5px 15px -6px #4231bc80}
 .orbit-stage{order:-1;width:100%;height:clamp(220px,32vh,328px);display:grid;place-items:center;perspective:760px;margin-bottom:14px;position:relative}
@@ -574,7 +574,7 @@ body.low-data-mode .orbit-stage{display:none}
 }
 @media(max-width:480px){
  .welcome-setup-card .setup-pill-group{gap:5px}
- .welcome-setup-card .mini-pill{font-size:12px;padding:7px 9px}
+ .welcome-setup-card .mini-pill{font-size:.875rem;padding:7px 9px}
  .topbar .streak-pill{display:none}
 }
 body.teacher .teacher-stat{border:1px solid var(--u-line);border-radius:var(--u-r-lg);box-shadow:var(--u-sh-1);padding:18px;background:linear-gradient(145deg,#fff,#f3f4ff)}
@@ -589,17 +589,17 @@ body.teacher .side-foot .id-pill{background:var(--u-brand-soft);color:var(--u-br
 #screen-voice .pillar-bar{background:#e8ecf9;padding:4px;border:0;border-radius:15px;overflow:auto}
 #screen-voice .pillar-tab{flex:1 0 auto;padding:10px 12px;border-radius:11px;font-size:14px}
 #screen-voice .pillar-tab.active{background:white;color:var(--u-brand);box-shadow:0 2px 6px #19286916}
-#screen-voice :is(.project-info,.chat-suggestions){color:var(--u-muted);font-size:13px}
+#screen-voice :is(.project-info,.chat-suggestions){color:var(--u-muted);font-size:.875rem}
 #screen-voice .proj-context-bar{background:white;border:1px solid var(--u-line)}
 #screen-voice .chat-thread{gap:22px;padding:12px 8px 16px 2px;scrollbar-width:thin;scrollbar-color:#c1c9e5 transparent}
 #screen-voice .bubble-user{background:linear-gradient(125deg,#5346cb,#4035b6);color:white;border:none;border-radius:21px 21px 5px 21px;box-shadow:0 6px 15px -9px #302a96;white-space:pre-wrap;overflow-wrap:anywhere}
-#screen-voice .voice-badge-inline{color:#e2e5ff;font-size:12px}
+#screen-voice .voice-badge-inline{color:#e2e5ff;font-size:.875rem}
 #screen-voice .ai-avatar{width:36px;height:36px;border:3px solid white;box-shadow:var(--u-sh-1)}
 #screen-voice .ai-bubble{border:1px solid var(--u-line);background:#fff;border-radius:5px 22px 22px;padding:17px 22px;box-shadow:0 6px 18px -13px #18234436;gap:13px;line-height:1.75;color:var(--u-ink);overflow-wrap:anywhere;animation:none}
 .reply-head{display:flex;align-items:center;justify-content:space-between;color:var(--u-brand);font-size:15px}
-.reply-head button{font:600 12px var(--u-font);color:var(--u-muted);background:white;border:1px solid var(--u-line);border-radius:9px;padding:5px 11px;cursor:pointer}
+.reply-head button{font:600 .875rem var(--u-font);color:var(--u-muted);background:white;border:1px solid var(--u-line);border-radius:9px;padding:5px 11px;cursor:pointer}
 .reply-head button:hover,.reply-head button:disabled{color:var(--u-brand);background:var(--u-brand-soft)}
-#screen-voice .reasoning-trace{color:var(--u-muted);font-size:12px}
+#screen-voice .reasoning-trace{color:var(--u-muted);font-size:.875rem}
 #screen-voice .socratic-btn:not(.socratic-btn--solid){color:var(--u-brand-hover);background:var(--u-brand-soft);border-color:var(--u-brand-line)}
 #screen-voice .ai-bubble :is(.ans-steps,.cq-part-card,.rv-section){border:1px solid var(--u-line);background:#f7f9ff;border-radius:15px;padding:14px}
 #screen-voice .ai-bubble .rv-head{color:var(--u-brand-hover);font-size:14px}
@@ -618,7 +618,7 @@ body.teacher .side-foot .id-pill{background:var(--u-brand-soft);color:var(--u-br
  #screen-voice .ai-avatar{display:none}
  #screen-voice .ai-bubble{padding:13px}
  #screen-voice .gemini-composer{padding:6px;gap:3px;min-height:54px}
- #screen-voice .pillar-tab{font-size:12px;padding:8px}
+ #screen-voice .pillar-tab{font-size:.875rem;padding:8px}
  #screen-voice .chat-thread{padding-inline:0}
 }
 
@@ -630,8 +630,8 @@ body.u-sims .lang{right:max(20px,calc(50% - 540px));top:18px}
 body.u-sims #lang{padding:6px 16px;background:#ffffff14}
 body.u-sims main{max-width:1080px;margin:24px auto;display:grid;grid-template-columns:244px minmax(0,1fr);gap:24px;align-items:start;padding:0 18px}
 .u-sims #tabs{display:grid;gap:4px;background:white;border:1px solid var(--u-line);border-radius:22px;padding:8px 12px 14px;box-shadow:var(--u-sh-2);margin:0}
-.u-sims #tabs strong{font-size:13px;color:var(--u-muted);padding:14px 10px 4px}
-.u-sims #tabs button{font-size:14px;font-weight:500;text-align:left;color:var(--u-ink);border-radius:11px;border:1px solid transparent;padding:9px 10px;line-height:1.45}
+.u-sims #tabs strong{font-size:.875rem;color:var(--u-muted);padding:14px 10px 4px}
+.u-sims #tabs button{font-size:14px;font-weight:600;text-align:left;color:var(--u-ink);border-radius:11px;border:1px solid transparent;padding:9px 10px;line-height:1.45}
 .u-sims #tabs button:hover{background:var(--u-bg)}
 .u-sims #tabs button[aria-pressed=true]{background:var(--u-brand-soft);border-color:var(--u-brand-line);color:var(--u-brand-hover);font-weight:700;box-shadow:inset 3px 0 var(--u-brand)}
 #labPicker{display:none}
@@ -690,7 +690,7 @@ body:has(#roleGate[open]){overflow:hidden}
 .gate-links svg{box-sizing:content-box;width:25px;height:25px;padding:10px;border-radius:14px;fill:none;stroke:var(--u-brand);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;background:var(--u-brand-soft)}
 .gate-links a:nth-child(2) svg{background:#def6ef;stroke:#13776a}
 .gate-links a:nth-child(3) svg{background:#ffefd8;stroke:#a25916}
-.gate-links small{display:block;font:500 13px/1.5 'Plus Jakarta Sans',sans-serif;color:var(--u-muted)}
+.gate-links small{display:block;font:600 .875rem/1.5 'Plus Jakarta Sans',sans-serif;color:var(--u-muted)}
 .gate-signup,#roleGate button,#chooseRole{font:600 15px var(--u-font);color:var(--u-brand);text-align:center;cursor:pointer}
 .gate-signup{display:block;padding:18px 0;text-decoration:none}
 #roleGate button,#chooseRole{background:var(--u-brand-soft);padding:9px 14px;border:0;border-radius:11px}
@@ -701,7 +701,7 @@ body:has(#roleGate[open]){overflow:hidden}
 .join-school output{display:block;user-select:text;font-weight:600;margin-top:10px;overflow-wrap:anywhere}
 #teacherAuthForm .two-col>*{min-width:0}
 #teacherAuthForm input[type=checkbox]{width:auto}
-@media(max-width:600px){#teacherAuthForm .two-col{grid-template-columns:1fr}#chooseRole{padding:6px;font-size:13px}}
+@media(max-width:600px){#teacherAuthForm .two-col{grid-template-columns:1fr}#chooseRole{padding:6px;font-size:.875rem}}
 #teacherAuthForm .signup-subjects{padding:10px 0}
 #teacherAuthForm .signup-subjects label{margin:0;padding:6px 10px;border-radius:9px;border:1px solid var(--u-line);cursor:pointer}
 #teacherAuthForm .signup-subjects label:has(:checked){background:var(--u-brand-soft);border-color:var(--u-brand-line);color:var(--u-brand)}
@@ -712,7 +712,7 @@ body:has(#roleGate[open]){overflow:hidden}
 .student .top{flex-wrap:wrap;gap:10px}
 .student .top:has(+ #v-home[hidden]) .return-study{flex-shrink:0}
 @media(max-width:600px){
- #studentPortalLink:not([hidden]),.student .return-study{font-size:13px;padding:7px 9px}
+ #studentPortalLink:not([hidden]),.student .return-study{font-size:.875rem;padding:7px 9px}
  .topbar:has(#studentPortalLink:not([hidden])) .mobile-only-brand small{display:none}
  .topbar:has(#studentPortalLink:not([hidden])) .topbar-right{gap:4px;flex-wrap:wrap}
 }
@@ -795,3 +795,96 @@ tr.pp-recurring th[scope="row"] { box-shadow: inset 4px 0 0 var(--u-bad); }
 .pp-plan { border-left: 4px solid var(--u-bad); }
 .pp-plan .row { flex-wrap: wrap; gap: 8px; }
 .pp-share { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--u-line); }
+
+/* =====================================================================
+   READABILITY + MOBILE SHELL (P0, 16 Dec 2026)
+   Type tokens in rem so they follow the reader's own text size. Bangla first, English via .en / [lang=en].
+   Hind Siliguri ships 400, 600 and 700 only (see fonts.css).
+   ===================================================================== */
+:root {
+  --fs-page: clamp(1.5rem, 1.3rem + .8vw, 1.75rem);   /* 24-28px screen title */
+  --fs-section: clamp(1.25rem, 1.15rem + .4vw, 1.375rem); /* 20-22px section title */
+  --fs-title: 1.125rem;   /* 18px card title */
+  --fs-lesson: 1.125rem; --lh-lesson: 1.7;   /* lesson, question, worked solution */
+  --fs-body: 1rem; --lh-body: 1.6;           /* body, inputs */
+  --fs-row: .9375rem; --lh-row: 1.5;         /* dense rows and actions */
+  --fs-meta: .875rem; --lh-meta: 1.5;        /* the smallest meaningful text */
+  --font-math: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Noto Sans Math', 'Segoe UI Symbol', serif;
+  --touch: 44px;
+}
+/* Bangla is never tracked: English tracking stays only on explicit English runs and codes. */
+:lang(bn) :is(h1, h2, h3, h4, h5, h6, p, span, div, label, button, a, strong, b, small, th, td, li, dt, dd, summary, legend):not(.en, .en *, [lang=en], [lang=en] *, .code, .mono, .timer, .pill-code, .studio-tag) { letter-spacing: normal; }
+.math, .formula, code.formula { font-family: var(--font-math); font-variant-numeric: lining-nums; }
+.math, .formula { overflow-x: auto; max-width: 100%; }
+small { line-height: var(--lh-meta); }
+
+/* every input reads at 16px: comfortable Bangla and no zoom-on-focus on iPhone */
+input, select, textarea { font-size: max(1rem, 16px); }
+
+/* touch: 44 x 44 targets on coarse pointers and narrow screens, compact on desktop mice */
+@media (pointer: coarse), (max-width: 860px) {
+  body.student .small, body.college .small, body.teacher .small, body.qmaker .small, .small { min-height: var(--touch); padding-block: 8px; }
+  .subtabs button, .ux-subnav button { min-height: var(--touch); }
+  .linkish, a.button-link { min-height: var(--touch); display: inline-flex; align-items: center; }
+  label.check, .option { min-height: var(--touch); }
+}
+
+/* ---------------- shared portal shell on phones: compact header + labelled menu ---------------- */
+.menu-toggle { display: none; }
+@media (max-width: 860px) {
+  body.student .side, body.college .side, body.teacher .side {
+    position: sticky; top: 0; z-index: 40; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand toggle';
+    align-items: center; gap: 8px; height: auto; overflow: visible; padding: 6px 12px calc(6px) max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .side .brand { grid-area: brand; min-width: 0; }
+  .side .brand small { display: none; }
+  .menu-toggle { grid-area: toggle; display: inline-flex; gap: 8px; align-items: center; min-height: var(--touch); min-width: var(--touch);
+    background: var(--u-surface) !important; color: var(--u-ink) !important; border: 1px solid var(--u-line-2) !important; box-shadow: none !important; padding: 8px 14px; }
+  .menu-toggle svg { width: 20px; height: 20px; }
+  /* closed: nav and secondary links are out of the way (but still in the DOM for the desktop layout) */
+  body.student .side:not(.open) > nav, body.college .side:not(.open) > nav, body.teacher .side:not(.open) > nav,
+  .side:not(.open) > .side-foot { display: none !important; }
+  /* open: one sheet under the header with every place, then the secondary actions */
+  .side.open > nav, .side.open > .side-foot {
+    grid-column: 1 / -1; display: flex !important; flex-direction: column !important; align-items: stretch !important; overflow: visible !important; gap: 2px;
+  }
+  .side.open > nav { max-height: calc(100dvh - 140px); overflow-y: auto !important; padding: 6px 0; border-top: 1px solid var(--u-line); }
+  .side.open .nav-item { width: 100% !important; justify-content: flex-start; white-space: normal; min-height: 48px; font-size: var(--fs-body); padding: 10px 12px; }
+  .side.open .nav-item svg { display: inline !important; }
+  .side.open .nav-item[aria-current=page] { background: var(--u-brand-soft) !important; color: var(--u-brand-hover) !important; }
+  .side.open .nav-item[aria-current=page]::before { display: none; }
+  .side.open > .side-foot { border-top: 1px solid var(--u-line); padding: 10px 4px 12px; font-size: var(--fs-row); }
+  .side.open > .side-foot a, .side.open > .side-foot button { min-height: var(--touch); display: inline-flex; align-items: center; }
+  .side.open > .side-foot #roleLine { display: block !important; }
+  .side.open > .side-foot br { display: none; }
+  /* the page title says where you are; keep it readable, never squeezed by the switcher */
+  .top { align-items: flex-start; }
+  .top h1 { flex: 1 1 100%; }
+  .switcher { flex-wrap: wrap; }
+  .switcher select { min-width: 0; width: 100%; }
+  main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  /* bottom bar: four places and "আরও"; the rest are in the menu */
+  body.student .bottom-nav .nav-item:nth-child(n+5):not(.more), body.teacher .bottom-nav .nav-item:nth-child(n+5):not(.more) { display: none; }
+  body.student .bottom-nav button, body.teacher .bottom-nav button { font-size: var(--fs-meta) !important; min-height: 56px; }
+  body.student .bottom-nav button span, body.teacher .bottom-nav button span { white-space: normal; line-height: 1.25; text-align: center; overflow: visible; }
+  body.teacher .bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: rgba(255, 255, 255, .97); border-top: 1px solid var(--u-line);
+    justify-content: space-around; padding: 4px 0 calc(4px + env(safe-area-inset-bottom)); }
+  body.teacher .bottom-nav .nav-item { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; background: none; color: var(--u-muted); box-shadow: none; padding: 4px 2px; }
+  body.teacher .bottom-nav .nav-item svg { display: block !important; width: 20px; height: 20px; }
+  body.teacher .bottom-nav .nav-item[aria-current=page] { color: var(--u-brand); background: none; }
+  body.teacher main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  /* grid children may shrink instead of pushing the page sideways */
+  .grid > *, .two-col > *, .ux-kpis > *, .filters > *, .row > * { min-width: 0; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 861px) { .bottom-nav .more { display: none; } }
+/* exam: review before submit; the sticky exam header sits under the compact phone header */
+.submit-review { border: 1px solid var(--u-sun-line); background: var(--u-sun-soft); border-radius: var(--u-r); padding: 14px; margin: 14px 0; }
+.submit-review .jump-row { margin: 8px 0; gap: 6px; }
+.submit-review .jump-row button { min-width: 44px; }
+#sittingQuestions legend { font-size: var(--fs-lesson); line-height: var(--lh-lesson); white-space: normal; overflow-wrap: anywhere; }
+#sittingQuestions .option { font-size: var(--fs-body); line-height: var(--lh-body); }
+@media (max-width: 860px) { body.student .sitting-head { top: 57px; } }
+/* <small> defaults to "smaller" (11.7px inside 14px text): never below the 14px floor */
+small { font-size: max(var(--fs-meta), .85em); }

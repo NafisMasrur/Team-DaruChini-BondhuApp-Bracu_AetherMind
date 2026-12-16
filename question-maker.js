@@ -48,7 +48,7 @@
       <button type="button" data-make="">+ একাধিক অধ্যায় মিলিয়ে প্রশ্ন তৈরি</button></div></div>
       <div class="ch-grid">${s.chapters.map(c => {
         const nM = c.mcq_set.length, nC = c.cq_set.length;
-        const short = c.short.mcq || c.short.cq ? `<p class="tight" style="color:var(--red);font-size:13px">ঘাটতি: ${c.short.mcq ? bn(c.short.mcq) + 'টি MCQ ' : ''}${c.short.cq ? bn(c.short.cq) + 'টি CQ' : ''} কম</p>` : '';
+        const short = c.short.mcq || c.short.cq ? `<p class="tight" style="color:var(--red);font-size:.875rem">ঘাটতি: ${c.short.mcq ? bn(c.short.mcq) + 'টি MCQ ' : ''}${c.short.cq ? bn(c.short.cq) + 'টি CQ' : ''} কম</p>` : '';
         return `<div class="card ch-card"><h3>${esc(chName(c.key))}</h3>
           <div class="meta">রেডিমেড: ${bn(nM)} MCQ (যাচাইকৃত ${bn(c.set_verified)}, AI-তৈরি ${bn(c.set_generated)}) · ${bn(nC)} CQ<br>প্রশ্ন তৈরির পুলে ${bn((BY_CH[c.key] || []).length)} MCQ · ${bn((CQ_BY_CH[c.key] || []).length)} CQ</div>${short}
           <div class="row"><button type="button" class="small" data-set="${c.key}">রেডিমেড সেট</button><button type="button" class="ghost small" data-make="${c.key}">প্রশ্ন তৈরি করো</button></div></div>`;

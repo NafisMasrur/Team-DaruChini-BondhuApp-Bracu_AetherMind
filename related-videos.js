@@ -235,8 +235,8 @@
 
   const css = `
   .rv-section{margin-top:10px;padding:10px;border:1.5px solid #DCE6F5;border-radius:12px;background:#F7FAFF;}
-  .rv-head{font-weight:800;font-size:13px;color:#122C56;margin-bottom:6px;}
-  .rv-offline-note{display:none;font-size:11.5px;font-weight:700;color:#B45309;margin-bottom:6px;}
+  .rv-head{font-weight:700;font-size:.875rem;color:#122C56;margin-bottom:6px;}
+  .rv-offline-note{display:none;font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:6px;}
   .rv-is-offline .rv-offline-note{display:block;}
   .rv-list{display:grid;gap:8px;}
   .rv-card{display:grid;grid-template-columns:minmax(120px,160px) 1fr;gap:9px;align-items:start;background:#fff;border:1px solid #E3EAF5;border-radius:10px;padding:7px;}
@@ -249,15 +249,15 @@
   .rv-play-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:38px;height:27px;border-radius:8px;background:#E11D2E;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;}
   .rv-is-offline .rv-play-icon{background:#64748B;}
   .rv-frame{width:100%;height:100%;border:0;display:block;}
-  .rv-title{font-size:12.8px;font-weight:700;color:#071429;line-height:1.35;}
-  .rv-channel{font-size:11.5px;color:#334E6F;margin-top:3px;}
+  .rv-title{font-size:.875rem;font-weight:700;color:#071429;line-height:1.35;}
+  .rv-channel{font-size:.875rem;color:#334E6F;margin-top:3px;}
   .rv-channel a,.rv-yt-link{color:#1D4ED8;font-weight:700;text-decoration:none;}
   .rv-channel a:hover,.rv-yt-link:hover{text-decoration:underline;}
-  .rv-actions{margin-top:5px;font-size:11.5px;}
-  .rv-offline-msg{margin-top:5px;font-size:11.5px;color:#B45309;font-weight:700;}
-  .rv-more-btn{margin-top:8px;font-size:12px;font-weight:700;color:#1D4ED8;background:none;border:1px dashed #9DB7E8;border-radius:8px;padding:5px 10px;cursor:pointer;}
-  .rv-linkonly{margin-top:4px;font-size:11px;color:#64748B;}
-  .rv-credit{margin-top:7px;font-size:10.5px;color:#64748B;}
+  .rv-actions{margin-top:5px;font-size:.875rem;}
+  .rv-offline-msg{margin-top:5px;font-size:.875rem;color:#B45309;font-weight:700;}
+  .rv-more-btn{margin-top:8px;font-size:.875rem;font-weight:700;color:#1D4ED8;background:none;border:1px dashed #9DB7E8;border-radius:8px;padding:5px 10px;cursor:pointer;}
+  .rv-linkonly{margin-top:4px;font-size:.875rem;color:#64748B;}
+  .rv-credit{margin-top:7px;font-size:.875rem;color:#64748B;}
   @media (max-width:420px){.rv-card{grid-template-columns:1fr;}}`;
   const st = document.createElement('style');
   st.id = 'bondhu-related-videos-css';

@@ -103,7 +103,7 @@
             <button type="button" id="tabAct" class="ghost">আগের অ্যাকাউন্ট</button>
           </div>
           <form id="teacherAuthForm"></form>
-          <p class="tight" style="margin-top:12px;font-size:13px;color:#475569">শিক্ষার্থী? <a href="/student">শিক্ষার্থী পোর্টালে যান</a> · প্রতিষ্ঠান? <a href="/college">প্রতিষ্ঠান পোর্টাল</a></p>
+          <p class="tight" style="margin-top:12px;font-size:.875rem;color:#475569">শিক্ষার্থী? <a href="/student">শিক্ষার্থী পোর্টালে যান</a> · প্রতিষ্ঠান? <a href="/college">প্রতিষ্ঠান পোর্টাল</a></p>
         </div>
       </div>`;
 
@@ -112,7 +112,7 @@
       $('tabLogin').className = mode === 'login' ? '' : 'ghost';
       $('tabReg').className = mode === 'register' ? '' : 'ghost';
       $('tabAct').className = mode === 'activate' ? '' : 'ghost';
-      const subjChecks = `<div class="row" style="gap:10px;flex-wrap:wrap;margin:4px 0">${SUBJECTS.map(([k, b], i) => `<label class="row" style="gap:4px;font-size:13px"><input type="checkbox" name="subj_chk" value="${k}" > ${b}</label>`).join('')}</div>`;
+      const subjChecks = `<div class="row" style="gap:10px;flex-wrap:wrap;margin:4px 0">${SUBJECTS.map(([k, b], i) => `<label class="row" style="gap:4px;font-size:.875rem"><input type="checkbox" name="subj_chk" value="${k}" > ${b}</label>`).join('')}</div>`;
       const typeSelect = `<label>শিক্ষকের ধরন<select name="teacher_type"><option value="individual">স্বাধীন / প্রাইভেট টিউটর (Individual)</option><option value="institutional">প্রতিষ্ঠানের শিক্ষক (Institutional)</option><option value="both">উভয় — প্রতিষ্ঠান ও প্রাইভেট (Both)</option></select></label>`;
       if (mode === 'login') {
         form.innerHTML = `
@@ -121,14 +121,14 @@
           <button type="submit">সাইন ইন করুন</button>`;
       } else if (mode === 'activate') {
         form.innerHTML = `
-          <p class="tight" style="font-size:13px;margin-bottom:8px">আগে থেকেই বন্ধু অ্যাকাউন্ট থাকলে সেই নম্বর ও PIN দিয়ে শিক্ষক প্রোফাইল চালু করুন (ডুপ্লিকেট অ্যাকাউন্ট হবে না)।</p>
+          <p class="tight" style="font-size:.875rem;margin-bottom:8px">আগে থেকেই বন্ধু অ্যাকাউন্ট থাকলে সেই নম্বর ও PIN দিয়ে শিক্ষক প্রোফাইল চালু করুন (ডুপ্লিকেট অ্যাকাউন্ট হবে না)।</p>
           <div class="two-col">
             <label>মোবাইল নম্বর<input name="phone" required placeholder="01712345678"></label>
             <label>PIN<input name="pin" type="password" required pattern="\\d{4,6}"></label>
             ${typeSelect}
             <label>যোগ্যতা<input name="qualifications" placeholder="B.Sc. in Physics, DU"></label>
           </div>
-          <div><strong style="font-size:13px">পাঠদানের বিষয়সমূহ:</strong>${subjChecks}</div>
+          <div><strong style="font-size:.875rem">পাঠদানের বিষয়সমূহ:</strong>${subjChecks}</div>
           <button type="submit">শিক্ষক প্রোফাইল সক্রিয় করুন</button>`;
       } else {
         form.innerHTML = `
@@ -142,7 +142,7 @@
             <label>অভিজ্ঞতা (বছর)<input name="experience_years" type="number" min="0" value="3"></label>
             <label>মাধ্যম<select name="medium"><option value="bn">বাংলা</option><option value="en">English</option><option value="both">উভয়</option></select></label>
           </div>
-          <div style="margin:6px 0"><strong style="font-size:13px">পাঠদানের বিষয় (Physics / Chemistry / Math):</strong>${subjChecks}</div>
+          <div style="margin:6px 0"><strong style="font-size:.875rem">পাঠদানের বিষয় (Physics / Chemistry / Math):</strong>${subjChecks}</div>
           <label>সংক্ষিপ্ত পরিচিতি<textarea name="bio" rows="2" placeholder="এসএসসি ও এইচএসসি শিক্ষার্থীদের জন্য সহজভাবে গণিত ও পদার্থবিজ্ঞান পড়াই।"></textarea></label>
           <button type="submit">শিক্ষক হিসেবে নিবন্ধন করুন</button>`;
       }
@@ -327,7 +327,7 @@
               <div><strong>${esc(e.title)}</strong> <small>· ${esc(e.classroom)} · ${num(e.questions || 0)} ${T('প্রশ্ন', 'Qs')} · ${num(e.duration_minutes || 0)} ${T('মিনিট', 'min')}</small></div>
               <span class="badge">${num(e.submitted || 0)} ${T('জন জমা দিয়েছে', 'submitted')}</span>
             </summary>
-            <div style="margin-top:8px;font-size:13px">
+            <div style="margin-top:8px;font-size:.875rem">
               ${(e.results || []).length ? e.results.map(r => `<div class="row between" style="padding:4px 0"><span>${esc(r.roll || '')} ${esc(r.name)}</span><span>${num(r.correct)}/${num(r.total)}</span></div>`).join('') : `<small>${T('এখনো কেউ জমা দেয়নি।', 'No submissions yet.')}</small>`}
             </div>
           </details>`).join('') : `<p>${T('কোনো পরীক্ষা নেই।', 'No exams yet.')}</p>`}
@@ -565,7 +565,7 @@
               <span><strong>${esc(subjLabel(t.subject))}</strong> — ${esc(t.topic || t.chapter)} (${num(t.evidence)} ${T('টি প্রমাণ', 'attempts')})</span>
               ${hmBadge(t.status, t.mastery)}
             </summary>
-            <div style="margin-top:8px;font-size:13px">
+            <div style="margin-top:8px;font-size:.875rem">
               ${T('সঠিক', 'Correct')}: ${num(t.correct)} · ${T('ভুল', 'Incorrect')}: ${num(t.incorrect)} · ${T('উত্তর দেয়নি', 'Unanswered')}: ${num(t.unanswered)}
               ${t.trend.length ? `<br>${T('পরীক্ষার ধারা', 'Trend')}: ${t.trend.map(tr => `${esc(tr.title)}: ${num(tr.mastery)}%`).join(' → ')}` : ''}
             </div>
@@ -892,10 +892,11 @@
           <div style="padding:10px 0;border-bottom:1px solid #edf2f1">
             <div class="row between"><strong>${esc(s.student_name)}</strong><span>${num(s.score)}/${num(s.max_score)} · <span class="badge">${esc(s.status)}</span></span></div>
             ${(s.cq_answers || []).map(a => `
-              <form class="cqMarkForm row" data-sit="${s.sitting_id}" data-qi="${a.question_index}" data-part="${esc(a.part)}" style="gap:8px;margin-top:6px">
+              <form class="cqMarkForm row" data-sit="${s.sitting_id}" data-qi="${a.question_index}" data-part="${esc(a.part)}" data-ans="${esc(a.text || '')}" style="gap:8px;margin-top:6px">
                 <div style="flex:1"><strong>${esc(a.part)}:</strong> ${esc(a.text || '(উত্তর নেই)')}</div>
                 <input name="marks" type="number" step="0.5" min="0" max="10" value="${a.teacher_marks ?? ''}" placeholder="নম্বর" style="width:80px">
                 <input name="feedback" value="${esc(a.feedback || '')}" placeholder="মন্তব্য" style="width:160px">
+                <button type="button" class="ghost small cqAutoSuggest">${T('রুব্রিক যাচাই', 'Auto-Check')}</button>
                 <button type="submit" class="small">${T('নম্বর দিন', 'Grade')}</button>
               </form>`).join('')}
           </div>`).join('') || `<p>${T('এখনো কেউ জমা দেয়নি।', 'No submissions yet.')}</p>`}
@@ -903,6 +904,22 @@
     $('printExam').onclick = () => printBondhuQuestions(sub.exam.title,sub.exam.questions,LANG==='en');
     if ($('evalPick')) $('evalPick').onchange = () => loadEvaluationFor(view, Number($('evalPick').value), allExams);
     view.querySelectorAll('.cqMarkForm').forEach(f => {
+      const btn = f.querySelector('.cqAutoSuggest');
+      if (btn) {
+        btn.onclick = safe(async () => {
+          const qi = Number(f.dataset.qi);
+          const qObj = (sub.exam && sub.exam.questions || [])[qi] || {};
+          const res = await api('/teacher/cq/auto-suggest', 'POST', {
+            answer_text: f.dataset.ans || '',
+            model_answer: qObj.model_answer || qObj.solution || qObj.concept || '',
+            rubric: qObj.rubric || null,
+            max_marks: 2.0,
+          });
+          f.querySelector('input[name="marks"]').value = res.suggested_marks;
+          f.querySelector('input[name="feedback"]').value = T(res.feedback_bn, res.feedback_en);
+          toast(T(`প্রস্তাবিত নম্বর: ${res.suggested_marks}/${res.max_marks}`, `Suggested: ${res.suggested_marks}/${res.max_marks}`));
+        });
+      }
       f.onsubmit = safe(async ev => {
         const fd = new FormData(ev.target);
         await api(`/teacher/sittings/${f.dataset.sit}/mark-cq`, 'POST', {
@@ -953,9 +970,13 @@
 
   // ---------------------------------------------------------------- 11. Analytics & 12. Attention
   async function renderAnalytics(view) {
-    const d = await api('/teacher/analytics');
+    const [d, ca] = await Promise.all([
+      api('/teacher/analytics'),
+      api('/teacher/class-analysis').catch(() => ({ topics: [], overall_summary_bn: '', overall_summary_en: '' })),
+    ]);
     const topics = d.topics || [];
     const rows = d.rows || [];
+    const caTopics = ca.topics || [];
     view.innerHTML = `
       <div class="panel">
         <h3>${T('টপিকভিত্তিক দক্ষতা হিটম্যাপ (শিক্ষার্থী × টপিক)', 'Topic Mastery Heatmap')}</h3>
@@ -969,6 +990,18 @@
               }).join('')}</tr>`).join('')}</tbody>
             </table>
           </div>` : `<p>${T('হিটম্যাপ দেখানোর মতো পরীক্ষার তথ্য এখনো নেই।', 'No assessment data for heatmap yet.')}</p>`}
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <h3>${T('পুরো ক্লাসের বিশ্লেষণ ও পাঠদান পরামর্শ', 'Whole-Class Analysis & Teaching Advice')}</h3>
+        <p class="tight" style="margin-bottom:10px">${esc(T(ca.overall_summary_bn || '', ca.overall_summary_en || ''))}</p>
+        ${caTopics.length ? caTopics.map(t => `
+          <div style="padding:10px 0;border-bottom:1px solid #edf2f1">
+            <div class="row between">
+              <div><strong>${esc(t.topic)}</strong> · <small>${esc(subjLabel(t.subject))}</small></div>
+              <span class="badge">${num(t.struggling_pct)}% ${T('দুর্বল', 'struggling')} · ${T('গড়', 'avg')} ${num(t.avg_mastery)}%</span>
+            </div>
+            <p class="tight" style="margin-top:6px;font-size:.875rem">${esc(T(t.teaching_adjustment_bn, t.teaching_adjustment_en))}</p>
+          </div>`).join('') : `<p>${T('এখনো পর্যাপ্ত ক্লাস ডেটা নেই।', 'Not enough class data yet.')}</p>`}
       </div>`;
     view.querySelectorAll('[data-open]').forEach(b => {
       b.onclick = () => { SELECTED_STUDENT = Number(b.dataset.open); TAB = 'students'; renderNav(); loadTab(); };
@@ -976,8 +1009,13 @@
   }
 
   async function renderAttention(view) {
-    const d = await api('/teacher/attention');
+    const [d, recData] = await Promise.all([
+      api('/teacher/attention'),
+      api('/teacher/recommendations').catch(() => ({ recommendations: [] })),
+    ]);
     const items = d.items || [];
+    const recs = recData.recommendations || [];
+    const stars = P.priorityStars(recs, r => [r.priority, r.board_priority].join('|'), LANG === 'en');
     view.innerHTML = `
       <div class="panel">
         <h3>${T('যাদের মনোযোগ প্রয়োজন (নীরব দুর্বলতা শনাক্তকরণ)', 'Students Who Need Your Attention')}</h3>
@@ -988,12 +1026,26 @@
               <div><strong>${esc(a.student_name)}</strong> · ${esc(subjLabel(a.subject))} · <strong>${esc(a.topic || a.chapter)}</strong></div>
               ${hmBadge(a.status, a.accuracy)}
             </div>
-            <p class="tight" style="margin-top:6px;font-size:13px">${T('মোট চেষ্টা', 'Attempts')}: ${num(a.total_attempts)} · ${T('সঠিক', 'Correct')}: ${num(a.correct)} · ${T('ভুল', 'Incorrect')}: ${num(a.incorrect)} · ${T('উত্তর দেয়নি', 'Unanswered')}: ${num(a.unanswered)}</p>
+            <p class="tight" style="margin-top:6px;font-size:.875rem">${T('মোট চেষ্টা', 'Attempts')}: ${num(a.total_attempts)} · ${T('সঠিক', 'Correct')}: ${num(a.correct)} · ${T('ভুল', 'Incorrect')}: ${num(a.incorrect)} · ${T('উত্তর দেয়নি', 'Unanswered')}: ${num(a.unanswered)}</p>
             <div class="row" style="gap:8px;margin-top:8px">
               <button type="button" class="small" data-prof="${a.student_id}">${T('প্রোফাইল দেখুন', 'Open Profile')}</button>
               <button type="button" class="ghost small" data-cons="${a.student_id}" data-subj="${esc(a.subject)}" data-top="${esc(a.topic)}">${T('পরামর্শ সময় দিন', 'Schedule Consultation')}</button>
             </div>
           </div>`).join('') : `<p>${T('সব শিক্ষার্থী ভালো করছে বা পর্যাপ্ত পরীক্ষার তথ্য নেই।', 'No struggling students flagged yet.')}</p>`}
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <h3>${T('দক্ষতা ও আগের বোর্ড প্রশ্ন অনুযায়ী অগ্রাধিকার', 'Mastery and past board paper priorities')}</h3>
+        ${recs.length ? `<small>${T('এই তালিকায় সবচেয়ে জরুরি সহায়তা পায় ৫ স্টার।', 'Five stars mark the highest priority in this list.')}</small>` : ''}
+        ${recs.length ? recs.slice(0, 12).map(r => `
+          <div style="padding:10px 0;border-bottom:1px solid #edf2f1">
+            <div class="row between">
+              <div>${stars(r)} <strong>${esc(r.student_name)}</strong> · ${esc(r.topic)}</div>
+              <span class="badge">${esc(T(r.action_bn, r.action_en))}</span>
+            </div>
+            <p class="tight" style="margin-top:4px;font-size:.875rem">${esc(T(r.reason_bn, r.reason_en))}</p>
+            <p class="tight"><small>${r.board ? esc(T(r.board.sentence_bn, r.board.sentence_en)) : T('বোর্ড তথ্য মেলেনি, শিক্ষার্থীর ফল অনুযায়ী সাজানো।', 'No matched board data. Ranked by learning evidence.')}</small></p>
+            ${r.suggested_questions && r.suggested_questions.length ? `<small style="color:#475569">${T('প্রস্তাবিত প্রশ্ন', 'Suggested')}: ${r.suggested_questions.map(q => esc(q.text)).join(' · ')}</small>` : ''}
+          </div>`).join('') : `<p>${T('এখনো কোনো বাড়তি সুপারিশ নেই।', 'No additional recommendations right now.')}</p>`}
       </div>`;
     view.querySelectorAll('[data-prof]').forEach(b => { b.onclick = () => { SELECTED_STUDENT = Number(b.dataset.prof); TAB = 'students'; renderNav(); loadTab(); }; });
     view.querySelectorAll('[data-cons]').forEach(b => {
@@ -1029,7 +1081,7 @@
               <form class="replyForm row" data-id="${r.id}" style="gap:8px;flex-wrap:wrap">
                 <input name="body" required placeholder="${T('উত্তর বা ব্যাখ্যা লিখুন...', 'Write reply...')}" style="flex:1;min-width:200px">
                 <select name="status">${Object.entries(REQ_STATUS).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${esc(T(...v))}</option>`).join('')}</select>
-                <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" name="private"> ${T('গোপন নোট', 'Private')}</label>
+                <label class="row" style="gap:4px;font-size:.875rem"><input type="checkbox" name="private"> ${T('গোপন নোট', 'Private')}</label>
                 <button type="submit" class="small">${T('পাঠান', 'Send')}</button>
               </form>
             </div>`;
@@ -1159,7 +1211,7 @@
           </form>
         </div>
         <div class="panel">
-          <h3>${T('প্ল্যান ও সীমা', 'Plan & Entitlements')}</h3>
+          <a href="/#plans">মূল্য ও ব্যাচের সীমা →</a><h3>${T('প্ল্যান ও সীমা', 'Plan & Entitlements')}</h3>
           <p><strong>${esc(LANG === 'en' ? ent.label_en : ent.label_bn)}</strong></p>
           <p>${T('স্বাধীন শিক্ষার্থী:', 'Independent Students:')} ${num(ME.active_independent_students)} / ${num(ent.max_independent_students)}</p>
           <small>${T('প্রতিষ্ঠানের শিক্ষার্থীরা এই সীমার মধ্যে গণনা হয় না।', 'Institutional students never count toward your private student limit.')}</small>

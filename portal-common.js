@@ -224,6 +224,72 @@ window.Portal = (() => {
 
   function signOut() { sessionStorage.removeItem(sessionKey); localStorage.removeItem(sessionKey); location.reload(); }
 
-  return {$, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
+  // Phones: the sidebar becomes a compact header with one labelled "মেনু" button. Every place and the secondary
+  // actions (sign out, new institution, ...) open in one sheet; Escape or choosing a place closes it and focus returns.
+  // A bottom bar (student, teacher) keeps its first four places and gets an "আরও" button that opens the same sheet.
+  function mobileShell() {
+    const side = document.querySelector('.shell > .side');
+    if (!side || side.querySelector('.menu-toggle')) return;
+    const nav = side.querySelector('nav');
+    if (nav && !nav.id) nav.id = 'sideNav';
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'menu-toggle';
+    toggle.setAttribute('aria-controls', nav ? nav.id : '');
+    toggle.setAttribute('aria-expanded', 'false');
+    const en = document.documentElement.lang === 'en';
+    toggle.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>${en ? 'Menu' : 'মেনু'}</span>`;
+    side.querySelector('.brand')?.after(toggle);
+    let opener = toggle;
+    const set = (open, from) => {
+      side.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.querySelector('span').textContent = open ? (en ? 'Close' : 'বন্ধ করুন') : (en ? 'Menu' : 'মেনু');
+      if (open) { opener = from || toggle; (nav?.querySelector('[aria-current=page]') || nav?.querySelector('button,a'))?.focus({preventScroll: true}); }
+    };
+    toggle.onclick = () => set(!side.classList.contains('open'), toggle);
+    side.addEventListener('click', e => { if (e.target.closest('nav button, nav a, .side-foot a') && side.classList.contains('open')) { set(false); opener.focus({preventScroll: true}); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { set(false); opener.focus(); } });
+    document.addEventListener('click', e => { if (side.classList.contains('open') && !side.contains(e.target) && !e.target.closest('.bottom-nav .more')) set(false); });
+    matchMedia('(min-width: 861px)').addEventListener?.('change', () => set(false));
+    const bottom = document.querySelector('.shell .bottom-nav');
+    if (bottom) {
+      const sync = () => {
+        let more = bottom.querySelector('.more');
+        if (!bottom.querySelector('.nav-item:not(.more)')) return;
+        if (!more) {
+          more = document.createElement('button');
+          more.type = 'button'; more.className = 'nav-item more';
+          more.setAttribute('aria-controls', nav ? nav.id : '');
+          more.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>${en ? 'More' : 'আরও'}</span>`;
+          more.onclick = e => { e.stopPropagation(); set(true, more); window.scrollTo({top: 0}); };
+          bottom.append(more);
+        } else if (more !== bottom.lastElementChild) bottom.append(more);
+        // the current place may be one of the hidden ones: then "আরও" shows where you are
+        const current = [...bottom.querySelectorAll('.nav-item:not(.more)')].findIndex(b => b.getAttribute('aria-current') === 'page');
+        const want = current >= 4;
+        if (want !== more.hasAttribute('aria-current')) want ? more.setAttribute('aria-current', 'page') : more.removeAttribute('aria-current');
+      };
+      new MutationObserver(sync).observe(bottom, {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current']});
+      sync();
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mobileShell); else mobileShell();
+
+  // Input is already sorted by urgency. Equal priorities share a rating.
+  function priorityStars(rows, key, english = false) {
+    const ranks = new Map();
+    for (const row of rows) {
+      const value = key(row);
+      if (!ranks.has(value)) ranks.set(value, ranks.size);
+    }
+    return row => {
+      const rank = ranks.get(key(row));
+      const stars = 5 - Math.floor(rank * 5 / Math.max(5, ranks.size));
+      const label = english ? `Priority: ${stars} out of 5 stars` : `অগ্রাধিকার: ৫-এর মধ্যে ${bn(stars)} স্টার`;
+      return `<span class="priority-stars" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span></span>`;
+    };
+  }
+
+  return {priorityStars, $, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
     skeleton, errorState, reveal, countUp, reduced};
 })();

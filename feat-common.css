@@ -3,19 +3,19 @@
 .fx-home-slots > [hidden] { display: none; }
 .fx-card { background: #fff; border: 1px solid #e1e7df; border-radius: 14px; padding: 14px 16px; min-width: 0; overflow-wrap: anywhere; }
 .fx-card h3 { margin: 0; font-size: 15px; color: #0f2a2a; }
-.fx-card p { margin: 4px 0 0; font-size: 12.5px; color: #52685d; }
+.fx-card p { margin: 4px 0 0; font-size: .875rem; color: #52685d; }
 .fx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .fx-row > * { min-width: 0; }
-.fx-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #174f50; text-transform: uppercase; }
+.fx-kicker { font-size: .875rem; font-weight: 700; letter-spacing: .06em; color: #174f50; text-transform: uppercase; }
 .fx-btn { min-height: 44px; min-width: 44px; padding: 10px 16px; border-radius: 11px; border: 1px solid #c9d9ce; background: #fff; color: #174f50;
-  font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; }
 .fx-btn--primary { background: #174f50; border-color: #174f50; color: #fff; box-shadow: 0 3px 0 #103c3c; }
 .fx-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .fx-btn:focus-visible, .fx-chip:focus-visible { outline: 3px solid #a7cfc6; outline-offset: 2px; }
 .fx-bar { height: 8px; background: #edf2ec; border-radius: 99px; overflow: hidden; }
 .fx-bar > i { display: block; height: 100%; background: #22a06b; border-radius: 99px; transition: width .3s; }
-.fx-muted { color: #64748b; font-size: 12px; }
-.fx-verdict { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+.fx-muted { color: #64748b; font-size: .875rem; }
+.fx-verdict { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: .875rem; }
 .fx-verdict--good { background: #ecfdf3; color: #14532d; border: 1px solid #bbf7d0; }
 .fx-verdict--bad { background: #fff7ed; color: #92400e; border: 1px solid #fed7aa; }
 .fx-input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 15px; box-sizing: border-box; }

@@ -2693,35 +2693,35 @@
         : 'background:#fff;border:1px solid #a7cfc6;color:#0f3b37;';
       const field = g.editable
         ? `<input type="text" class="photoGivenVal" data-i="${i}" value="${esc(val)}"${/^[\d০-৯.,\s×x^-]+$/.test(String(val)) ? ' inputmode="decimal"' : ''} aria-label="${esc(name)}"
-             style="width:${String(val).length + 3}ch;min-width:48px;max-width:160px;box-sizing:border-box;font:inherit;font-size:12.5px;font-weight:700;padding:2px 6px;border-radius:7px;${box}"/>`
+             style="width:${String(val).length + 3}ch;min-width:48px;max-width:160px;box-sizing:border-box;font:inherit;font-size:.875rem;font-weight:700;padding:2px 6px;border-radius:7px;${box}"/>`
         : `<span style="font-weight:700;color:#0f3b37;">${esc(bn ? toBnDigits(val) : val)}</span>`;
-      const from = g.from_words ? ` <span style="font-size:11px;color:#5b7a76;">(${esc(g.from_words)})</span>` : '';
-      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0;font-size:12.5px;color:#334E6F;">
+      const from = g.from_words ? ` <span style="font-size:.875rem;color:#5b7a76;">(${esc(g.from_words)})</span>` : '';
+      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0;font-size:.875rem;color:#334E6F;">
           <span>${esc(name)}${g.symbol ? ` <b>${esc(g.symbol)}</b>` : ''} =</span>${field}<span>${esc(g.unit || '')}</span>${from}
-          ${low ? `<span title="${esc(why[g.why] || '')}" style="font-weight:800;color:#B45309;">?</span><span style="font-size:11px;color:#B45309;">${esc(why[g.why] || '')}</span>` : ''}
+          ${low ? `<span title="${esc(why[g.why] || '')}" style="font-weight:700;color:#B45309;">?</span><span style="font-size:.875rem;color:#B45309;">${esc(why[g.why] || '')}</span>` : ''}
         </div>`;
     }).join('');
     const expr = u.expression && !(u.given || []).length
-      ? `<div style="margin:3px 0;font-size:12.5px;color:#334E6F;">${L('প্রশ্ন', 'Question')}:
+      ? `<div style="margin:3px 0;font-size:.875rem;color:#334E6F;">${L('প্রশ্ন', 'Question')}:
            <input type="text" class="photoExpr" value="${esc((d.edits || {}).expr != null ? d.edits.expr : u.expression)}"
-             style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;font-weight:700;padding:4px 8px;margin-top:2px;border:1px solid ${d.check ? '#F59E0B' : '#a7cfc6'};border-radius:8px;${d.check ? 'background:#FEF3C7;' : ''}"/></div>`
+             style="width:100%;box-sizing:border-box;font:inherit;font-size:.875rem;font-weight:700;padding:4px 8px;margin-top:2px;border:1px solid ${d.check ? '#F59E0B' : '#a7cfc6'};border-radius:8px;${d.check ? 'background:#FEF3C7;' : ''}"/></div>`
       : '';
     const f = u.find;
-    const find = f ? `<div style="margin-top:5px;font-size:12.5px;font-weight:700;color:#1f6b66;">🎯 ${L('নির্ণয় করতে হবে', 'To find')}: ${esc(bn ? f.name_bn : f.name_en)}${f.symbol ? ` <b>${esc(f.symbol)}</b>` : ''}${f.unit ? ` (${esc(f.unit)})` : ''}${u.confidence && u.confidence.find === 'low' ? ' <span style="color:#B45309;">?</span>' : ''}</div>` : '';
-    const formula = u.formula ? `<div style="margin-top:2px;font-size:11.5px;color:#5b7a76;">${L('সূত্র', 'Formula')}: <span style="font-family:inherit;font-weight:700;">${esc(u.formula)}</span></div>` : '';
+    const find = f ? `<div style="margin-top:5px;font-size:.875rem;font-weight:700;color:#1f6b66;">🎯 ${L('নির্ণয় করতে হবে', 'To find')}: ${esc(bn ? f.name_bn : f.name_en)}${f.symbol ? ` <b>${esc(f.symbol)}</b>` : ''}${f.unit ? ` (${esc(f.unit)})` : ''}${u.confidence && u.confidence.find === 'low' ? ' <span style="color:#B45309;">?</span>' : ''}</div>` : '';
+    const formula = u.formula ? `<div style="margin-top:2px;font-size:.875rem;color:#5b7a76;">${L('সূত্র', 'Formula')}: <span style="font-family:inherit;font-weight:700;">${esc(u.formula)}</span></div>` : '';
     const anyLow = (u.given || []).some((g) => g.confidence === 'low');
     return `
-      <div style="font-size:12.5px;font-weight:800;color:#0f3b37;margin-bottom:4px;">🧠 ${L('তোমার প্রশ্নটি আমি এভাবে বুঝেছি', 'This is how I understood your question')}</div>
-      <div style="font-size:11.5px;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj || '')}${chap ? ` · ${L('অধ্যায়', 'Chapter')} ${chapNo}: ${esc(chap)}` : ''}${topic ? ` · ${esc(topic)}` : ''}</div>
-      ${(u.given || []).length ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;">${L('দেওয়া আছে', 'Given')}:</div>` : ''}
+      <div style="font-size:.875rem;font-weight:700;color:#0f3b37;margin-bottom:4px;">🧠 ${L('তোমার প্রশ্নটি আমি এভাবে বুঝেছি', 'This is how I understood your question')}</div>
+      <div style="font-size:.875rem;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj || '')}${chap ? ` · ${L('অধ্যায়', 'Chapter')} ${chapNo}: ${esc(chap)}` : ''}${topic ? ` · ${esc(topic)}` : ''}</div>
+      ${(u.given || []).length ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;">${L('দেওয়া আছে', 'Given')}:</div>` : ''}
       ${rows}${expr}${find}${formula}
-      ${anyLow ? `<div style="font-size:11px;color:#B45309;margin-top:4px;">${L('হলুদ চিহ্নিত মানগুলো বইয়ের সাথে মিলিয়ে নাও, ভুল হলে ঠিক করে দাও।', 'Check the values marked in yellow against the book and fix them if they are wrong.')}</div>` : ''}
+      ${anyLow ? `<div style="font-size:.875rem;color:#B45309;margin-top:4px;">${L('হলুদ চিহ্নিত মানগুলো বইয়ের সাথে মিলিয়ে নাও, ভুল হলে ঠিক করে দাও।', 'Check the values marked in yellow against the book and fix them if they are wrong.')}</div>` : ''}
       <div class="socratic-choice-row" style="margin-top:6px;">
         <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoConfirm">✓ ${L('ঠিক আছে, সমাধান করো', 'Looks right, solve it')}</button>
         <button type="button" class="socratic-btn" id="btnPhotoEdit">✎ ${L('সংশোধন করো', 'Correct it')}</button>
         <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${L('বাতিল', 'Cancel')}</button>
       </div>
-      <div style="margin-top:5px;"><button type="button" class="socratic-btn" id="btnPhotoMisread" style="font-size:12px;">⚠️ ${L('ভুল বুঝেছে? জানাও', 'Misread? Tell us')}</button></div>`;
+      <div style="margin-top:5px;"><button type="button" class="socratic-btn" id="btnPhotoMisread" style="font-size:.875rem;">⚠️ ${L('ভুল বুঝেছে? জানাও', 'Misread? Tell us')}</button></div>`;
   }
 
   // "ভুল বুঝেছে? জানাও": the student writes the question as it really is; the reading and the fix are kept in the
@@ -2731,23 +2731,23 @@
     if (d.misreadDone) {
       const mine = d.misreadMine || [];
       return `
-        <div style="font-size:12.5px;font-weight:800;color:#1f6b66;">✅ ${L('ধন্যবাদ! তোমার ঠিক করা লেখাটা জমা হয়েছে। এতে Bondhu ছবি পড়া আরও ভালো শিখবে।', 'Thanks! Your fix was saved, so Bondhu can learn to read photos better.')}</div>
-        ${mine.length ? `<details style="margin-top:4px;font-size:11.5px;color:#334E6F;"><summary style="cursor:pointer;font-weight:700;">${L('আমার পাঠানো রিপোর্ট', 'My reports')} (${bn ? toBnDigits(mine.length) : mine.length})</summary>
+        <div style="font-size:.875rem;font-weight:700;color:#1f6b66;">✅ ${L('ধন্যবাদ! তোমার ঠিক করা লেখাটা জমা হয়েছে। এতে Bondhu ছবি পড়া আরও ভালো শিখবে।', 'Thanks! Your fix was saved, so Bondhu can learn to read photos better.')}</div>
+        ${mine.length ? `<details style="margin-top:4px;font-size:.875rem;color:#334E6F;"><summary style="cursor:pointer;font-weight:700;">${L('আমার পাঠানো রিপোর্ট', 'My reports')} (${bn ? toBnDigits(mine.length) : mine.length})</summary>
           ${mine.slice(0, 5).map((m) => `<div style="margin:4px 0;padding:4px 6px;background:#fff;border:1px solid #dcebe6;border-radius:7px;">
             <div><s style="color:#9a3412;">${esc(m.read_text.slice(0, 120))}</s></div><div style="font-weight:700;color:#0f3b37;">${esc(m.corrected_text.slice(0, 120))}</div>
-            <div style="font-size:10.5px;color:#5b7a76;">${m.status === 'fixed' ? L('দল ঠিক করেছে ✓', 'Fixed by the team ✓') : m.status === 'seen' ? L('দল দেখেছে', 'Seen by the team') : L('দলের দেখার অপেক্ষায়', 'Waiting for the team')}</div></div>`).join('')}</details>` : ''}
+            <div style="font-size:.875rem;color:#5b7a76;">${m.status === 'fixed' ? L('দল ঠিক করেছে ✓', 'Fixed by the team ✓') : m.status === 'seen' ? L('দল দেখেছে', 'Seen by the team') : L('দলের দেখার অপেক্ষায়', 'Waiting for the team')}</div></div>`).join('')}</details>` : ''}
         <div class="socratic-choice-row" style="margin-top:6px;">
           <button type="button" class="socratic-btn socratic-btn--solid" id="btnMisreadSolve">✓ ${L('ঠিক করা প্রশ্নটা সমাধান করো', 'Solve the fixed question')}</button>
           <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${L('বন্ধ করো', 'Close')}</button>
         </div>`;
     }
     return `
-      <div style="font-size:12.5px;font-weight:800;color:#0f3b37;margin-bottom:3px;">⚠️ ${L('ভুল বুঝেছে? জানাও', 'Misread? Tell us')}</div>
-      <div style="font-size:11.5px;color:#334E6F;margin-bottom:3px;">${L('আমি ছবি থেকে পড়েছি:', 'I read from the photo:')}</div>
-      <div style="font-size:12px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:4px 7px;margin-bottom:5px;white-space:pre-wrap;">${esc(d.text || '')}</div>
-      <label for="photoMisreadText" style="display:block;font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:3px;">${L('বইয়ে প্রশ্নটা আসলে কী লেখা আছে? ঠিক করে লেখো:', 'What does the book really say? Write it correctly:')}</label>
-      <textarea id="photoMisreadText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid #a7cfc6;border-radius:9px;resize:vertical;">${esc(d.misreadText != null ? d.misreadText : photoEditedText(d))}</textarea>
-      ${d.misreadError ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;">${esc(d.misreadError)}</div>` : ''}
+      <div style="font-size:.875rem;font-weight:700;color:#0f3b37;margin-bottom:3px;">⚠️ ${L('ভুল বুঝেছে? জানাও', 'Misread? Tell us')}</div>
+      <div style="font-size:.875rem;color:#334E6F;margin-bottom:3px;">${L('আমি ছবি থেকে পড়েছি:', 'I read from the photo:')}</div>
+      <div style="font-size:.875rem;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:4px 7px;margin-bottom:5px;white-space:pre-wrap;">${esc(d.text || '')}</div>
+      <label for="photoMisreadText" style="display:block;font-size:.875rem;font-weight:700;color:#334E6F;margin-bottom:3px;">${L('বইয়ে প্রশ্নটা আসলে কী লেখা আছে? ঠিক করে লেখো:', 'What does the book really say? Write it correctly:')}</label>
+      <textarea id="photoMisreadText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:.875rem;padding:7px 9px;border:1px solid #a7cfc6;border-radius:9px;resize:vertical;">${esc(d.misreadText != null ? d.misreadText : photoEditedText(d))}</textarea>
+      ${d.misreadError ? `<div style="font-size:.875rem;color:#B45309;margin-top:3px;">${esc(d.misreadError)}</div>` : ''}
       <div class="socratic-choice-row" style="margin-top:6px;">
         <button type="button" class="socratic-btn socratic-btn--solid" id="btnMisreadSend"${d.misreadSending ? ' disabled' : ''}>📨 ${d.misreadSending ? L('পাঠাচ্ছি…', 'Sending…') : L('জানাও', 'Send')}</button>
         <button type="button" class="socratic-btn" id="btnMisreadBack">↩ ${L('ফিরে যাও', 'Back')}</button>
@@ -2760,9 +2760,9 @@
     const bn = state.lang === 'bn';
     let body;
     if (d.status === 'reading') {
-      body = `<div style="font-size:12.5px;font-weight:700;color:#1f6b66;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
+      body = `<div style="font-size:.875rem;font-weight:700;color:#1f6b66;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
     } else if (d.status === 'error') {
-      body = `<div style="font-size:12.5px;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
+      body = `<div style="font-size:.875rem;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
     } else if (d.misread) {
       body = photoMisreadHtml(d, bn);
     } else if (photoUnderstood(d)) {
@@ -2773,24 +2773,24 @@
       const noBangla = !unreadable && d.note === 'bangla_missing' && !/[ঀ-৿]/.test(d.text);
       const many = (d.problems || []).length > 1;
       body = `
-        ${unreadable ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়তে পারিনি। নিচে যা পেয়েছি তা সম্ভবত ভুল। প্রশ্নটা ঠিক করে লিখে দাও, অথবা কাছ থেকে, সোজা করে, ভালো আলোতে আবার ছবি তোলো।' : "I couldn't read this photo properly, so the text below is probably wrong. Type the question in, or retake the photo closer, straight on and in good light."}</div>` : ''}
-        ${garbled ? `<div id="photoGarbledWarn" style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;${d.warnAgain ? 'background:#FEF3C7;border-radius:8px;padding:5px 7px;' : ''}">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়া যায়নি: কিছু চিহ্ন বা বন্ধনী ভুল দেখাচ্ছে। সমাধানের আগে নিচের লেখাটা বইয়ের সাথে মিলিয়ে ঠিক করে নাও, নাহলে উত্তর ভুল আসবে।' : 'The photo was not read cleanly: some signs or brackets look wrong. Check the text below against the book and fix it before solving, or the answer will be wrong.'}</div>` : ''}
-        ${!unreadable && !garbled && d.check ? `<div style="font-size:12px;font-weight:700;color:#B45309;margin-bottom:4px;">🔎 ${bn ? 'ছবির কিছু অংশ অস্পষ্ট ছিল, তাই আমি অনুমান করে লেখাটা সাজিয়েছি। বইয়ের সাথে মিলিয়ে একবার দেখে নাও, বিশেষ করে x, + আর বন্ধনীগুলো।' : 'Parts of the photo were unclear, so I pieced the text together. Please check it against the book, especially x, + and the brackets.'}</div>` : ''}
-        ${many ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:4px;">📄 ${bn ? `এই পাতায় ${toBnDigits(d.problems.length)}টা প্রশ্ন পেয়েছি, প্রতিটা ক/খ/গ অংশ আলাদা করে। ভুল থাকলে ঠিক করে নাও, যেগুলো চাও না সেগুলোর টিক তুলে দাও, তারপর সমাধান চাপো:` : `I found ${d.problems.length} questions on this page, each part on its own. Fix anything wrong, untick any you don't want, then tap Solve:`}</div>
+        ${unreadable ? `<div style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:4px;">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়তে পারিনি। নিচে যা পেয়েছি তা সম্ভবত ভুল। প্রশ্নটা ঠিক করে লিখে দাও, অথবা কাছ থেকে, সোজা করে, ভালো আলোতে আবার ছবি তোলো।' : "I couldn't read this photo properly, so the text below is probably wrong. Type the question in, or retake the photo closer, straight on and in good light."}</div>` : ''}
+        ${garbled ? `<div id="photoGarbledWarn" style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:4px;${d.warnAgain ? 'background:#FEF3C7;border-radius:8px;padding:5px 7px;' : ''}">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়া যায়নি: কিছু চিহ্ন বা বন্ধনী ভুল দেখাচ্ছে। সমাধানের আগে নিচের লেখাটা বইয়ের সাথে মিলিয়ে ঠিক করে নাও, নাহলে উত্তর ভুল আসবে।' : 'The photo was not read cleanly: some signs or brackets look wrong. Check the text below against the book and fix it before solving, or the answer will be wrong.'}</div>` : ''}
+        ${!unreadable && !garbled && d.check ? `<div style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:4px;">🔎 ${bn ? 'ছবির কিছু অংশ অস্পষ্ট ছিল, তাই আমি অনুমান করে লেখাটা সাজিয়েছি। বইয়ের সাথে মিলিয়ে একবার দেখে নাও, বিশেষ করে x, + আর বন্ধনীগুলো।' : 'Parts of the photo were unclear, so I pieced the text together. Please check it against the book, especially x, + and the brackets.'}</div>` : ''}
+        ${many ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;margin-bottom:4px;">📄 ${bn ? `এই পাতায় ${toBnDigits(d.problems.length)}টা প্রশ্ন পেয়েছি, প্রতিটা ক/খ/গ অংশ আলাদা করে। ভুল থাকলে ঠিক করে নাও, যেগুলো চাও না সেগুলোর টিক তুলে দাও, তারপর সমাধান চাপো:` : `I found ${d.problems.length} questions on this page, each part on its own. Fix anything wrong, untick any you don't want, then tap Solve:`}</div>
           <div style="max-height:260px;overflow-y:auto;padding-right:2px;">${d.problems.map((p, i) => `
             <label style="display:flex;gap:6px;align-items:flex-start;margin-bottom:5px;">
               <input type="checkbox" class="photoProbOn" data-i="${i}" checked style="margin-top:8px;"/>
-              <span style="font-size:11px;font-weight:800;color:#1f6b66;min-width:18px;margin-top:7px;">${bn ? toBnDigits(i + 1) : i + 1}.</span>
-              <textarea class="photoProbText" data-i="${i}" rows="2" style="flex:1;box-sizing:border-box;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid #a7cfc6;border-radius:8px;resize:vertical;">${esc(p)}</textarea>
+              <span style="font-size:.875rem;font-weight:700;color:#1f6b66;min-width:18px;margin-top:7px;">${bn ? toBnDigits(i + 1) : i + 1}.</span>
+              <textarea class="photoProbText" data-i="${i}" rows="2" style="flex:1;box-sizing:border-box;font:inherit;font-size:.875rem;padding:5px 8px;border:1px solid #a7cfc6;border-radius:8px;resize:vertical;">${esc(p)}</textarea>
             </label>`).join('')}</div>` : `
-        <div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-bottom:4px;">✍️ ${bn ? 'ছবি থেকে যা পড়েছি। ভুল থাকলে ঠিক করে নাও, তারপর সমাধান চাপো:' : 'This is what I read. Fix anything that is wrong, then tap Solve:'}</div>
-        <textarea id="photoDraftText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px 9px;border:1px solid #a7cfc6;border-radius:9px;resize:vertical;">${esc(d.text)}</textarea>`}
-        ${noBangla ? `<div style="font-size:11px;color:#B45309;margin-top:3px;">${bn ? 'এই কম্পিউটার এখন ছবির শুধু ইংরেজি অক্ষর আর অঙ্ক পড়তে পারে, বাংলা শব্দ বাদ পড়ে যায়। প্রশ্নে বাংলা কথা থাকলে উপরে লিখে দাও।' : 'This computer can only read English letters and numbers from photos right now, so Bangla words are left out. If the question has Bangla words, type them above.'}</div>` : ''}
+        <div style="font-size:.875rem;font-weight:700;color:#334E6F;margin-bottom:4px;">✍️ ${bn ? 'ছবি থেকে যা পড়েছি। ভুল থাকলে ঠিক করে নাও, তারপর সমাধান চাপো:' : 'This is what I read. Fix anything that is wrong, then tap Solve:'}</div>
+        <textarea id="photoDraftText" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:.875rem;padding:7px 9px;border:1px solid #a7cfc6;border-radius:9px;resize:vertical;">${esc(d.text)}</textarea>`}
+        ${noBangla ? `<div style="font-size:.875rem;color:#B45309;margin-top:3px;">${bn ? 'এই কম্পিউটার এখন ছবির শুধু ইংরেজি অক্ষর আর অঙ্ক পড়তে পারে, বাংলা শব্দ বাদ পড়ে যায়। প্রশ্নে বাংলা কথা থাকলে উপরে লিখে দাও।' : 'This computer can only read English letters and numbers from photos right now, so Bangla words are left out. If the question has Bangla words, type them above.'}</div>` : ''}
         <div class="socratic-choice-row" style="margin-top:6px;">
           <button type="button" class="socratic-btn socratic-btn--solid" id="btnPhotoSolve">✅ ${garbled && d.warnAgain ? (bn ? 'ঠিক আছে, তবু সমাধান করো' : 'It is right, solve anyway') : many ? (bn ? 'বাছাই করা সবগুলো সমাধান করো' : 'Solve the ticked ones') : (bn ? 'সমাধান করো' : 'Solve')}</button>
           <button type="button" class="socratic-btn" id="btnPhotoCancel">✕ ${bn ? 'বাতিল' : 'Cancel'}</button>
         </div>
-        ${many ? '' : `<div style="margin-top:5px;"><button type="button" class="socratic-btn" id="btnPhotoMisread" style="font-size:12px;">⚠️ ${bn ? 'ভুল বুঝেছে? জানাও' : 'Misread? Tell us'}</button></div>`}`;
+        ${many ? '' : `<div style="margin-top:5px;"><button type="button" class="socratic-btn" id="btnPhotoMisread" style="font-size:.875rem;">⚠️ ${bn ? 'ভুল বুঝেছে? জানাও' : 'Misread? Tell us'}</button></div>`}`;
     }
     return `
       <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;background:#eef6f3;border:1px solid #c8e0da;border-radius:12px;">
@@ -3460,7 +3460,7 @@
         <span class="plan-num">${it.done ? '✓' : nf(i + 1)}</span>
         <div class="plan-body">
           <div class="plan-line"><strong>${it.ch.name[l]}</strong><span class="plan-mins">${isBn ? `${toBnDigits(it.mins)} মিনিট` : `${it.mins} min`}</span></div>
-          <span class="plan-task">${it.task[l]} · <span style="color:${tone(it.ch.mastery)};font-weight:800;">${nf(it.ch.mastery)}%</span></span>
+          <span class="plan-task">${it.task[l]} · <span style="color:${tone(it.ch.mastery)};font-weight:700;">${nf(it.ch.mastery)}%</span></span>
           <span class="plan-why"><b>${isBn ? 'কেন:' : 'Why:'}</b> ${it.why[l]}</span>
         </div>
         <div class="plan-acts">
@@ -3633,7 +3633,7 @@
       : '';
     return `
       <div>
-        <div style="font-size:11px;font-weight:700;color:#46616A;margin-bottom:5px;">${isBn ? 'আমার মতো করে বোঝাও:' : 'Explain it my way:'}</div>
+        <div style="font-size:.875rem;font-weight:700;color:#46616A;margin-bottom:5px;">${isBn ? 'আমার মতো করে বোঝাও:' : 'Explain it my way:'}</div>
         <div class="explain-way-bar">
           ${ways.map((w) => `<button type="button" class="explain-way-btn ${msg.activeWay === w.k ? 'active' : ''}" data-way-idx="${msgIdx}" data-way-key="${w.k}">${w.lbl}</button>`).join('')}
         </div>
@@ -3722,7 +3722,7 @@
       if (m) {
         const label = esc(m[1].trim());
         return `<div class="ans-step ans-formula" style="--i:${idx};margin:6px 0;padding:8px 11px;background:#FEF3C7;border:1.5px solid #F59E0B;border-left:5px solid #D97706;border-radius:9px;">
-            <div style="font-size:11px;font-weight:800;color:#92400E;letter-spacing:.3px;margin-bottom:2px;">📐 ${label}</div>
+            <div style="font-size:.875rem;font-weight:700;color:#92400E;letter-spacing:0;margin-bottom:2px;">📐 ${label}</div>
             <div style="font-size:14.5px;font-weight:700;color:#78350F;">${esc(txt.replace(formulaRe, ''))}</div></div>`;
       }
       return `<div class="ans-step" style="--i:${idx};margin-bottom:4px;">${esc(txt)}</div>`;
@@ -3835,7 +3835,7 @@
       <details class="reasoning-trace">
         <summary>
           <span>✦ ${isBn ? 'অ্যাডাপ্টিভ AI ইঞ্জিন' : 'Adaptive AI Engine'}, ${tag}</span>
-          <span class="en" style="font-size:10.5px;opacity:0.75;">▾</span>
+          <span class="en" style="font-size:.875rem;opacity:0.75;">▾</span>
         </summary>
         <div class="reasoning-steps">
           <div>1. <strong>Question Classifier:</strong> ${prob.archetype[msgLang] || prob.archetype.en}</div>
@@ -3852,7 +3852,7 @@
     const parts = [src.book, src.class ? (isBn ? `শ্রেণি ${src.class}` : `Class ${src.class}`) : '',
       src.chapter_no ? `${isBn ? 'অধ্যায়' : 'Ch.'} ${src.chapter_no}${ch ? `: ${ch}` : ''}` : (ch || ''),
       src.page ? `${isBn ? 'পৃষ্ঠা' : 'p.'} ${src.page}` : ''].filter(Boolean);
-    return `<div class="mini-pill" style="font-size:11px;display:inline-block;margin-top:4px;">📖 NCTB: ${esc(parts.join(', '))}</div>`;
+    return `<div class="mini-pill" style="font-size:.875rem;display:inline-block;margin-top:4px;">📖 NCTB: ${esc(parts.join(', '))}</div>`;
   }
 
   // liveIdx / liveMsg: the chat message this answer belongs to, so its given values can be changed (top level only)
@@ -3862,14 +3862,14 @@
   function engineImportanceHtml(imp, isBn) {
     if (!imp) return '';
     const tone = imp.level === 'high' ? '#B45309' : imp.level === 'medium' ? '#047857' : '#475569';
-    return `<div style="margin-top:6px;font-size:12px;color:${tone};font-weight:700;">📊 ${esc(isBn ? imp.label_bn : imp.label_en)} · <span style="font-weight:600;">${esc(isBn ? imp.sentence_bn : imp.sentence_en)}</span></div>`;
+    return `<div style="margin-top:6px;font-size:.875rem;color:${tone};font-weight:700;">📊 ${esc(isBn ? imp.label_bn : imp.label_en)} · <span style="font-weight:600;">${esc(isBn ? imp.sentence_bn : imp.sentence_en)}</span></div>`;
   }
   function engineTutorHtml(t, isBn) {
     if (!t) return '';
     const L = (bn, en) => (isBn ? bn : en);
     const lay = t.exam_layout;
     const layout = lay ? `<details class="step-card"><summary style="cursor:pointer;font-weight:700;">📝 ${L('পরীক্ষার খাতায় যেভাবে লিখবে', 'How to write it in the exam')}</summary>
-        <div style="font-size:12.8px;line-height:1.65;margin-top:6px;">
+        <div style="font-size:.875rem;line-height:1.65;margin-top:6px;">
           <div><strong>${L('প্রদত্ত', 'Given')}:</strong> ${lay.given.map(esc).join(', ')}</div>
           ${lay.find ? `<div><strong>${L('নির্ণেয়', 'To find')}:</strong> ${esc(lay.find)}</div>` : ''}
           ${lay.formula ? `<div><strong>${L('সূত্র', 'Formula')}:</strong> ${esc(lay.formula)}</div>` : ''}
@@ -3878,12 +3878,12 @@
           <div style="color:#557069;margin-top:4px;">${esc(lay.tip)}</div></div></details>` : '';
     const reasons = (t.step_reasons || []).filter((r) => r.why);
     const why = reasons.length ? `<details class="step-card"><summary style="cursor:pointer;font-weight:700;">🤔 ${L('কোন ধাপ কেন', 'Why each step')}</summary>
-        <ol style="margin:6px 0 0;padding-left:18px;font-size:12.6px;line-height:1.6;">${reasons.map((r) => `<li><span style="font-family:inherit;">${esc(r.step)}</span><br><span style="color:#1f6b66;">→ ${esc(r.why)}</span></li>`).join('')}</ol></details>` : '';
-    const mistakes = (t.mistakes || []).length ? `<div class="step-card" style="font-size:12.6px;"><strong>⚠️ ${L('সাধারণ ভুল, এড়িয়ে চলো', 'Common mistakes to avoid')}:</strong><ul style="margin:4px 0 0;padding-left:18px;">${t.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '';
+        <ol style="margin:6px 0 0;padding-left:18px;font-size:.875rem;line-height:1.6;">${reasons.map((r) => `<li><span style="font-family:inherit;">${esc(r.step)}</span><br><span style="color:#1f6b66;">→ ${esc(r.why)}</span></li>`).join('')}</ol></details>` : '';
+    const mistakes = (t.mistakes || []).length ? `<div class="step-card" style="font-size:.875rem;"><strong>⚠️ ${L('সাধারণ ভুল, এড়িয়ে চলো', 'Common mistakes to avoid')}:</strong><ul style="margin:4px 0 0;padding-left:18px;">${t.mistakes.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '';
     const tw = t.twin;
-    const twin = tw ? `<div class="step-card" style="font-size:12.8px;"><strong>🎯 ${L('এরকম আরেকটা চেষ্টা করো', 'Try one like it')}:</strong> ${esc(tw.question)}
-        <div style="color:#557069;font-size:11.5px;margin-top:2px;">${esc(tw.note)}</div>
-        <details style="margin-top:4px;"><summary style="cursor:pointer;">${L('উত্তর মিলিয়ে নাও', 'Check your answer')}</summary><strong>${esc(tw.answer)}</strong> <span style="font-size:11px;color:#557069;">(${L('যাচাই', 'checked by')}: ${esc(tw.verified_by)})</span></details>
+    const twin = tw ? `<div class="step-card" style="font-size:.875rem;"><strong>🎯 ${L('এরকম আরেকটা চেষ্টা করো', 'Try one like it')}:</strong> ${esc(tw.question)}
+        <div style="color:#557069;font-size:.875rem;margin-top:2px;">${esc(tw.note)}</div>
+        <details style="margin-top:4px;"><summary style="cursor:pointer;">${L('উত্তর মিলিয়ে নাও', 'Check your answer')}</summary><strong>${esc(tw.answer)}</strong> <span style="font-size:.875rem;color:#557069;">(${L('যাচাই', 'checked by')}: ${esc(tw.verified_by)})</span></details>
         <div class="socratic-choice-row" style="margin-top:6px;"><button type="button" class="socratic-btn" data-engine-example="${esc(tw.question)}">${L('ধাপে ধাপে সমাধান দেখাও', 'Show the steps')}</button></div></div>` : '';
     return `<div class="bondhu-tutor" style="display:grid;gap:6px;margin-top:8px;">${layout}${why}${mistakes}${twin}${engineImportanceHtml(t.importance, isBn)}</div>`;
   }
@@ -3896,7 +3896,7 @@
     if (d.kind === 'figure_check') {
       const fid = 'fig' + (liveIdx === null ? Math.random().toString(36).slice(2, 8) : liveIdx);
       const inputs = (d.figure_fields || []).map((f) =>
-        `<label style="display:block;font-size:12px;font-weight:700;margin-top:8px;">${esc(f.label)}
+        `<label style="display:block;font-size:.875rem;font-weight:700;margin-top:8px;">${esc(f.label)}
            <input type="text" inputmode="decimal" data-figure-field="${esc(f.key)}" data-figure-form="${fid}"
              style="display:block;width:100%;margin-top:4px;padding:9px 11px;border-radius:10px;border:1px solid #B9CBD8;font-size:14px;" /></label>`).join('');
       return `<div class="eval-verdict eval-verdict--fix">🖼️ ${esc(d.answer)}</div>${inputs}
@@ -3908,13 +3908,13 @@
     if (d.kind === 'fallback') {
       const ex = (d.examples || []).map((t) => `<button type="button" class="socratic-btn" data-engine-example="${esc(t)}">${esc(t)}</button>`).join('');
       return `<div class="eval-verdict eval-verdict--fix">🙂 ${esc(d.answer)}</div>
-        ${ex ? `<div style="font-size:11.5px;font-weight:700;color:#334E6F;margin-top:6px;">${isBn ? 'এগুলো চেষ্টা করে দেখো:' : 'Try one of these:'}</div><div class="socratic-choice-row">${ex}</div>` : ''}`;
+        ${ex ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;margin-top:6px;">${isBn ? 'এগুলো চেষ্টা করে দেখো:' : 'Try one of these:'}</div><div class="socratic-choice-row">${ex}</div>` : ''}`;
     }
     if (d.book_question && (d.kind === 'math' || d.kind === 'numerical')) {
       const bq = d.book_question;
       const { book_question: _omit, ...rest } = d;
       return `
-        <p style="margin:0 0 6px;font-size:13px;">📚 ${esc(d.intro || '')}</p>
+        <p style="margin:0 0 6px;font-size:.875rem;">📚 ${esc(d.intro || '')}</p>
         <div class="cq-stem-box"><strong>${isBn ? 'প্রশ্ন' : 'Question'}:</strong> ${esc(bq.text)}</div>
         ${engineAnswerHtml(rest, isBn, liveIdx, liveMsg)}`;
     }
@@ -3936,25 +3936,25 @@
           <div class="verified-code ans-step" style="--i:${nSteps + 1};margin-top:6px;">${isBn ? 'যাচাই করেছে' : 'Verified by'}: ${esc(d.verified_by || 'SymPy')}</div>
           ${window.BondhuSims ? window.BondhuSims.slot(d, isBn) : ''}
         </details>
-        ${d.friendly ? `<p style="margin:0;font-size:13px;" data-live="friendly">${esc(d.friendly)}</p>` : ''}
+        ${d.friendly ? `<p style="margin:0;font-size:.875rem;" data-live="friendly">${esc(d.friendly)}</p>` : ''}
         ${engineSourceHtml(d.source, isBn)}
         ${engineTutorHtml(d.tutor, isBn)}`;
     }
     if (d.kind === 'passage') {
       return `
-        ${d.from_book_scan ? `<div style="font-size:11px;color:#B45309;font-weight:700;">${isBn ? 'বইয়ের স্ক্যান থেকে (OCR, ছোটখাটো ভুল থাকতে পারে)' : 'From the book scan (OCR, may have small errors)'}</div>` : ''}
-        <p style="margin:0;font-size:13.4px;line-height:1.6;white-space:pre-line;">${esc(d.answer)}</p>
+        ${d.from_book_scan ? `<div style="font-size:.875rem;color:#B45309;font-weight:700;">${isBn ? 'বইয়ের স্ক্যান থেকে (OCR, ছোটখাটো ভুল থাকতে পারে)' : 'From the book scan (OCR, may have small errors)'}</div>` : ''}
+        <p style="margin:0;font-size:.875rem;line-height:1.6;white-space:pre-line;">${esc(d.answer)}</p>
         ${engineSourceHtml(d.source, isBn)}
         ${engineImportanceHtml(d.importance, isBn)}`;
     }
     if (d.kind === 'creative') {
       const parts = (d.parts || []).map((pt) => `
         <div class="cq-part-card">
-          <strong>${esc(pt.part)}.</strong> <span style="font-size:12.5px;">${esc(pt.question)}</span>
+          <strong>${esc(pt.part)}.</strong> <span style="font-size:.875rem;">${esc(pt.question)}</span>
           <div style="margin-top:6px;">${engineAnswerHtml(pt, isBn)}</div>
         </div>`).join('');
       return `
-        <span class="mini-pill mini-pill--sub-active" style="font-size:11px;">📝 ${isBn ? 'সৃজনশীল প্রশ্ন, অংশ ধরে সমাধান' : 'Creative question, solved part by part'}</span>
+        <span class="mini-pill mini-pill--sub-active" style="font-size:.875rem;">📝 ${isBn ? 'সৃজনশীল প্রশ্ন, অংশ ধরে সমাধান' : 'Creative question, solved part by part'}</span>
         <div class="cq-stem-box">${esc(d.stem)}</div>
         <div class="cq-parts-grid">${parts}</div>`;
     }
@@ -4002,7 +4002,7 @@
     const isBn = (d.reply_language || (d.parts && d.parts[0] && d.parts[0].reply_language) || uiLang) === 'bn';
     const canReport = d.kind !== 'error';
     return `
-      <div style="font-size:11px;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
+      <div style="font-size:.875rem;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
       ${d.switch_note ? `<div class="boost-pill" style="margin-bottom:6px;">🌐 ${esc(d.switch_note)}</div>` : ''}
       ${engineAnswerHtml(d, isBn, msgIdx, msg)}
       ${reactionAnswer(msg,msgIdx,activeProj())}
@@ -4026,13 +4026,13 @@
       const sorted = [...state.chapters].sort((a, b) => a.mastery - b.mastery);
       const top = sorted[0], second = sorted[1];
       const body = isBanglish
-        ? `<p style="margin:0;font-size:13.5px;">Tomar weak topic dekhe ajke ei 2 ta chapter age pora best hobe:</p>
-           <p style="margin:0;font-size:13px;"><strong>1. ${top.name.en} (${top.mastery}%)</strong>, 10 min (${top.skill.en})<br/><strong>2. ${second.name.en} (${second.mastery}%)</strong>, 10 min (${second.skill.en})</p>`
+        ? `<p style="margin:0;font-size:.875rem;">Tomar weak topic dekhe ajke ei 2 ta chapter age pora best hobe:</p>
+           <p style="margin:0;font-size:.875rem;"><strong>1. ${top.name.en} (${top.mastery}%)</strong>, 10 min (${top.skill.en})<br/><strong>2. ${second.name.en} (${second.mastery}%)</strong>, 10 min (${second.skill.en})</p>`
         : (uiLang === 'bn'
-          ? `<p style="margin:0;font-size:13.5px;">তোমার দুর্বলতার হিসাব অনুযায়ী আজ এই ২টি অধ্যায় আগে পড়া উচিত:</p>
-             <p style="margin:0;font-size:13px;"><strong>১. ${top.name.bn} (${toBnDigits(top.mastery)}%)</strong>, ${top.skill.bn}<br/><strong>২. ${second.name.bn} (${toBnDigits(second.mastery)}%)</strong>, ${second.skill.bn}</p>`
-          : `<p style="margin:0;font-size:13.5px;">Based on your weak-topic map, study these 2 chapters first today:</p>
-             <p style="margin:0;font-size:13px;"><strong>1. ${top.name.en} (${top.mastery}%)</strong>, 10 min (${top.skill.en})<br/><strong>2. ${second.name.en} (${second.mastery}%)</strong>, 10 min (${second.skill.en})</p>`);
+          ? `<p style="margin:0;font-size:.875rem;">তোমার দুর্বলতার হিসাব অনুযায়ী আজ এই ২টি অধ্যায় আগে পড়া উচিত:</p>
+             <p style="margin:0;font-size:.875rem;"><strong>১. ${top.name.bn} (${toBnDigits(top.mastery)}%)</strong>, ${top.skill.bn}<br/><strong>২. ${second.name.bn} (${toBnDigits(second.mastery)}%)</strong>, ${second.skill.bn}</p>`
+          : `<p style="margin:0;font-size:.875rem;">Based on your weak-topic map, study these 2 chapters first today:</p>
+             <p style="margin:0;font-size:.875rem;"><strong>1. ${top.name.en} (${top.mastery}%)</strong>, 10 min (${top.skill.en})<br/><strong>2. ${second.name.en} (${second.mastery}%)</strong>, 10 min (${second.skill.en})</p>`);
       const queueTxt = uiLang === 'bn'
         ? `আগে যেগুলোতে মন দিলে লাভ বেশি → ১. ${top.name.bn} (${toBnDigits(top.mastery)}%), ২. ${second.name.bn} (${toBnDigits(second.mastery)}%)`
         : `Where focusing first pays off most → 1. ${top.name.en} (${top.mastery}%), 2. ${second.name.en} (${second.mastery}%)`;
@@ -4066,7 +4066,7 @@
           : `I matched the concept pattern. This is a <strong>${p.archetype.en}</strong> problem. ${p.isUnseen ? '(Not verbatim in the book, so I adapted from first principles.)' : ''}<br/><br/>Before I give away the answer, do you want the <strong>Concept and Way first</strong> so you can try, or the <strong>Full 4 Step Solution</strong>?`);
       return `
         ${reasoningTraceHtml(p, l)}
-        <p style="margin:0;font-size:13.5px;color:#071429;line-height:1.55;">${askTxt}</p>
+        <p style="margin:0;font-size:.875rem;color:#071429;line-height:1.55;">${askTxt}</p>
         <div class="socratic-choice-row">
           <button type="button" class="socratic-btn" data-soc-act="concept" data-msg-idx="${msgIdx}">${cBtnTxt}</button>
           <button type="button" class="socratic-btn socratic-btn--solid" data-soc-act="solve" data-msg-idx="${msgIdx}">${sBtnTxt}</button>
@@ -4082,10 +4082,10 @@
       return `
         ${reasoningTraceHtml(p, l)}
         ${p.conceptDiagram ? `<div class="deco-visual">${p.conceptDiagram}</div>` : ''}
-        <div>${(p.conceptSteps[l] || p.conceptSteps.en).map((s) => `<p style="margin:0 0 6px;font-size:13.4px;color:#0B252E;">${s}</p>`).join('')}</div>
+        <div>${(p.conceptSteps[l] || p.conceptSteps.en).map((s) => `<p style="margin:0 0 6px;font-size:.875rem;color:#0B252E;">${s}</p>`).join('')}</div>
         ${explainWayHtml(p, msg, msgIdx, l)}
         <div class="proactive-box">
-          <div style="font-size:12.5px;font-weight:700;color:#122c56;">✍️ ${tryPrompt}</div>
+          <div style="font-size:.875rem;font-weight:700;color:#122c56;">✍️ ${tryPrompt}</div>
           <div class="socratic-choice-row">
             <button type="button" class="socratic-btn socratic-btn--solid" data-soc-act="solve" data-msg-idx="${msgIdx}">${sBtnTxt}</button>
           </div>
@@ -4135,9 +4135,9 @@
         : `✍️ <strong>Check My Answer:</strong> Type your working or answer below. If something is off, Bondhu gives a hint first:`;
       // The sample buttons never print the answer on their label (that would give it away).
       return `
-        <p style="margin:0;font-size:13.3px;color:#071429;">${titleTxt}</p>
+        <p style="margin:0;font-size:.875rem;color:#071429;">${titleTxt}</p>
         <div class="step-card"><strong>${dg(stemTxt, uiLang)}</strong></div>
-        <div style="font-size:12px;font-weight:700;color:#334E6F;">${uiLang === 'bn' ? 'কেমন কাজ করে দেখতে চাইলে একটা নমুনা চেষ্টা পাঠাও:' : 'Want to see how checking works? Send a sample try:'}</div>
+        <div style="font-size:.875rem;font-weight:700;color:#334E6F;">${uiLang === 'bn' ? 'কেমন কাজ করে দেখতে চাইলে একটা নমুনা চেষ্টা পাঠাও:' : 'Want to see how checking works? Send a sample try:'}</div>
         <div class="socratic-choice-row">
           <button type="button" class="socratic-btn" data-eval-demo="${esc(wrongDemo)}" data-msg-idx="${msgIdx}">💡 ${uiLang === 'bn' ? 'একটা ভুল নমুনা পাঠাও' : 'Send a sample wrong try'}</button>
           <button type="button" class="socratic-btn" data-eval-demo="${esc(rightDemo)}" data-msg-idx="${msgIdx}">✓ ${uiLang === 'bn' ? 'একটা সঠিক নমুনা পাঠাও' : 'Send a sample correct try'}</button>
@@ -4158,7 +4158,7 @@
           <div class="eval-verdict eval-verdict--ok"><strong>🎉 ${headline}</strong><br/>${uiLang === 'bn' ? 'তোমার সূত্র প্রয়োগ ও হিসাব একদম নির্ভুল ছিল।' : 'Your formula and calculation are 100% verified.'}</div>
           ${msg.boost ? `<div class="boost-pill">📈 ${uiLang === 'bn' ? 'দক্ষতা বাড়ল' : 'Mastery up'}: ${msg.boost.name[uiLang]} ${nf(msg.boost.oldV)}% → ${nf(msg.boost.newV)}%</div>` : ''}
           <div class="proactive-box">
-            <div style="font-size:12.5px;font-weight:700;color:#122c56;">${nextPrompt}</div>
+            <div style="font-size:.875rem;font-weight:700;color:#122c56;">${nextPrompt}</div>
             <div class="socratic-choice-row">
               <button type="button" class="socratic-btn socratic-btn--solid" data-soc-act="practice" data-msg-idx="${msgIdx}">${moreBtnTxt}</button>
             </div>
@@ -4173,7 +4173,7 @@
           <strong>💡 ${isBanglish ? `Kachakachi (${msg.guess !== null ? fmt(msg.guess) : 'try'}). Age ekta hint nao:` : (uiLang === 'bn' ? `কাছাকাছি গিয়েছো (${msg.guess !== null ? fmt(msg.guess) : 'চেষ্টা'})। সরাসরি উত্তর না বলে আগে হিন্ট দিচ্ছি:` : `Not quite yet (${msg.guess !== null ? fmt(msg.guess) : 'try'}). Here is a hint first:`)}</strong><br/>
           ${hintBody}
         </div>
-        <div style="font-size:12px;font-weight:700;color:#334E6F;">✍️ ${uiLang === 'bn' ? 'নতুন করে হিসাব করে নিচে চ্যাটে উত্তর লেখো, অথবা চাইলে পরের হিন্ট বা পুরো সমাধান নাও:' : 'Type your new try below, or request a stronger hint or full solution:'}</div>
+        <div style="font-size:.875rem;font-weight:700;color:#334E6F;">✍️ ${uiLang === 'bn' ? 'নতুন করে হিসাব করে নিচে চ্যাটে উত্তর লেখো, অথবা চাইলে পরের হিন্ট বা পুরো সমাধান নাও:' : 'Type your new try below, or request a stronger hint or full solution:'}</div>
         <div class="socratic-choice-row">
           ${!isSecond ? `<button type="button" class="socratic-btn" data-soc-act="hint2" data-msg-idx="${msgIdx}">💡 ${uiLang === 'bn' ? 'আরও একটি হিন্ট দাও' : 'Give Stronger Hint'}</button>` : ''}
           <button type="button" class="socratic-btn socratic-btn--solid" data-soc-act="solve" data-msg-idx="${msgIdx}">${sBtnTxt}</button>
@@ -4196,7 +4196,7 @@
 
       const miniOptsHtml = mc ? mc.opts.map((opt) => {
         const cls = msg.miniSolved && opt === mc.correctLabel ? 'correct' : (msg.miniWrong === opt ? 'wrong' : '');
-        return `<button type="button" class="choice-btn ${cls}" style="padding:7px 10px;font-size:12px;" data-mini-idx="${msgIdx}" data-mini-opt="${esc(opt)}"><span>${esc(opt)}</span><span>${msg.miniSolved && opt === mc.correctLabel ? '✓' : ''}</span></button>`;
+        return `<button type="button" class="choice-btn ${cls}" style="padding:7px 10px;font-size:.875rem;" data-mini-idx="${msgIdx}" data-mini-opt="${esc(opt)}"><span>${esc(opt)}</span><span>${msg.miniSolved && opt === mc.correctLabel ? '✓' : ''}</span></button>`;
       }).join('') : '';
 
       return `
@@ -4210,7 +4210,7 @@
           <div class="step-card step-card--formula">
             <div class="step-card-head">📐 ${h2}</div>
             <div class="formula-highlight">${p.formulaExpr}</div>
-            <div style="font-size:12px;color:#1E3354;" data-live="meta">${p.formulaMeta[l] || p.formulaMeta.en}</div>
+            <div style="font-size:.875rem;color:#1E3354;" data-live="meta">${p.formulaMeta[l] || p.formulaMeta.en}</div>
           </div>
 
           <div class="step-card">
@@ -4226,7 +4226,7 @@
           ${mc ? `
           <div class="check-box">
             <div class="step-card-head" style="margin-bottom:5px;">✍️ ${h4}</div>
-            <div style="font-size:13px;font-weight:700;color:#071429;margin-bottom:8px;">${mc.stem[l] || mc.stem.en}</div>
+            <div style="font-size:.875rem;font-weight:700;color:#071429;margin-bottom:8px;">${mc.stem[l] || mc.stem.en}</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${miniOptsHtml}</div>
             ${msg.miniWrong && !msg.miniSolved ? `<div class="verdict verdict--bad">✗ ${uiLang === 'bn' ? `ভুল হয়েছে: “${dg(esc(msg.miniWrong), 'bn')}” সঠিক নয়।` : `Incorrect: “${esc(msg.miniWrong)}” is not right.`} 💡 ${mc.hint[l] || mc.hint.en}</div>` : ''}
             ${msg.miniSolved ? `<div class="verdict verdict--good">✓ ${uiLang === 'bn' ? 'সঠিক!' : 'Correct!'}</div>` : ''}
@@ -4248,7 +4248,7 @@
     }
 
     if (msg.mode === 'ask_prompt') {
-      return `<p style="margin:0;font-size:13.5px;color:#071429;">${uiLang === 'bn' ? '💬 কী বুঝতে চাও? নিচে প্রশ্ন লেখো, 📷 বইয়ের ছবি দাও, বা 🎙 মুখে বলো। আগে হিন্ট দেব, তারপর দরকার হলে পুরো সমাধান।' : '💬 What would you like to understand? Type below, share a 📷 textbook photo, or 🎙 say it. Hints first, the full solution only if you need it.'}</p>`;
+      return `<p style="margin:0;font-size:.875rem;color:#071429;">${uiLang === 'bn' ? '💬 কী বুঝতে চাও? নিচে প্রশ্ন লেখো, 📷 বইয়ের ছবি দাও, বা 🎙 মুখে বলো। আগে হিন্ট দেব, তারপর দরকার হলে পুরো সমাধান।' : '💬 What would you like to understand? Type below, share a 📷 textbook photo, or 🎙 say it. Hints first, the full solution only if you need it.'}</p>`;
     }
 
     if (msg.mode === 'practice') {
@@ -4258,14 +4258,14 @@
         const isRight = opt === v.correctLabel;
         const cls = (locked && isRight) ? 'correct' : ((msg.wrongPicks || []).includes(opt) || msg.wrongPick === opt ? 'wrong' : '');
         const mark = (locked && isRight) ? '✓' : (cls === 'wrong' ? '✗' : '');
-        return `<button type="button" class="choice-btn ${cls}" style="padding:8px 11px;font-size:12.5px;" data-prac-idx="${msgIdx}" data-prac-opt="${esc(opt)}" ${locked ? 'disabled' : ''}><span>${dg(esc(opt), l)}</span><span>${mark}</span></button>`;
+        return `<button type="button" class="choice-btn ${cls}" style="padding:8px 11px;font-size:.875rem;" data-prac-idx="${msgIdx}" data-prac-opt="${esc(opt)}" ${locked ? 'disabled' : ''}><span>${dg(esc(opt), l)}</span><span>${mark}</span></button>`;
       }).join('');
       const idkTxt = isBanglish ? '🤷 Jani na, hint dao' : (uiLang === 'bn' ? '🤷 জানি না, হিন্ট দাও' : '🤷 I don’t know, show me a hint');
-      const idkBtn = locked ? '' : `<button type="button" class="choice-btn choice-btn--idk ${msg.idk ? 'selected' : ''}" style="margin-top:6px;padding:8px 11px;font-size:12.5px;width:100%;" data-prac-idx="${msgIdx}" data-prac-opt="__IDK__"><span>${idkTxt}</span><span>${msg.idk ? '●' : ''}</span></button>`;
+      const idkBtn = locked ? '' : `<button type="button" class="choice-btn choice-btn--idk ${msg.idk ? 'selected' : ''}" style="margin-top:6px;padding:8px 11px;font-size:.875rem;width:100%;" data-prac-idx="${msgIdx}" data-prac-opt="__IDK__"><span>${idkTxt}</span><span>${msg.idk ? '●' : ''}</span></button>`;
       const ch = msg.adaptiveBanner;
       const adaptiveNote = ch
-        ? `<div style="font-size:11.5px;color:#B45309;font-weight:700;margin-bottom:5px;">🎯 ${uiLang === 'bn' ? `দুর্বল অধ্যায়ের প্র্যাকটিস: ${ch.name.bn} (${toBnDigits(ch.mastery)}%)` : `Practice for a weak chapter: ${ch.name.en} (${ch.mastery}%)`}</div>`
-        : `<div style="font-size:11.5px;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBanglish ? 'Notun number e practice' : (uiLang === 'bn' ? 'নতুন সংখ্যায় প্র্যাকটিস' : 'Practice with fresh numbers')}</div>`;
+        ? `<div style="font-size:.875rem;color:#B45309;font-weight:700;margin-bottom:5px;">🎯 ${uiLang === 'bn' ? `দুর্বল অধ্যায়ের প্র্যাকটিস: ${ch.name.bn} (${toBnDigits(ch.mastery)}%)` : `Practice for a weak chapter: ${ch.name.en} (${ch.mastery}%)`}</div>`
+        : `<div style="font-size:.875rem;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBanglish ? 'Notun number e practice' : (uiLang === 'bn' ? 'নতুন সংখ্যায় প্র্যাকটিস' : 'Practice with fresh numbers')}</div>`;
       let verdict = '';
       if (msg.solved) {
         verdict = `<div class="verdict verdict--good">✓ ${isBanglish ? 'Ekdom thik!' : (uiLang === 'bn' ? `সঠিক! উত্তর ${dg(esc(v.correctLabel), 'bn')}।` : `Correct! The answer is ${esc(v.correctLabel)}.`)}</div>`;
@@ -4281,7 +4281,7 @@
       return `
         <div class="check-box">
           ${adaptiveNote}
-          <div style="font-size:13.5px;font-weight:700;color:#071429;margin-bottom:9px;">${dg(v.stem[l] || v.stem.en, l)}</div>
+          <div style="font-size:.875rem;font-weight:700;color:#071429;margin-bottom:9px;">${dg(v.stem[l] || v.stem.en, l)}</div>
           <div class="prac-opt-grid">${optsHtml}</div>
           ${idkBtn}
           ${verdict}
@@ -4319,7 +4319,7 @@
 
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="mini-pill mini-pill--sub-active" style="font-size:11px;">📝 ${uiLang === 'bn' ? 'বোর্ড সৃজনশীল (CQ) প্র্যাকটিস, ১০ নম্বর' : 'Board Creative Question (CQ), 10 Marks'}</span>
+          <span class="mini-pill mini-pill--sub-active" style="font-size:.875rem;">📝 ${uiLang === 'bn' ? 'বোর্ড সৃজনশীল (CQ) প্র্যাকটিস, ১০ নম্বর' : 'Board Creative Question (CQ), 10 Marks'}</span>
           <button type="button" class="ai-act-btn" data-cq-next="${msgIdx}">↻ ${uiLang === 'bn' ? 'পরের সৃজনশীল' : 'Next CQ'}</button>
         </div>
         <div class="cq-stem-box">${dg(cq.stem[uiLang], uiLang)}</div>
@@ -4779,8 +4779,8 @@
     document.getElementById('coachAradRow').innerHTML = isBnR ? `ত্রিকোণমিতি অ. ১০, <strong style="color:#B45309;">${toBnDigits(aradTrig)}%</strong>` : `Trig Ch. 10, <strong style="color:#B45309;">${aradTrig}%</strong>`;
     document.getElementById('coachNusratRow').innerHTML = isBnR ? `হিসাব সমীকরণ অ. ২, <strong style="color:#D97706;">${toBnDigits(nusAcc)}%</strong>` : `Accounting Eq. Ch. 2, <strong style="color:#D97706;">${nusAcc}%</strong>`;
     document.getElementById('waText').innerHTML = state.lang === 'bn'
-      ? `<strong>${p.parent.bn}</strong>,<br/><strong>${p.fullName.bn}</strong> এই সপ্তাহে <strong>${totalM} মিনিট</strong> পড়েছে (প্রস্তুতি: <strong style="color:#15803D;">${score}%</strong>, সম্ভাব্য GPA: <strong style="color:#1f6b66;">${liveGpa}</strong>)।<br/>• মনোযোগ প্রয়োজন: <strong style="color:#B45309;">${weak.name.bn} (${weak.mastery}%)</strong><br/>• ভালো দখল: <strong style="color:#15803D;">${strong.name.bn} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(শিক্ষার্থীর ব্যক্তিগত ডাউট চ্যাট গোপন রাখা হয়েছে)</span>`
-      : `<strong>${p.parent.en}</strong>,<br/><strong>${p.fullName.en}</strong> studied <strong>${totalM} mins</strong> this week (Readiness: <strong style="color:#15803D;">${score}%</strong>, Predicted GPA: <strong style="color:#1f6b66;">${liveGpa}</strong>).<br/>• Needs Focus: <strong style="color:#B45309;">${weak.name.en} (${weak.mastery}%)</strong><br/>• Mastered: <strong style="color:#15803D;">${strong.name.en} (${strong.mastery}%)</strong><br/><span style="font-size:11.5px;color:#46616A;">(Private doubts and wrong attempts remain hidden)</span>`;
+      ? `<strong>${p.parent.bn}</strong>,<br/><strong>${p.fullName.bn}</strong> এই সপ্তাহে <strong>${totalM} মিনিট</strong> পড়েছে (প্রস্তুতি: <strong style="color:#15803D;">${score}%</strong>, সম্ভাব্য GPA: <strong style="color:#1f6b66;">${liveGpa}</strong>)।<br/>• মনোযোগ প্রয়োজন: <strong style="color:#B45309;">${weak.name.bn} (${weak.mastery}%)</strong><br/>• ভালো দখল: <strong style="color:#15803D;">${strong.name.bn} (${strong.mastery}%)</strong><br/><span style="font-size:.875rem;color:#46616A;">(শিক্ষার্থীর ব্যক্তিগত ডাউট চ্যাট গোপন রাখা হয়েছে)</span>`
+      : `<strong>${p.parent.en}</strong>,<br/><strong>${p.fullName.en}</strong> studied <strong>${totalM} mins</strong> this week (Readiness: <strong style="color:#15803D;">${score}%</strong>, Predicted GPA: <strong style="color:#1f6b66;">${liveGpa}</strong>).<br/>• Needs Focus: <strong style="color:#B45309;">${weak.name.en} (${weak.mastery}%)</strong><br/>• Mastered: <strong style="color:#15803D;">${strong.name.en} (${strong.mastery}%)</strong><br/><span style="font-size:.875rem;color:#46616A;">(Private doubts and wrong attempts remain hidden)</span>`;
 
     if (isBnR) { const wa = document.getElementById('waText'); wa.innerHTML = dg(wa.innerHTML, 'bn'); }
     document.getElementById('smsText').innerHTML =
@@ -5253,7 +5253,7 @@
       if (missed.length === 0) {
         sumEl.innerHTML = `<div class="eval-verdict eval-verdict--ok"><strong>🎉 ${isBn ? 'সব সঠিক!' : 'All correct!'}</strong> ${isBn ? 'দক্ষতার ম্যাপ আপডেট হয়েছে।' : 'Your mastery map is updated.'}</div>`;
       } else {
-        sumEl.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:#B45309;margin-bottom:6px;">💡 ${isBn ? 'যেগুলো মেলেনি (উত্তর বলছি না, আগে হিন্ট; রি-টেস্টে নতুন সংখ্যা):' : 'What you missed (hints first, no spoilers; the retest uses new numbers):'}</div>` +
+        sumEl.innerHTML = `<div style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:6px;">💡 ${isBn ? 'যেগুলো মেলেনি (উত্তর বলছি না, আগে হিন্ট; রি-টেস্টে নতুন সংখ্যা):' : 'What you missed (hints first, no spoilers; the retest uses new numbers):'}</div>` +
           missed.map((m) => `
             <div class="mock-mistake-row">
               <strong>${isBn ? `প্রশ্ন ${toBnDigits(m.qi + 1)}` : `Q${m.qi + 1}`}:</strong> ${dg(m.q.stem[l] || m.q.stem.en, l)}<br/>

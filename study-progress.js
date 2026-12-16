@@ -94,12 +94,12 @@
     st.textContent = `.bp{display:grid;gap:12px}.bp h2,.bp h3{margin:0}.bp-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .bp-tile{background:#f6faf8;border:1px solid #dbe9e3;border-radius:12px;padding:10px 12px;display:grid;gap:6px}.bp-tile b{font-size:20px;color:#0f3b35}
 .bp-tile small{color:#557069}.bp-bar{height:10px;border-radius:99px;background:#e3ece8;overflow:hidden}.bp-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1f6b66,#22c55e);transition:width .6s}
-.bp-bar.goal span{background:linear-gradient(90deg,#f59e0b,#16a34a)}.bp-sub{display:grid;gap:4px}.bp-sub header{display:flex;justify-content:space-between;font-weight:700;font-size:13.5px}
-.bp-ch{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 54px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.bp-ch em{font-style:normal;color:#557069;text-align:right}
+.bp-bar.goal span{background:linear-gradient(90deg,#f59e0b,#16a34a)}.bp-sub{display:grid;gap:4px}.bp-sub header{display:flex;justify-content:space-between;font-weight:700;font-size:.875rem}
+.bp-ch{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 54px;gap:8px;align-items:center;font-size:.875rem;padding:3px 0}.bp-ch em{font-style:normal;color:#557069;text-align:right}
 .bp-ch .bp-bar{height:7px}.bp-ch.weak .bp-bar span{background:#ef4444}.bp-ch.mid .bp-bar span{background:#f59e0b}
-.bp-badge{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px;background:#eef2f7;color:#334155;white-space:nowrap}
+.bp-badge{display:inline-block;margin-left:6px;font-size:.875rem;font-weight:700;border-radius:99px;padding:1px 7px;background:#eef2f7;color:#334155;white-space:nowrap}
 .bp-high{background:#fff1e6;color:#b45309}.bp-medium{background:#ecfdf5;color:#047857}.bp-next ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}.bp-next li small{display:block;color:#557069}
-.bp details summary{cursor:pointer;font-weight:700;font-size:13px}.bp-goal{display:flex;gap:6px;align-items:center;font-size:12px}.bp-goal input{width:56px}`;
+.bp details summary{cursor:pointer;font-weight:700;font-size:.875rem}.bp-goal{display:flex;gap:6px;align-items:center;font-size:.875rem}.bp-goal input{width:56px}`;
     document.head.append(st);
   }
 
@@ -113,7 +113,7 @@
       const st = stats(results(user()));
       const goal = Math.max(5, Number(localStorage.getItem(GOAL_KEY)) || 20);
       const goalPct = Math.round(100 * Math.min(st.todayQs, goal) / goal);
-      box.innerHTML = `<h2>আমার অগ্রগতি <small class="muted" style="font-size:.6em">My progress</small></h2>
+      box.innerHTML = `<h2>আমার অগ্রগতি <small class="muted en" lang="en" style="font-size:max(.875rem,.6em)">My progress</small></h2>
         <div class="bp-top">
           <div class="bp-tile"><small>সিলেবাস অগ্রগতি</small><b>${bn(st.overall)}%</b>${bar(st.overall)}<small>${bn(st.chapters)}টির মধ্যে ${bn(st.done)}টি অধ্যায়ে ৬০%+ ঠিক</small></div>
           <div class="bp-tile"><small>আজকের লক্ষ্য</small><b>${bn(Math.min(st.todayQs, goal))}/${bn(goal)}</b>${bar(goalPct, 'goal')}

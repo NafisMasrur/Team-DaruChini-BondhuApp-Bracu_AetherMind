@@ -180,19 +180,19 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const CSS=`.rtlab{background:#fff;border:1px solid #c9ded9;border-radius:18px;margin:12px 0;font:15px/1.55 'Hind Siliguri',system-ui,sans-serif;color:#153b3a;overflow:hidden;container-type:inline-size;text-align:left}
 .rtlab *{box-sizing:border-box}.rtlab .rthead{background:#124e4d;color:#fff;padding:13px 16px}.rtlab .rthead strong{font-size:17px}.rtlab .rthead small{display:block;opacity:.85}
 .rtlab .rtbody{padding:12px 14px}.rtlab .rtgroups{display:grid;gap:8px}.rtlab .rtg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.rtlab .rtg>span{font-size:12.5px;font-weight:700;color:#4c6d6a;min-width:118px}.rtlab button,.rtlab input,.rtlab select{font:inherit;border-radius:9px;border:1px solid #cadee0;background:#fff;color:#173e3c;padding:6px 10px;min-width:0}
-.rtlab .rtg button{border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer}.rtlab .rtg button[aria-pressed=true]{background:#174f50;color:#fff;border-color:#174f50}
+.rtlab .rtg>span{font-size:.875rem;font-weight:700;color:#4c6d6a;min-width:118px}.rtlab button,.rtlab input,.rtlab select{font:inherit;border-radius:9px;border:1px solid #cadee0;background:#fff;color:#173e3c;padding:6px 10px;min-width:0}
+.rtlab .rtg button{border-radius:999px;font-size:.875rem;font-weight:600;cursor:pointer}.rtlab .rtg button[aria-pressed=true]{background:#174f50;color:#fff;border-color:#174f50}
 .rtlab .rtcard{margin:12px 0;padding:12px 14px;border-radius:14px;background:#f3f8f7;border:1px solid #d6e7e4}.rtlab .rtcard h3{margin:0 0 4px;font-size:17px}
-.rtlab .rtcard .rtch{font-size:12px;color:#5d7a77}.rtlab .rtcard p{margin:6px 0}.rtlab .rtex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.rtlab .rtex button{cursor:pointer;text-align:left;font-size:13.5px}.rtlab .rtex button[aria-pressed=true]{border-color:#174f50;box-shadow:0 0 0 2px #174f5033;background:#eef7f5}
-.rtlab .rttags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}.rtlab .rttag{font-size:12.5px;padding:2px 9px;border-radius:999px;background:#e6efee;color:#204641}
-.rtlab .rttag.rtok{background:#dff3e3;color:#1d5b2c;font-weight:700}.rtlab .rtnote{font-size:13px;color:#77450f;background:#fff5df;border-radius:10px;padding:7px 10px;margin:6px 0}
+.rtlab .rtcard .rtch{font-size:.875rem;color:#5d7a77}.rtlab .rtcard p{margin:6px 0}.rtlab .rtex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rtlab .rtex button{cursor:pointer;text-align:left;font-size:.875rem}.rtlab .rtex button[aria-pressed=true]{border-color:#174f50;box-shadow:0 0 0 2px #174f5033;background:#eef7f5}
+.rtlab .rttags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}.rtlab .rttag{font-size:.875rem;padding:2px 9px;border-radius:999px;background:#e6efee;color:#204641}
+.rtlab .rttag.rtok{background:#dff3e3;color:#1d5b2c;font-weight:700}.rtlab .rtnote{font-size:.875rem;color:#77450f;background:#fff5df;border-radius:10px;padding:7px 10px;margin:6px 0}
 .rtlab .rtpanel{margin:10px 0;padding:10px 12px;border:1px dashed #b9d9d6;border-radius:12px}.rtlab .rtpanel h4{margin:0 0 6px;font-size:15px}
-.rtlab .rtrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.rtlab .rtrow label{display:flex;gap:6px;align-items:center;font-size:13.5px}
-.rtlab .rtrow input{width:100px}.rtlab table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:6px}.rtlab td,.rtlab th{border-bottom:1px solid #e1ecea;padding:4px 6px;text-align:left}
+.rtlab .rtrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.rtlab .rtrow label{display:flex;gap:6px;align-items:center;font-size:.875rem}
+.rtlab .rtrow input{width:100px}.rtlab table{border-collapse:collapse;width:100%;font-size:.875rem;margin-top:6px}.rtlab td,.rtlab th{border-bottom:1px solid #e1ecea;padding:4px 6px;text-align:left}
 .rtlab svg{width:100%;height:auto;display:block;max-height:280px}.rtlab .rtown{display:flex;gap:8px;margin-top:10px}.rtlab .rtown input{flex:1}
-.rtlab .rtown button{background:#174f50;color:#fff;border-color:#174f50;cursor:pointer}.rtlab .rtmissing{font-size:12.5px;color:#5d7a77;margin-top:10px}
-.rtlab .rtshift{font-weight:700}.rtlab .rtalert{color:#a3271b;font-size:13.5px}
+.rtlab .rtown button{background:#174f50;color:#fff;border-color:#174f50;cursor:pointer}.rtlab .rtmissing{font-size:.875rem;color:#5d7a77;margin-top:10px}
+.rtlab .rtshift{font-weight:700}.rtlab .rtalert{color:#a3271b;font-size:.875rem}
 @media (prefers-reduced-motion:reduce){.rtlab animate,.rtlab animateMotion{display:none}}`;
 function style(){if(document.getElementById('rt-style'))return;const s=document.createElement('style');s.id='rt-style';s.textContent=CSS;document.head.append(s)}
 

@@ -33,7 +33,7 @@ window.StudentTeachers = (() => {
           </div>
           <form id="joinCodeForm" class="row" style="gap:8px;flex-wrap:wrap">
             <input name="code" required placeholder="শিক্ষকের গোপন কোড (TCH-/BAT-)" style="width:210px">
-            <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" name="guardian_consent" checked> অভিভাবকের সম্মতি আছে</label>
+            <label class="row" style="gap:4px;font-size:.875rem"><input type="checkbox" name="guardian_consent" checked> অভিভাবকের সম্মতি আছে</label>
             <button type="submit" class="small">শিক্ষকের সাথে যুক্ত হও</button>
           </form>
         </div>
@@ -62,7 +62,7 @@ window.StudentTeachers = (() => {
                 <div><strong>${esc(c.teacher_name)}</strong> <small>(${esc(c.teacher_code)})</small><br><small>বিষয়: ${c.subjects.map(s => SUBJECT[s] || s).join(', ')}</small></div>
                 <button type="button" class="ghost small" data-tdisc="${c.id}">সংযোগ বিচ্ছিন্ন</button>
               </div>
-              <div class="row" style="gap:12px;margin-top:8px;font-size:13px;flex-wrap:wrap">
+              <div class="row" style="gap:12px;margin-top:8px;font-size:.875rem;flex-wrap:wrap">
                 <label><input type="checkbox" data-share="${c.id}" data-k="subject_perf" ${sp.subject_perf ? 'checked' : ''}> নির্ধারিত বিষয়ের অগ্রগতি</label>
                 <label><input type="checkbox" data-share="${c.id}" data-k="personal_mock" ${sp.personal_mock ? 'checked' : ''}> ব্যক্তিগত মক টেস্ট</label>
                 <label><input type="checkbox" data-share="${c.id}" data-k="personal_practice" ${sp.personal_practice ? 'checked' : ''}> ব্যক্তিগত অনুশীলন</label>
@@ -96,7 +96,7 @@ window.StudentTeachers = (() => {
           <div style="padding:8px 0;border-bottom:1px solid #edf2f1">
             <div class="row between"><strong>${esc(a.title)}</strong> <span class="badge">${esc(a.teacher_name)} · ${esc(a.status)}</span></div>
             ${a.status === 'assigned' ? `<form class="tAssignForm" data-aid="${a.id}" style="margin-top:8px">${(a.questions || []).map((q, i) => `
-              <div style="margin-bottom:8px"><strong>${bn(i + 1)}. ${esc(q.text)}</strong><br>${(q.options || []).map((o, oi) => `<label style="display:block;font-size:13px"><input type="radio" name="q_${i}" value="${oi}"> ${esc(o)}</label>`).join('')}</div>`).join('')}<button type="submit" class="small">জমা দাও</button></form>`
+              <div style="margin-bottom:8px"><strong>${bn(i + 1)}. ${esc(q.text)}</strong><br>${(q.options || []).map((o, oi) => `<label style="display:block;font-size:.875rem"><input type="radio" name="q_${i}" value="${oi}"> ${esc(o)}</label>`).join('')}</div>`).join('')}<button type="submit" class="small">জমা দাও</button></form>`
               : `<small>স্কোর: ${bn(a.score)}/${bn(a.total)}</small>`}
           </div>`).join('')}
         ${hws.map(h => `
@@ -129,7 +129,7 @@ window.StudentTeachers = (() => {
         ${helps.map(r => `
           <div style="padding:8px 0;border-bottom:1px solid #edf2f1">
             <strong>${esc(r.teacher_name)}</strong> · <small>${esc(r.topic || r.subject)} · ${esc(r.status)}</small>
-            ${(r.messages || []).map(m => `<div style="margin-top:4px;font-size:13px;padding:4px 8px;background:${m.role === 'teacher' ? '#e0f2fe' : '#f8fafc'};border-radius:6px"><strong>${m.role === 'teacher' ? esc(r.teacher_name) : 'তুমি'}:</strong> ${esc(m.body)}</div>`).join('')}
+            ${(r.messages || []).map(m => `<div style="margin-top:4px;font-size:.875rem;padding:4px 8px;background:${m.role === 'teacher' ? '#e0f2fe' : '#f8fafc'};border-radius:6px"><strong>${m.role === 'teacher' ? esc(r.teacher_name) : 'তুমি'}:</strong> ${esc(m.body)}</div>`).join('')}
           </div>`).join('')}
       </div>`;
 

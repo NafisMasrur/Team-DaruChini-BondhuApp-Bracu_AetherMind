@@ -305,14 +305,14 @@
 
   const css = document.createElement('style');
   css.textContent = `.hyb-boxes{margin-top:8px;background:#fff;border:1px solid #e3ecea;border-radius:10px;padding:6px 8px}
-    .hyb-cap{font-size:11.5px;font-weight:700;color:#0f3a3b;margin-bottom:3px}
+    .hyb-cap{font-size:.875rem;font-weight:700;color:#0f3a3b;margin-bottom:3px}
     .hyb-row{display:flex;align-items:center;gap:3px;margin:3px 0;flex-wrap:wrap}
-    .hyb-lab{width:58px;font-size:11px;color:#475569}
+    .hyb-lab{width:58px;font-size:.875rem;color:#475569}
     .hyb-box{display:inline-flex;flex-direction:column;align-items:center;width:34px;border:1px solid #64748b;border-radius:3px;background:#fff;line-height:1.05;padding:1px 0}
     .hyb-box.h{background:#fef3c7;border-color:#b45309}
-    .hyb-box b{font-size:12.5px;color:#1d4ed8;min-height:14px}
-    .hyb-box i{font-style:normal;font-size:9px;color:#475569}
-    .hyb-book{margin-top:7px;font-size:12px;color:#0f3a3b;background:#e6f2f1;border-radius:8px;padding:5px 8px}
+    .hyb-box b{font-size:.875rem;color:#1d4ed8;min-height:14px}
+    .hyb-box i{font-style:normal;font-size:.875rem;color:#475569}
+    .hyb-book{margin-top:7px;font-size:.875rem;color:#0f3a3b;background:#e6f2f1;border-radius:8px;padding:5px 8px}
     .bsim[data-sim="hybrid"] .bsim-stage{cursor:grab}`;
   document.head.appendChild(css);
 

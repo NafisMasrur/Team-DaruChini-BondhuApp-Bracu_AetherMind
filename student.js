@@ -12,7 +12,8 @@
     passport: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM9 3v18M12 8h3M12 12h3"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
   const DEMO = [{label: '🎓 তাসনিম (ডেমো)', phone: '01999000001', pin: '2468'}, {label: '📝 লাইভ পরীক্ষা: Demo Student', phone: '01700000003', pin: '3333'}];   // seeded local demo accounts
-  const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['passport', 'লার্নিং পাসপোর্ট'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
+  // phones show the first four in the bottom bar (exams and private help first); the rest are under "আরও"
+  const VIEWS = [['home', 'হোম'], ['exams', 'পরীক্ষা'], ['inst', 'আমার প্রতিষ্ঠান'], ['report', 'আমার রিপোর্ট'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['passport', 'লার্নিং পাসপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
   let mine = null, current = null, view = 'home', instTab = 'attendance';
   let sitting = null, timer = null, offset = 0, saveQueue = Promise.resolve(), saveError = false;
   const recoveryCache = {};
@@ -273,6 +274,7 @@
     sitting.exam = e; offset = sitting.server_time * 1000 - Date.now(); saveError = false;
     await SUP.loadCq(sitting);
     await go('sitting');
+    $('submitReview')?.remove(); $('submitExam').textContent = 'জমা দাও';
     $('pageTitle').textContent = 'পরীক্ষা';
     $('sittingTitle').textContent = e.title;
     $('result').replaceChildren();
@@ -297,6 +299,7 @@
     if (sitting.submitted) showResult(sitting.result); else { timer = setInterval(tick, 500); tick(); }
   }
   function progress() {
+    if ($('submitReview')) { $('submitReview').remove(); $('submitExam').textContent = 'জমা দাও'; }   // an answer changed: review again
     const n = sitting.questions.length;
     const done = sitting.questions.filter((q, i) => q.kind === 'cq' ? q.parts.some(p => (sitting.cqText?.[i + '|' + p.label] || '').trim()) : sitting.answers[String(i)] !== undefined).length;
     $('answeredCount').textContent = `উত্তর দিয়েছ ${bn(done)} / ${bn(n)}`;
@@ -317,18 +320,48 @@
     $('timer').className = 'timer' + (left <= 60 ? ' danger' : left <= 300 ? ' warn' : '');
     if (left === 0) { clearInterval(timer); safe(() => submit(true))(); }
   }
+  // Review before the irreversible step: answered count, unanswered numbers (tap to jump), then a second, explicit tap.
+  let submitting = false;
+  function reviewBox() {
+    let box = $('submitReview');
+    if (!box) { box = document.createElement('div'); box.id = 'submitReview'; box.className = 'submit-review'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'জমা দেওয়ার আগে দেখে নাও'); $('submitExam').before(box); }
+    return box;
+  }
+  function showReview() {
+    const n = sitting.questions.length;
+    const missing = sitting.questions.map((q, i) => (q.kind === 'cq' ? !q.parts.some(p => (sitting.cqText?.[i + '|' + p.label] || '').trim()) : sitting.answers[String(i)] === undefined) ? i : -1).filter(i => i >= 0);
+    const box = reviewBox();
+    box.innerHTML = `<h3 class="tight" tabindex="-1">জমা দেওয়ার আগে দেখে নাও</h3><p class="tight">উত্তর দিয়েছ ${bn(n - missing.length)} / ${bn(n)}।${missing.length ? ' বাকি প্রশ্ন:' : ' সব প্রশ্নের উত্তর দিয়েছ।'}</p>`;
+    if (missing.length) {
+      const row = document.createElement('div'); row.className = 'row jump-row';
+      for (const i of missing) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost small'; b.textContent = bn(i + 1);
+        b.setAttribute('aria-label', `প্রশ্ন ${bn(i + 1)}-এ যাও`);
+        b.onclick = () => { const f = $('sittingQuestions').children[i]; f?.scrollIntoView({block: 'center'}); f?.querySelector('input,textarea')?.focus({preventScroll: true}); };
+        row.append(b);
+      }
+      box.append(row);
+    }
+    box.append(Object.assign(document.createElement('p'), {className: 'tight muted', textContent: 'জমা দিলে আর উত্তর বদলানো যাবে না। জমা হয়েছে কি না সার্ভার নিশ্চিত করলে তবেই দেখাবে।'}));
+    const row = document.createElement('div'); row.className = 'row';
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'ghost'; back.textContent = 'ফিরে দেখো';
+    back.onclick = () => { box.remove(); $('submitExam').textContent = 'জমা দাও'; $('submitExam').focus(); };
+    row.append(back); box.append(row);
+    $('submitExam').textContent = 'নিশ্চিত, জমা দাও';
+    box.querySelector('h3').focus();
+  }
   async function submit(expired = false) {
-    if (sitting.submitted) return;
-    const missing = sitting.questions.filter((q, i) => q.kind === 'cq' ? !q.parts.some(p => (sitting.cqText?.[i + '|' + p.label] || '').trim()) : sitting.answers[String(i)] === undefined).length;
-    if (!expired && missing > 0 && !confirm(`${bn(missing)}টি প্রশ্নের উত্তর এখনো দাওনি। তবুও জমা দেবে?`)) return;
+    if (sitting.submitted || submitting) return;
+    if (!expired && !$('submitReview')) return showReview();
+    submitting = true;
     $('submitExam').disabled = true;
     try {
       await saveQueue;
       await SUP.flushCq(sitting).catch(() => { if (!expired) throw new Error('সৃজনশীলের উত্তর save হয়নি। Internet ঠিক করে আবার জমা দাও।'); });
       if (saveError && !expired) { await queueSave(); if (saveError) throw new Error('উত্তর save হয়নি। Internet ঠিক করে আবার জমা দাও।'); }
       const data = await api('/campus/sittings/' + sitting.sitting_id + '/submit', 'POST');
-      sitting.submitted = true; clearInterval(timer); showResult(data.result);
-    } finally { $('submitExam').disabled = false; }
+      sitting.submitted = true; clearInterval(timer); $('submitReview')?.remove(); showResult(data.result);
+    } finally { submitting = false; $('submitExam').disabled = false; }
   }
   function showResult(result) {
     $('submitExam').hidden = true; $('timer').textContent = 'জমা হয়েছে'; $('timer').className = 'timer'; $('saveState').textContent = 'তোমার উত্তর জমা হয়েছে।';
@@ -386,14 +419,14 @@
     const c = await api('/campus/help-credits');
     const p = document.createElement('div'); p.className = 'card credit-line'; p.style.marginBottom = '12px';
     p.innerHTML = c.paid ? '<p class="tight"><strong>Personal plan active</strong>: সব প্রশ্নের ব্যাখ্যা খোলা।</p>'
-      : `<div class="row between"><strong>ফ্রি ব্যাখ্যা বাকি: ${bn(c.remaining)} / ${bn(c.free_total)}</strong><span class="muted" style="font-size:13px">${c.reset === 'lifetime' ? 'Account-এর মোট' : c.reset === 'monthly' ? 'প্রতি মাসে নতুন' : 'প্রতিদিন নতুন'}</span></div>
+      : `<div class="row between"><strong>ফ্রি ব্যাখ্যা বাকি: ${bn(c.remaining)} / ${bn(c.free_total)}</strong><span class="muted" style="font-size:.875rem">${c.reset === 'lifetime' ? 'Account-এর মোট' : c.reset === 'monthly' ? 'প্রতি মাসে নতুন' : 'প্রতিদিন নতুন'}</span></div>
          <div class="meter" style="margin-top:8px"><span style="width:${c.free_total ? c.remaining / c.free_total * 100 : 0}%"></span></div>
-         <p class="tight" style="font-size:13px;margin-top:6px">একই প্রশ্ন আবার দেখা বা তার follow-up করলে নতুন credit কাটবে না।</p>`;
+         <p class="tight" style="font-size:.875rem;margin-top:6px">একই প্রশ্ন আবার দেখা বা তার follow-up করলে নতুন credit কাটবে না।</p>`;
     return p;
   }
   function mistakeCard(m) {
     const card = document.createElement('div'); card.className = 'card'; card.style.marginBottom = '10px';
-    card.innerHTML = `<div class="row between"><span class="muted" style="font-size:13px">${esc(m.exam)} · ${esc(m.topic)}</span>${badge(m.outcome === 'incorrect' ? 'needs_support' : 'early_signal', STATUS[m.outcome])}</div>
+    card.innerHTML = `<div class="row between"><span class="muted" style="font-size:.875rem">${esc(m.exam)} · ${esc(m.topic)}</span>${badge(m.outcome === 'incorrect' ? 'needs_support' : 'early_signal', STATUS[m.outcome])}</div>
       <p style="color:var(--ink);margin:6px 0">${esc(m.text)}</p>`;
     const b = document.createElement('button'); b.className = 'small'; b.type = 'button';
     b.textContent = m.explain_ready ? 'বুঝিয়ে দাও' : 'পরীক্ষার সময় শেষ হলে খুলবে';
@@ -498,7 +531,7 @@
     mine = await api('/campus/mine');
     const u = mine.user, h = mine.help;
     box.innerHTML = `<div class="panel"><h2>${esc(u.name || 'শিক্ষার্থী')}</h2><p class="tight">মোবাইল: ${esc(bn(u.phone))}</p></div>
-      <div class="panel"><h3>Subscription</h3><p>${h.paid ? 'Bondhu personal plan active।' : 'Free account। নিজের exam result, ভুলের report, attendance ও শিক্ষকের consultation সবসময় ফ্রি।'}</p>
+      <div class="panel"><h3>ব্যক্তিগত প্ল্যান</h3><p>অনলাইন AI · ${h.ai?.period === 'trial' ? 'একবারের ট্রায়াল' : 'এই মাস'} · অবশিষ্ট ${bn(h.ai?.remaining ?? 0)} / ${bn(h.ai?.limit ?? 0)}। <a href="/#plans">মূল্য দেখো</a></p><p>${h.paid ? 'Bondhu personal plan active।' : 'Free account। নিজের exam result, ভুলের report, attendance ও শিক্ষকের consultation সবসময় ফ্রি।'}</p>
       ${h.paid ? '' : `<p>নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা: <strong>${bn(h.remaining)} / ${bn(h.free_total)} বাকি</strong> (${h.reset === 'lifetime' ? 'account-এর মোট, reset হয় না' : h.reset === 'monthly' ? 'প্রতি মাসে reset' : 'প্রতিদিন reset'})।</p><a class="btn ghost" href="/">Plan দেখো</a>`}</div>
       <div class="panel"><h3>Enrollment status</h3>${studentRows().length ? studentRows().map(i => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(i.name)}</strong><br><span class="muted">${esc(i.classroom)} · Roll ${esc(bn(i.roll))}</span></span>${badge(i.status)}</div>`).join('') : '<p>এখনো কোনো প্রতিষ্ঠানে যোগ দাওনি।</p>'}</div>`;
     const out = document.createElement('button'); out.className = 'danger'; out.textContent = 'Sign out'; out.onclick = Portal.signOut;

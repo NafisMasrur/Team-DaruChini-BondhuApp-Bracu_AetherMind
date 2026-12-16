@@ -355,7 +355,7 @@
         ${fb}
         ${q.cite ? `<div class="tp-cite">📖 ${esc(T(q.cite, l))}</div>` : ''}
       </div>
-      ${finished ? `<button type="button" class="btn-primary" data-pr-next="1" style="padding:11px 16px;font-size:13.5px;margin-top:10px;">${pr.cur < n - 1 ? (isBn ? 'পরের প্রশ্ন →' : 'Next question →') : (isBn ? 'ফলাফল দেখো →' : 'See results →')}</button>` : ''}`;
+      ${finished ? `<button type="button" class="btn-primary" data-pr-next="1" style="padding:11px 16px;font-size:.875rem;margin-top:10px;">${pr.cur < n - 1 ? (isBn ? 'পরের প্রশ্ন →' : 'Next question →') : (isBn ? 'ফলাফল দেখো →' : 'See results →')}</button>` : ''}`;
   }
   function answerPractice(opt) {
     const q = pr.qs[pr.cur];
@@ -392,15 +392,15 @@
     box.innerHTML = `
       <div class="mock-result-banner">
         <div>
-          <div style="font-size:11px;font-weight:800;color:#FCD34D;letter-spacing:0.06em;">${isBn ? 'প্র্যাকটিস শেষ' : 'PRACTICE DONE'}</div>
+          <div style="font-size:.875rem;font-weight:700;color:#FCD34D;letter-spacing:0;">${isBn ? 'প্র্যাকটিস শেষ' : 'PRACTICE DONE'}</div>
           <strong style="font-size:20px;display:block;margin-top:2px;">${isBn ? `${toBn(right)} / ${toBn(n)} প্রথমবারেই ঠিক` : `${right} / ${n} right first time`}</strong>
-          <span style="font-size:12px;color:#D6ECEF;">${isBn ? `হিন্ট দেখে ঠিক ${toBn(hint)} · উত্তর দেখেছ ${toBn(missed)}` : `${hint} right after a hint · ${missed} answer shown`}</span>
+          <span style="font-size:.875rem;color:#D6ECEF;">${isBn ? `হিন্ট দেখে ঠিক ${toBn(hint)} · উত্তর দেখেছ ${toBn(missed)}` : `${hint} right after a hint · ${missed} answer shown`}</span>
         </div>
         <span style="font-size:28px;">🎯</span>
       </div>
       <div class="tp-end-chapters">${pr.keys.map((k) => `<span class="mini-pill">${esc(chapterLabel(k, l))} · ${isBn ? `${toBn(seenIn(k))}/${toBn(countOf(k))}` : `${seenIn(k)}/${countOf(k)}`}</span>`).join('')}</div>
       <div class="rec-btn-row" style="margin-top:10px;">
-        <button type="button" class="btn-primary" data-pr-again="1" style="flex:1;padding:11px 14px;font-size:13px;">${isBn ? '🔁 একই অধ্যায়ে নতুন প্রশ্ন' : '🔁 New questions, same chapters'}</button>
+        <button type="button" class="btn-primary" data-pr-again="1" style="flex:1;padding:11px 14px;font-size:.875rem;">${isBn ? '🔁 একই অধ্যায়ে নতুন প্রশ্ন' : '🔁 New questions, same chapters'}</button>
         <button type="button" class="btn-ghost" data-pr-setup="1">${isBn ? '⚙️ অন্য অধ্যায়' : '⚙️ Other chapters'}</button>
       </div>`;
   }

@@ -133,7 +133,7 @@
                       <div style="margin-bottom:4px;">ধ্রুবক: f = ০ নিউটন</div>
                       <div style="margin-bottom:4px;">নির্ণেয়: ত্বরণ a</div>
                       <div class="bi-r bi-formula" data-bi-rv="5" style="margin:6px 0;padding:8px 11px;background:#FEF3C7;border:1.5px solid #F59E0B;border-left:5px solid #D97706;border-radius:9px;">
-                        <div style="font-size:11px;font-weight:800;color:#92400E;letter-spacing:.3px;margin-bottom:2px;">📐 সূত্র</div>
+                        <div style="font-size:.875rem;font-weight:700;color:#92400E;letter-spacing:0;margin-bottom:2px;">📐 সূত্র</div>
                         <div style="font-size:14.5px;font-weight:700;color:#78350F;">F − f = ma</div>
                       </div>
                       <div class="bi-r" data-bi-rv="6">
@@ -145,7 +145,7 @@
                     </div>
                   </div>
                   <div class="bi-r bi-foot" data-bi-rv="7">
-                    <span class="mini-pill" style="font-size:11px;display:inline-block;">📖 NCTB: পদার্থবিজ্ঞান (৯ম-১০ম), অধ্যায় ৩: বল, পৃষ্ঠা ৯০</span>
+                    <span class="mini-pill" style="font-size:.875rem;display:inline-block;">📖 NCTB: পদার্থবিজ্ঞান (৯ম-১০ম), অধ্যায় ৩: বল, পৃষ্ঠা ৯০</span>
                     <span class="report-flag-btn">🚩 ভুল রিপোর্ট</span>
                   </div>
                 </div>

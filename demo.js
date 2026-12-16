@@ -101,7 +101,7 @@
 
   function restartNotice() {
     return DATA.legacyServer
-      ? `<div class="panel" style="margin-bottom:12px;background:#fffbeb;border-color:#fde68a;font-size:13px">
+      ? `<div class="panel" style="margin-bottom:12px;background:#fffbeb;border-color:#fde68a;font-size:.875rem">
           <strong>নোট:</strong> আপনার চালু থাকা লোকাল সার্ভারটি পুরোনো কোডে চলছে। নতুন ১,০০০ শিক্ষার্থীর সেকশন ও নতুন API দেখতে টার্মিনালে <code>Ctrl+C</code> দিয়ে আবার <code>start-bondhu.ps1</code> (বা <code>python run_local.py</code>) চালু করুন।
          </div>`
       : '';
@@ -116,7 +116,7 @@
       ${restartNotice()}
       <div class="panel" style="margin-bottom:14px">
         <h2 class="tight">১-ক্লিক ডেমো সিনারিও (বিচারক ও শিক্ষকদের দ্রুত দেখানোর জন্য)</h2>
-        <p class="tight" style="font-size:13px;color:#475569;margin-top:4px">যেকোনো কার্ডে ক্লিক করলে নতুন ট্যাবে সেই অ্যাকাউন্টে সরাসরি লগইন হয়ে খুলবে।</p>
+        <p class="tight" style="font-size:.875rem;color:#475569;margin-top:4px">যেকোনো কার্ডে ক্লিক করলে নতুন ট্যাবে সেই অ্যাকাউন্টে সরাসরি লগইন হয়ে খুলবে।</p>
         <div class="demo-grid" style="margin-top:12px">
           ${adm ? `
             <div class="panel">
@@ -179,7 +179,7 @@
               <div class="panel">
                 <div class="row between"><span class="role-tag ${cls}">${esc(lbl)}</span><span class="code-chip">${esc(t.teacher_code)}</span></div>
                 <h3 class="tight" style="margin-top:8px">${esc(t.name)}</h3>
-                <p class="tight" style="font-size:13px;margin-top:4px">
+                <p class="tight" style="font-size:.875rem;margin-top:4px">
                   বিষয়: <strong>${(t.subjects || []).map(s => SUBJ_BN[s] || s).join(', ')}</strong><br>
                   ${t.institutions.length ? `প্রতিষ্ঠান: ${esc(t.institutions.join(', '))} (সকল সেকশন)<br>` : ''}
                   প্রাইভেট শিক্ষার্থী: ${bn(t.private_students)} জন
@@ -231,7 +231,7 @@
         </div>
 
         ${curSec ? `
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.875rem">
             <strong>Class ${esc(curClass.klass)} · Section ${esc(curSec.section)}</strong> (সেকশন জয়েন কোড: <span class="code-chip">${esc(curSec.code)}</span> · শিক্ষার্থী: <strong>${bn(curSec.student_count)}/৫০</strong>)<br>
             ${(curSec.teachers || []).length ? `<span>নির্ধারিত শিক্ষকবৃন্দ: ${curSec.teachers.map(t => `<strong>${esc(t.subject)}:</strong> ${esc(t.name)}`).join(' · ')}</span>` : ''}
           </div>` : ''}
