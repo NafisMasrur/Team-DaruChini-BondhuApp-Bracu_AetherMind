@@ -1,0 +1,24 @@
+const {chromium} = require('playwright-core');
+const BASE='http://127.0.0.1:8044', OUT='explore';
+const vis = p => p.$$eval('button, a, input, select', bs => bs.filter(b=>b.offsetParent).map(b=>b.tagName[0]+(b.id?'#'+b.id:'')+':'+(b.innerText||b.value||b.name||'').trim().replace(/\s+/g,' ').slice(0,30)).join(' | '));
+(async () => {
+  const b = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+  let ctx = await b.newContext({viewport: {width: 1600, height: 1000}}); let p = await ctx.newPage();
+  p.on('pageerror', e=>console.log('ERR', e.message));
+  await p.goto(BASE + '/practice', {waitUntil: 'networkidle'}); await p.waitForTimeout(1500);
+  await p.click('button:has-text("মক পরীক্ষা দাও")'); await p.waitForTimeout(2000);
+  await p.screenshot({path: OUT+'/x-mock1.png'}); console.log('MOCK', await vis(p));
+  await p.goto(BASE + '/practice', {waitUntil: 'networkidle'}); await p.waitForTimeout(1500);
+  await p.click('button:has-text("প্রশ্ন তৈরি করো")'); await p.waitForTimeout(2000);
+  await p.screenshot({path: OUT+'/x-qm1.png'}); console.log('QM', await vis(p));
+  await ctx.close();
+  ctx = await b.newContext({viewport: {width: 1600, height: 1000}}); p = await ctx.newPage();
+  await p.goto(BASE + '/teacher', {waitUntil: 'networkidle'}); await p.waitForTimeout(1500);
+  await p.fill('input[type=tel], input[name=phone]', '01811000002').catch(e=>console.log(e.message));
+  await p.fill('input[type=password], input[name=pin]', '1234').catch(e=>console.log(e.message));
+  await p.click('button:has-text("সাইন ইন করুন")'); await p.waitForTimeout(3000);
+  await p.screenshot({path: OUT+'/x-tutor.png'}); console.log('TUTOR', await vis(p));
+  await p.goto(BASE + '/sims.html', {waitUntil: 'networkidle'}); await p.waitForTimeout(1500);
+  console.log('SIMS', await vis(p));
+  await b.close();
+})();

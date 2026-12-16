@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বন্ধু · পরিচালনা</title><link rel="stylesheet" href="fonts.css">
+<style>
+body{background:#f4f6fc;color:#182344;font:17px/1.6 'Hind Siliguri','Plus Jakarta Sans',system-ui,sans-serif;margin:5vw auto;max-width:950px;padding:0 16px}
+section,form{background:white;border:1px solid #dfe4f2;padding:20px;border-radius:18px;margin:16px 0;overflow:auto}
+input,button{font:inherit;border:1px solid #c8c7ff;padding:8px 12px;border-radius:10px;max-width:90%}
+button{background:#5045cf;color:white;cursor:pointer}td,th{padding:10px;white-space:nowrap;text-align:left;border-bottom:1px solid #dfe4f2}
+</style>
+<h1>বন্ধু · পরিচালনা</h1>
+<form><label>অপারেটর কী <input type="password" required autocomplete="off"></label> <button>হিসাব দেখুন</button></form>
+<main aria-live="polite"></main>
+<script>
+const form = document.querySelector('form'), main = document.querySelector('main');
+const number = x => x.toLocaleString('bn-BD',{maximumFractionDigits:5});
+function table(title, headings, rows) {
+  const section = document.createElement('section'), h = document.createElement('strong'), t = document.createElement('table');
+  h.textContent = title;
+  for (const row of [headings,...rows]) {
+    const tr = t.insertRow();
+    for (const v of row) tr.insertCell().textContent = typeof v === 'number' ? number(v) : v;
+  }
+  section.append(h,t);
+  main.append(section);
+}
+form.onsubmit = async e => {
+  e.preventDefault();
+  const input = form.querySelector('input'), key = input.value;
+  input.value = '';
+  main.textContent = 'হিসাব আসছে…';
+  try {
+    const res = await fetch('/operations/summary',{headers:{'X-Operator-Key':key},cache:'no-store'});
+    if (!res.ok) throw Error();
+    const data = await res.json();
+    main.textContent = 'প্রতিষ্ঠান ' + number(data.campuses) + ' · সক্রিয় ভর্তি ' + number(data.seats) + ' · স্কুল ও ব্যাচ মিলিয়ে স্বতন্ত্র শিক্ষার্থী ' + number(Object.values(data.students).reduce((a,b)=>a+b,0));
+    table('শিক্ষার্থী ও শিক্ষক · অ্যাকাউন্টের প্ল্যান, আদায়কৃত টাকা নয়',['ধরন','প্ল্যান','সংখ্যা'],
+      ['students','teachers'].flatMap(k => Object.entries(data[k]).map(([p,n]) => [k,p,n])));
+    table('ব্যক্তিগত Gemini ব্যবহার · trial সারি সব সময়ের মোট',['সময়','ব্যবহারকারী','অনুরোধ','API কল','টোকেন','হিসাব বাকি','আনুমানিক খরচ ৳'],
+      data.usage.map(r=>[r.period,r.users,r.requests,r.calls,r.tokens,r.unpriced,r.cost_bdt ?? 'অজানা']));
+  } catch { main.textContent = 'প্রবেশ করা যায়নি। সার্ভার ও অপারেটর কী যাচাই করুন।'; }
+};
+</script></html>

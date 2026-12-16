@@ -19,8 +19,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import topic_bank, weakness
-from ..academic_models import (Assignment, Consultation, ConsultationStudent, CqAnswer, HelpMessage, HelpRequest,
+from .. import importance, topic_bank, weakness
+from ..academic_models import (OfficeHour, Assignment, Consultation, ConsultationStudent, CqAnswer, HelpMessage, HelpRequest,
                                Notification, SharedPractice)
 from ..auth import current_user
 from ..campus_models import (Attendance, Campus, CampusExam, CampusSection, CampusSitting, CampusStaff, Enrollment,
@@ -373,7 +373,73 @@ def my_history(campus_id: int, user: User = Depends(current_user), db: Session =
 
 # ---------------------------------------------------------------- "শিক্ষকের সাহায্য চাই"
 
+class HourIn(BaseModel):
+    starts_at: int
+
+
+def busy(db, teacher_id, start, seconds=1800):
+    return db.scalar(select(Consultation.id).where(
+        Consultation.teacher_id == teacher_id, Consultation.status == 'scheduled',
+        Consultation.starts_at < start + seconds,
+        Consultation.starts_at + Consultation.duration_minutes * 60 > start))
+
+
+@router.post('/{campus_id}/hours', status_code=201)
+def publish_hour(campus_id: int, body: HourIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    staff_campus(db, campus_id, user)
+    if not db.scalar(select(SectionTeacher.id).join(CampusSection, CampusSection.id == SectionTeacher.section_id)
+                     .where(CampusSection.campus_id == campus_id, SectionTeacher.user_id == user.id)):
+        raise HTTPException(403, 'সময় প্রকাশের আগে সেকশনে শিক্ষক হিসেবে যুক্ত হোন।')
+    start = body.starts_at
+    if not time.time() < start < time.time() + 90 * 86400 or start % 1800:
+        raise HTTPException(422, 'পরবর্তী ৯০ দিনের মধ্যে ঘণ্টা বা আধঘণ্টার শুরু বাছুন।')
+    if busy(db, user.id, start) or db.scalar(select(OfficeHour.id).where(
+            OfficeHour.teacher_id == user.id, OfficeHour.starts_at == start)):
+        raise HTTPException(409, 'এই সময়টি আগেই ব্যবহার করা হয়েছে।')
+    h = OfficeHour(campus_id=campus_id, teacher_id=user.id, starts_at=start)
+    from sqlalchemy.exc import IntegrityError
+    db.add(h)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'এই সময়টি আগেই ব্যবহার করা হয়েছে।')
+    return {'id': h.id}
+
+
+@router.get('/{campus_id}/hours')
+def hours(campus_id: int, mine: bool = False, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    q = select(OfficeHour, User.name).join(User, User.id == OfficeHour.teacher_id).where(
+        OfficeHour.campus_id == campus_id, OfficeHour.starts_at > time.time())
+    if mine:
+        staff_campus(db, campus_id, user)
+        q = q.where(OfficeHour.teacher_id == user.id)
+    else:
+        _, m = student_campus(db, campus_id, user)
+        q = q.where(OfficeHour.request_id.is_(None), OfficeHour.teacher_id.in_(
+            select(SectionTeacher.user_id).where(SectionTeacher.section_id == m.section_id)))
+    subjects = {}
+    if not mine:
+        for uid, sub in db.execute(select(SectionTeacher.user_id, SectionTeacher.subject).where(
+                SectionTeacher.section_id == m.section_id)):
+            subjects.setdefault(uid, []).append(subject_key(sub))
+    return [dict(id=h.id, teacher=name, starts_at=h.starts_at, requested=bool(h.request_id),
+                 subjects=subjects.get(h.teacher_id, []))
+            for h, name in db.execute(q.order_by(OfficeHour.starts_at))
+            if mine or not busy(db, h.teacher_id, h.starts_at)]
+
+
+@router.post('/{campus_id}/hours/{hid}/withdraw')
+def withdraw_hour(campus_id: int, hid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    staff_campus(db, campus_id, user)
+    if not db.query(OfficeHour).filter_by(id=hid, teacher_id=user.id, campus_id=campus_id, request_id=None).delete():
+        raise HTTPException(409, 'শুধু নিজের খালি সময় সরানো যায়।')
+    db.commit()
+    return {'ok': True}
+
+
 class HelpIn(BaseModel):
+    hour_id: int | None = None
     scope: Literal['exam', 'subject', 'chapter', 'topic', 'question', 'cq_part']
     sitting_id: int | None = None
     question_index: int | None = Field(default=None, ge=0, le=200)
@@ -421,6 +487,20 @@ def create_request(campus_id: int, body: HelpIn, user: User = Depends(current_us
         raise HTTPException(422, 'Choose the subject')
     to, role = route_teacher(db, c, m.section_id, subject)
     now = time.time()
+    if body.hour_id is not None:
+        from datetime import datetime, timezone, timedelta
+        hour = db.get(OfficeHour, body.hour_id)
+        if not hour or hour.campus_id != campus_id or hour.request_id or hour.starts_at <= now:
+            raise HTTPException(409, 'সময়টি আর খালি নেই।')
+        subjects = db.scalars(select(SectionTeacher.subject).where(
+            SectionTeacher.user_id == hour.teacher_id, SectionTeacher.section_id == m.section_id))
+        if not any(not sub or subject_key(sub) == subject for sub in subjects):
+            raise HTTPException(403, 'এই বিষয়ে সেকশনের নির্ধারিত শিক্ষক বাছুন।')
+        to, role = hour.teacher_id, 'teacher'
+        if busy(db, to, hour.starts_at):
+            raise HTTPException(409, 'সময়টি আর খালি নেই।')
+        local = datetime.fromtimestamp(hour.starts_at, timezone(timedelta(hours=6)))
+        body.note = f'অনুরোধের সময় (ঢাকা) {local:%d/%m/%Y %H:%M} · ৩০ মিনিট। {body.note}'[:2000]
     r = HelpRequest(campus_id=c.id, student_id=user.id, section_id=m.section_id, scope=body.scope, exam_id=exam_id,
                     sitting_id=body.sitting_id, question_index=body.question_index if body.scope in ('question', 'cq_part') else None,
                     part=body.part if body.scope == 'cq_part' else '', subject=subject, chapter=chapter, topic=topic,
@@ -428,6 +508,11 @@ def create_request(campus_id: int, body: HelpIn, user: User = Depends(current_us
                     status='new', created_at=now, updated_at=now)
     db.add(r)
     db.flush()
+    if body.hour_id is not None:
+        claimed = db.query(OfficeHour).filter_by(id=body.hour_id, request_id=None).update({'request_id': r.id})
+        if not claimed:
+            db.rollback()
+            raise HTTPException(409, 'সময়টি আর খালি নেই।')
     if body.note.strip():
         db.add(HelpMessage(request_id=r.id, author_id=user.id, role='student', body=body.note.strip(), created_at=now))
     what = topic or chapter or bn_subject(subject) or 'পরীক্ষা'
@@ -449,6 +534,7 @@ def request_view(db, r: HelpRequest, viewer: str, full=False) -> dict:
     msgs = db.scalars(select(HelpMessage).where(HelpMessage.request_id == r.id).order_by(HelpMessage.created_at, HelpMessage.id))
     out['messages'] = [dict(id=x.id, role=x.role, kind=x.kind, body=x.body, link=x.link, private=x.private, created_at=x.created_at,
                             author=db.get(User, x.author_id).name) for x in msgs if viewer != 'student' or not x.private]
+    out['requested_start'] = db.scalar(select(OfficeHour.starts_at).where(OfficeHour.request_id == r.id))
     out['consultations'] = [consultation_view(db, k, viewer) for k in db.scalars(select(Consultation).where(Consultation.request_id == r.id))]
     out['assignments'] = [assignment_view(a, viewer) for a in db.scalars(select(Assignment).where(Assignment.request_id == r.id))]
     if full and exam is not None and r.question_index is not None and r.question_index < len(exam.questions):
@@ -692,6 +778,10 @@ def create_consultation(campus_id: int, body: ConsultIn, user: User = Depends(cu
     req = None
     if body.request_id is not None:
         req, _, _ = _request_for_staff(db, body.request_id, user)
+        if req.campus_id != campus_id or req.student_id not in ids:
+            raise HTTPException(422, 'Request must match this campus and student')
+        if busy(db, user.id, body.starts_at, body.duration_minutes * 60):
+            raise HTTPException(409, 'এই সময়ে অন্য সেশন আছে।')
     k = Consultation(campus_id=c.id, teacher_id=user.id, kind=body.kind, mode=body.mode, subject=subject_key(body.subject),
                      topic=body.topic.strip(), starts_at=body.starts_at, duration_minutes=body.duration_minutes,
                      location=body.location.strip(), instructions=body.instructions.strip(), private_note=body.private_note.strip(),
@@ -941,7 +1031,6 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
     names = weakness.user_names(db, member_ids)
     per_student = weakness.by(items, 'user_id')
     # heatmap: students x topics
-    topics = sorted({(x['subject'], x['chapter'], x['topic']) for x in items})
     cells, rows = {}, []
     attention = set()
     for m in sorted(members, key=lambda m: (secs[m.section_id].klass if m.section_id in secs else '', m.section_id or 0, m.roll.zfill(6))):
@@ -952,10 +1041,18 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
         row['mastery'] = sm['mastery'] if sm else None
         for (sub, ch, tp), ts_ in weakness.by(xs, 'subject', 'chapter', 'topic').items():
             s = weakness.summarize(ts_)
-            cells[f'{m.user_id}|{tp}'] = dict(status=s['status'], mastery=s['mastery'], evidence=s['evidence'], confidence=s['confidence'])
+            cells[f'{m.user_id}|{sub}|{ch}|{tp}'] = cells[f'{m.user_id}|{tp}'] = dict(status=s['status'], mastery=s['mastery'], evidence=s['evidence'], confidence=s['confidence'])
             if s['status'] == 'intervention':
                 attention.add(m.user_id)
         rows.append(row)
+    ranked_topics = []
+    for (sub, ch, tp), evidence in weakness.by(items, 'subject', 'chapter', 'topic').items():
+        board = importance.board_evidence(sub, evidence, secs)
+        group = [cells[f'{uid}|{sub}|{ch}|{tp}'] for uid in {x['user_id'] for x in evidence}]
+        gaps = [100 - x['mastery'] for x in group if x['status'] == 'intervention']
+        ranked_topics.append(dict(subject=sub, chapter=ch, topic=tp, board=board,
+                                  priority_score=importance.priority_score(gaps, board)))
+    ranked_topics.sort(key=lambda x: (x['subject'], x['chapter'], x['topic']))
     # requests and consultations in scope
     req_q = select(HelpRequest).where(HelpRequest.campus_id == c.id)
     if role != 'admin':
@@ -1017,7 +1114,7 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
         role=role,
         kpi=dict(students=len(members), attention=len(attention & member_ids), pending_requests=len(pending),
                  upcoming_consultations=len(upcoming), completed_consultations=len(done), improved=len(improved)),
-        heatmap=dict(rows=rows, topics=[dict(subject=s, chapter=ch, topic=t) for s, ch, t in topics], cells=cells),
+        heatmap=dict(rows=rows, topics=ranked_topics, cells=cells),
         difficult_topics=difficult[:8], frequent_wrong=frequent, subjects=sorted(subjects, key=lambda r: r['subject']),
         sections=sections_cmp,
         filters=dict(sections=[dict(id=s.id, label=label(s), klass=s.klass) for s in secs.values() if allowed is None or s.id in allowed or klass],
@@ -1029,10 +1126,11 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
 
 
 @router.get('/{campus_id}/academic/cell')
-def heatmap_cell(campus_id: int, student_id: int, topic: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def heatmap_cell(campus_id: int, student_id: int, topic: str, subject: str | None = None, chapter: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_campus(db, campus_id)
     can_see_student(db, c, user, student_id)
-    items = [x for x in weakness.collect(db, c.id, student_ids={student_id}) if x['topic'] == topic]
+    items = [x for x in weakness.collect(db, c.id, student_ids={student_id}) if x['topic'] == topic
+             and (subject is None or x['subject'] == subject) and (chapter is None or x['chapter'] == chapter)]
     st = db.get(User, student_id)
     return dict(student=dict(id=st.id, name=st.name), topic=topic, summary=weakness.summarize(items) if items else None,
                 trend=weakness.trend(items),

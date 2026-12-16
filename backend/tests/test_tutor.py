@@ -73,3 +73,18 @@ def test_next_endpoint_open(client):
     r = client.post("/tutor/next", json={"history": [{"chapter": "chemistry-7", "correct": 0, "total": 4}], "k": 2})
     assert r.status_code == 200
     assert r.json()["items"][0]["chapter"] == "chemistry-7"
+
+
+def test_previous_board_weight_and_safe_fallbacks():
+    from types import SimpleNamespace
+    from app import importance
+    motion = dict(level="SSC", chapter="গতি", section_id=1)
+    board = importance.board_evidence("physics", [motion])
+    assert board["cq"] == 13 and board["board_count"] == 8
+    assert importance.priority_score([60], board) > importance.priority_score([80], None)
+    assert importance.board_evidence("physics", [dict(motion, chapter_no=3)]) is None
+    assert importance.board_evidence("physics", [dict(motion, level="HSC")]) is None
+    assert importance.board_evidence("physics", [motion], {1: SimpleNamespace(klass="11")}) is None
+    assert importance.board_evidence("math", [motion]) is None
+    assert importance.board_evidence("chemistry", [dict(level="SSC", chapter_no=7)])["board_count"] == 9
+    assert importance.priority_score([60, 70], None) == 130

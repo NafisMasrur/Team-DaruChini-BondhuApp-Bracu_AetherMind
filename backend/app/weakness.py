@@ -43,7 +43,7 @@ def confidence_of(n: int, exams: int) -> str:
 
 def _q_items(q: dict, i: int, answers: dict, result_row: dict | None, cq: dict) -> list[dict]:
     """The evidence pieces of one question: one for an MCQ, one per subpart for a CQ."""
-    base = dict(subject=q.get('subject', ''), chapter=q.get('chapter', '') or q.get('topic', ''), topic=q.get('topic', ''),
+    base = dict(level=q.get('level'), chapter_no=q.get('chapter_no'), subject=q.get('subject', ''), chapter=q.get('chapter', '') or q.get('topic', ''), topic=q.get('topic', ''),
                 subtopic=q.get('subtopic', ''), question_type=q.get('question_type', ''), index=i,
                 difficulty=q.get('difficulty', ''), kind=q.get('kind', 'mcq'))
     if q.get('kind') == 'cq':

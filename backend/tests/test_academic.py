@@ -169,6 +169,9 @@ def test_full_support_flow_and_privacy(client):
     # institution dashboard and heatmap (teacher scope), and the evidence behind one cell
     dash = client.get(f'/campus/{cid}/academic', headers=phys).json()
     assert dash['kpi']['students'] == 2 and dash['kpi']['improved'] == 1
+    ranked = next(t for t in dash['heatmap']['topics'] if t['topic'] == 'রোধের সমবায়')
+    assert ranked['board']['no'] == 11 and ranked['board']['source']['years'] == [2025]
+    assert ranked['priority_score'] > 0
     cell = dash['heatmap']['cells'][f'{stu_id}|রোধের সমবায়']
     assert cell['evidence'] >= 5
     ev = client.get(f'/campus/{cid}/academic/cell', headers=phys, params={'student_id': stu_id, 'topic': 'রোধের সমবায়'}).json()
@@ -200,3 +203,43 @@ def test_full_support_flow_and_privacy(client):
     with TestClient(app) as again:
         assert again.get(f'/campus/{cid}/my-help', headers=stu).json()[0]['id'] in (rid, r2.json()['id'])
         assert again.get('/notifications', headers=stu).json()['items']
+
+
+def test_office_hour_request(client):
+    admin, _ = account(client, '01931110001', 'Head')
+    teacher, tid = account(client, '01931110002', 'Teacher')
+    stu, uid = account(client, '01931110003', 'Student')
+    mate, _ = account(client, '01931110004', 'Classmate')
+    cid = client.post('/campus', headers=admin, json={'name': 'Office Hours School', 'kind': 'school'}).json()['id']
+    base = f'/campus/{cid}'
+    sec = client.post(base+'/sections', headers=admin, json={'klass': '10', 'section': 'A'}).json()
+    client.post(base+f"/sections/{sec['id']}/teachers", headers=admin, json={'phone': '01931110002', 'subject': 'physics'})
+    for i, headers in enumerate([stu, mate]):
+        join(client, admin, cid, headers, sec['code'], str(i+1))
+    start = (int(time.time())//1800+4)*1800
+    data = {'starts_at': start}
+    assert client.post(base+'/hours', headers=stu, json=data).status_code == 403
+    h = client.post(base+'/hours', headers=teacher, json=data).json()
+    assert client.post(base+'/hours', headers=teacher, json=data).status_code == 409
+    assert client.get(base+'/hours', headers=stu).json()[0]['id'] == h['id']
+    body = dict(hour_id=h['id'], scope='topic', topic='Motion', subject='math', reasons=['consultation'])
+    assert client.post(base+'/help-requests', headers=stu, json=body).status_code == 403
+    body['subject'] = 'physics'
+    req = client.post(base+'/help-requests', headers=stu, json=body).json()
+    assert client.post(base+'/help-requests', headers=mate, json=body).status_code == 409
+    assert not client.get(base+'/hours', headers=mate).json()
+    detail = client.get(f"/campus/help-requests/{req['id']}", headers=teacher).json()
+    assert detail['requested_start'] == start
+    response = client.post(base+'/meetings', headers=teacher, json=dict(
+        student_ids=[uid], request_id=req['id'], starts_at=start, topic='Motion'))
+    assert response.status_code == 201, response.text
+
+    paper = client.post(base+'/exams', headers=teacher, json=dict(
+        title='Paper CT', section_id=sec['id'], paper=True, duration_minutes=30,
+        opens_at=time.time()-3600, closes_at=time.time()-600, questions=[item(PAR[0]), item(PAR[1])]))
+    assert paper.status_code == 201, paper.text
+    path = base+f"/exams/{paper.json()['id']}/offline/{uid}"
+    answers = {'answers': {'0': PAR[0]['correct']}}
+    assert client.post(path, headers=stu, json=answers).status_code == 403
+    assert client.post(path, headers=teacher, json=answers).json()['score'] == 1
+    assert client.post(path, headers=teacher, json=answers).status_code == 409

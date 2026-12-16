@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<!-- Bondhu feature showcase: one animated story (1920x1080, 30 fps).
+     Every frame is a pure function of time: window.seek(seconds) draws that moment, so tools/render.cjs can step
+     through it frame by frame. Open it in a browser with ?play to watch it live.
+     App screens in assets/screens come from the running Bondhu prototype and its seeded demo data (tools/capture.cjs). -->
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Bondhu feature showcase</title>
+<link rel="stylesheet" href="../fonts.css">
+<style>
+  :root { --navy:#0b1733; --navy2:#13284f; --gold:#f5b301; --green:#22c55e; --indigo:#4f46e5; --sky:#7dd3fc; --ink:#e8eefc; --muted:#9fb0d6; --red:#ef4444; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--navy); }
+  body { font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif; color:var(--ink); }
+  #film { position:absolute; inset:0; overflow:hidden;
+    background: radial-gradient(1200px 700px at 75% 10%, #1d3a73 0%, rgba(29,58,115,0) 60%), radial-gradient(900px 600px at 10% 100%, #10305a 0%, rgba(16,48,90,0) 60%), linear-gradient(160deg, var(--navy) 0%, var(--navy2) 100%); }
+  #film::before { content:''; position:absolute; inset:0; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 36px 36px; }
+  .scene { position:absolute; inset:0; opacity:0; }
+  .abs { position:absolute; }
+  .en { font-family:'Plus Jakarta Sans','Hind Siliguri',sans-serif; }
+
+  /* feature chip */
+  .chip { position:absolute; left:80px; top:38px; display:flex; align-items:center; gap:14px; padding:10px 22px 10px 12px; border-radius:999px;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); font-size:26px; font-weight:700; }
+  .chip .n { width:40px; height:40px; border-radius:50%; background:var(--gold); color:#1b1b1b; display:grid; place-items:center; font-size:22px; font-weight:800; }
+  .chip .e { font-family:'Plus Jakarta Sans'; font-weight:600; font-size:20px; color:var(--muted); }
+  .tag { position:absolute; right:80px; top:44px; padding:8px 16px; border-radius:10px; font-size:18px; font-weight:600; font-family:'Plus Jakarta Sans','Hind Siliguri'; }
+  .tag.demo { background:rgba(245,179,1,.14); color:#ffd769; border:1px solid rgba(245,179,1,.4); }
+  .tag.dev { background:rgba(125,211,252,.12); color:#bfe9ff; border:1px solid rgba(125,211,252,.45); }
+
+  /* device frame with a real screen inside */
+  .device { position:absolute; left:80px; top:112px; width:1200px; height:790px; border-radius:18px; overflow:hidden; background:#fff;
+    box-shadow: 0 40px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.12); }
+  .device .bar { height:40px; background:#eef1f7; display:flex; align-items:center; gap:8px; padding:0 16px; border-bottom:1px solid #dde3ee; }
+  .device .bar i { width:12px; height:12px; border-radius:50%; background:#f87171; display:block; }
+  .device .bar i:nth-child(2){ background:#fbbf24; } .device .bar i:nth-child(3){ background:#34d399; }
+  .device .bar span { margin-left:18px; flex:0 0 520px; height:24px; border-radius:6px; background:#fff; border:1px solid #dde3ee; color:#64748b; font:500 14px 'Plus Jakarta Sans'; display:flex; align-items:center; padding-left:12px; }
+  .device .view { position:absolute; left:0; top:40px; width:1200px; height:750px; overflow:hidden; background:#f6f7fb; }
+  .stage { position:absolute; left:0; top:0; width:1200px; height:750px; transform-origin:0 0; }
+  .stage img { position:absolute; left:0; top:0; width:1200px; height:750px; }
+  .ring { position:absolute; border:4px solid var(--gold); border-radius:10px; box-shadow:0 0 0 6px rgba(245,179,1,.22); opacity:0; }
+  .cursor { position:absolute; width:34px; height:34px; opacity:0; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+
+  /* callouts on the right */
+  .callout { position:absolute; left:1320px; width:520px; padding:22px 26px; border-radius:18px; background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14); opacity:0; }
+  .callout .k { font-size:34px; font-weight:700; line-height:1.25; }
+  .callout .k b { color:var(--gold); font-weight:700; }
+  .callout .s { margin-top:6px; font:500 19px/1.4 'Plus Jakarta Sans'; color:var(--muted); }
+  .callout .ic { position:absolute; right:22px; top:18px; font-size:30px; }
+
+  /* captions */
+  #cap { position:absolute; left:0; right:0; bottom:26px; text-align:center; pointer-events:none; }
+  #cap .box { display:inline-block; max-width:1500px; padding:12px 30px 14px; border-radius:16px; background:rgba(5,12,28,.78); border:1px solid rgba(255,255,255,.1); }
+  #cap .bn { font-size:33px; font-weight:600; line-height:1.35; }
+  #cap .ent { font:500 20px/1.35 'Plus Jakarta Sans'; color:#b9c7e6; margin-top:2px; }
+
+  /* intro room */
+  .moon { position:absolute; width:90px; height:90px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #fff8d6, #f3d77a); box-shadow:0 0 60px rgba(255,230,140,.5); }
+  .title-big { font-size:110px; font-weight:700; letter-spacing:.5px; }
+  .title-big b { color:var(--gold); }
+
+  /* network */
+  .node { position:absolute; width:330px; padding:18px 20px; border-radius:20px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); opacity:0; }
+  .node .h { font-size:28px; font-weight:700; } .node .p { font-size:21px; color:var(--muted); margin-top:2px; } .node .ico { font-size:40px; float:left; margin-right:14px; line-height:1.2; }
+  .hub { position:absolute; left:810px; top:330px; width:300px; height:300px; border-radius:50%; background:radial-gradient(circle at 40% 35%, #2a4c8f, #142a55);
+    border:3px solid var(--gold); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-shadow:0 0 80px rgba(245,179,1,.25); }
+
+  /* recap */
+  .tile { position:absolute; width:330px; height:190px; border-radius:20px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.15); padding:22px; opacity:0; }
+  .tile .i { font-size:46px; } .tile .t { font-size:27px; font-weight:700; margin-top:8px; line-height:1.25; } .tile .e { font:500 17px 'Plus Jakarta Sans'; color:var(--muted); margin-top:4px; }
+  .honest { position:absolute; left:360px; width:1200px; text-align:center; font-size:23px; color:#c9d5ef; line-height:1.55; }
+  .honest .en { font-size:18px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="film">
+
+<!-- ============ S1: night, stuck ============ -->
+<section class="scene" id="s1">
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <radialGradient id="lamp" cx="50%" cy="0%" r="90%"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a2e"/><stop offset="1" stop-color="#3f2a19"/></linearGradient>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8fb8ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fb8ff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <!-- window -->
+    <rect x="1330" y="90" width="420" height="330" rx="14" fill="#0d2246" stroke="#2c4a80" stroke-width="10"/>
+    <line x1="1540" y1="90" x2="1540" y2="420" stroke="#2c4a80" stroke-width="8"/><line x1="1330" y1="255" x2="1750" y2="255" stroke="#2c4a80" stroke-width="8"/>
+    <g fill="#fff" opacity=".8"><circle cx="1380" cy="140" r="2.5"/><circle cx="1700" cy="320" r="2"/><circle cx="1420" cy="360" r="2"/><circle cx="1650" cy="130" r="2.5"/></g>
+    <!-- lamp light -->
+    <polygon id="lampCone" points="430,250 160,860 900,860" fill="url(#lamp)"/>
+    <!-- lamp -->
+    <g stroke="#2b3550" stroke-width="12" stroke-linecap="round" fill="none"><path d="M330 860 L380 600 L470 300"/></g>
+    <path d="M400 230 L540 260 L500 320 L380 300 Z" fill="#f5b301"/>
+    <!-- desk -->
+    <rect x="0" y="860" width="1920" height="220" fill="url(#desk)"/>
+    <rect x="0" y="852" width="1920" height="14" fill="#7e5a3a"/>
+    <!-- books -->
+    <rect x="160" y="800" width="230" height="30" rx="4" fill="#1e40af"/><rect x="175" y="770" width="210" height="30" rx="4" fill="#b91c1c"/><rect x="150" y="830" width="250" height="26" rx="4" fill="#15803d"/>
+    <!-- Tasnim -->
+    <g id="tasnim" transform="translate(930,420)">
+      <rect x="-30" y="200" width="60" height="70" rx="20" fill="#a86b43"/>
+      <path d="M-210 440 C-200 300 -120 250 0 250 C120 250 200 300 210 440 Z" fill="#dbe7ff"/>
+      <path d="M-150 300 C-60 360 60 360 150 300 L170 330 C60 410 -60 410 -170 330 Z" fill="#1e3a8a"/>
+      <path d="M-95 40 C-110 -60 -40 -110 10 -105 C80 -100 115 -40 100 40 C95 90 120 160 90 250 L60 140 Z" fill="#1c1512"/>
+      <ellipse cx="0" cy="70" rx="88" ry="102" fill="#b9784c"/>
+      <path d="M-92 40 C-80 -45 -20 -78 30 -70 C70 -62 98 -30 95 30 C60 -5 10 -10 -40 5 C-62 12 -80 25 -92 40 Z" fill="#1c1512"/>
+      <ellipse cx="-88" cy="80" rx="12" ry="20" fill="#a86b43"/><ellipse cx="88" cy="80" rx="12" ry="20" fill="#a86b43"/>
+      <g id="eyes"><ellipse cx="-32" cy="72" rx="8" ry="10" fill="#1b1b1b"/><ellipse cx="32" cy="72" rx="8" ry="10" fill="#1b1b1b"/></g>
+      <path id="browL" d="M-52 44 L-14 50" stroke="#1c1512" stroke-width="6" stroke-linecap="round"/>
+      <path id="browR" d="M52 44 L14 50" stroke="#1c1512" stroke-width="6" stroke-linecap="round"/>
+      <path id="mouthSad" d="M-22 128 Q0 116 22 128" stroke="#5a2e1c" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path id="mouthHappy" d="M-26 118 Q0 144 26 118" stroke="#5a2e1c" stroke-width="5" fill="none" stroke-linecap="round" opacity="0"/>
+      <path d="M-150 440 C-130 380 -60 370 -10 400 L30 440 Z" fill="#b9784c"/>
+    </g>
+    <!-- paper with the question -->
+    <g transform="translate(1180,790) rotate(-6)"><rect x="0" y="0" width="300" height="120" rx="6" fill="#f8f4e8"/>
+      <text x="22" y="48" font-family="Hind Siliguri" font-size="30" fill="#333">R = ?</text><text x="22" y="92" font-family="Hind Siliguri" font-size="24" fill="#555">V = 12 V, I = 3 A</text></g>
+    <!-- phone on desk -->
+    <g id="phone" transform="translate(560,760)"><circle cx="70" cy="40" r="120" fill="url(#glow)" id="phoneGlow" opacity="0"/>
+      <rect x="0" y="0" width="140" height="80" rx="12" fill="#111827"/><rect id="phoneScreen" x="8" y="8" width="124" height="64" rx="7" fill="#1f2937"/></g>
+  </svg>
+  <div class="moon abs" style="left:1620px; top:120px; width:70px; height:70px"></div>
+  <div class="abs" id="thought" style="left:1150px; top:300px; width:250px; height:150px; border-radius:80px; background:rgba(255,255,255,.95); color:#1f2a44; display:grid; place-items:center; font:700 60px 'Plus Jakarta Sans'; opacity:0">R = ?</div>
+  <div class="tag demo">Illustrative story · demo data · ডেমো</div>
+</section>
+
+<!-- ============ S2: title ============ -->
+<section class="scene" id="s2">
+  <img id="logo" src="../bondhu-logo.png" class="abs" style="left:810px; top:200px; width:300px; height:300px; border-radius:40px; box-shadow:0 30px 80px rgba(0,0,0,.5)">
+  <div class="abs title-big" id="t2a" style="left:0; right:0; top:560px; text-align:center"><b>বন্ধু</b> — বোঝে তোমাকে</div>
+  <div class="abs en" id="t2b" style="left:0; right:0; top:720px; text-align:center; font-size:34px; color:var(--muted); font-weight:500">One study friend for students, teachers and schools · SSC &amp; HSC</div>
+</section>
+
+<!-- ============ S3: Ask Bondhu ============ -->
+<section class="scene" id="s3">
+  <div class="chip"><span class="n">১</span>বন্ধুকে জিজ্ঞেস করো <span class="e">Ask Bondhu</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span>bondhu · /app</span></div>
+    <div class="view"><div class="stage" id="st3">
+      <img id="i3a" src="assets/screens/chat-answer.png"><img id="i3b" src="assets/screens/chat-steps.png" style="opacity:0">
+      <div class="ring" id="r3a" style="left:648px;top:178px;width:370px;height:50px"></div>
+      <div class="ring" id="r3b" style="left:404px;top:404px;width:594px;height:30px"></div>
+      <div class="ring" id="r3c" style="left:414px;top:418px;width:578px;height:30px"></div>
+    </div></div></div>
+  <div class="callout" id="c3a" style="top:180px"><span class="ic">💡</span><div class="k">আগে <b>ধারণা</b>, তারপর ধাপে ধাপে</div><div class="s">A hint and the idea first, then the steps</div></div>
+  <div class="callout" id="c3b" style="top:390px"><span class="ic">📖</span><div class="k">NCTB বইয়ের <b>পৃষ্ঠা</b> সহ</div><div class="s">Points to the exact textbook page</div></div>
+  <div class="callout" id="c3c" style="top:600px"><span class="ic">✅</span><div class="k">হিসাব <b>কোডে যাচাই</b> (SymPy)</div><div class="s">Numbers are checked in code, not guessed</div></div>
+</section>
+
+<!-- ============ S4: photo ============ -->
+<section class="scene" id="s4">
+  <div class="chip"><span class="n">২</span>ছবি তুলে প্রশ্ন <span class="e">Photo questions</span></div>
+  <div class="abs" id="phoneBig" style="left:150px; top:150px; width:470px; height:820px; border-radius:56px; background:#0f172a; border:10px solid #263449; box-shadow:0 40px 80px rgba(0,0,0,.5); overflow:hidden">
+    <img src="assets/sample-question-photo.jpg" style="position:absolute; left:-260px; top:0; height:100%;">
+    <div class="abs" style="left:40px; top:200px; width:370px; height:300px; border:4px solid rgba(255,255,255,.9); border-radius:18px"></div>
+    <div class="abs" id="flash" style="inset:0; background:#fff; opacity:0"></div>
+    <div class="abs" style="left:185px; bottom:40px; width:84px; height:84px; border-radius:50%; border:6px solid #fff; background:rgba(255,255,255,.25)"></div>
+  </div>
+  <div class="device" id="dev4" style="opacity:0"><div class="bar"><i></i><i></i><i></i><span>bondhu · /app · photo</span></div>
+    <div class="view"><div class="stage" id="st4">
+      <img id="i4a" src="assets/screens/photo-read.png"><img id="i4b" src="assets/screens/photo-answer.png" style="opacity:0"><img id="i4c" src="assets/screens/photo-answer-end.png" style="opacity:0">
+      <div class="ring" id="r4a" style="left:424px;top:418px;width:192px;height:60px"></div>
+      <div class="ring" id="r4b" style="left:402px;top:340px;width:420px;height:30px"></div>
+    </div></div></div>
+  <div class="callout" id="c4a" style="top:200px"><span class="ic">📷</span><div class="k">ছবি পড়ে <b>সংখ্যাগুলো</b> চিনে নেয়</div><div class="s">Reads the photo on the computer (local OCR); you can fix a value before it solves</div></div>
+  <div class="callout" id="c4b" style="top:440px"><span class="ic">🔁</span><div class="k">একই ধরনের <b>নতুন প্রশ্ন</b></div><div class="s">Then a same-type question with new numbers to try alone</div></div>
+  <div class="callout" id="c4c" style="top:640px"><span class="ic">📊</span><div class="k">বোর্ডে এই অধ্যায় <b>কতটা আসে</b></div><div class="s">Board importance from SSC 2025 papers</div></div>
+</section>
+
+<!-- ============ S5: simulations ============ -->
+<section class="scene" id="s5">
+  <div class="chip"><span class="n">৩</span>সিমুলেশন ল্যাব <span class="e">Simulations</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span>bondhu · /sims</span></div>
+    <div class="view"><div class="stage" id="st5">
+      <img id="i5a" src="assets/screens/sim-incline-1.png"><img id="i5b" src="assets/screens/sim-incline-2.png" style="opacity:0"><img id="i5c" src="assets/screens/sim-incline-3.png" style="opacity:0"><img id="i5d" src="assets/screens/sim-height-2.png" style="opacity:0">
+      <div class="ring" id="r5a" style="left:735px;top:205px;width:265px;height:45px"></div>
+      <svg class="cursor" id="cur5" viewBox="0 0 24 24"><path d="M3 2 L3 20 L8 15 L12 22 L15 21 L11 14 L18 14 Z" fill="#fff" stroke="#111" stroke-width="1.5"/></svg>
+    </div></div></div>
+  <div class="callout" id="c5a" style="top:220px"><span class="ic">🎚️</span><div class="k">স্লাইডার টানো, <b>ফল বদলায়</b></div><div class="s">Change the angle and watch the acceleration change</div></div>
+  <div class="callout" id="c5b" style="top:440px"><span class="ic">🔬</span><div class="k">পদার্থ, গণিত, <b>রসায়ন</b></div><div class="s">Incline, Ohm's law, height and angle, moles, reactions, hybridization in 3D</div></div>
+</section>
+
+<!-- ============ S6: plan + board importance ============ -->
+<section class="scene" id="s6">
+  <div class="chip"><span class="n">৪</span>বোর্ড প্রশ্নের গুরুত্ব <span class="e">Board-question importance</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span>bondhu · /app · home</span></div>
+    <div class="view"><div class="stage" id="st6">
+      <img id="i6a" src="assets/screens/app-home.png"><img id="i6b" src="assets/screens/practice-after.png" style="opacity:0">
+      <div class="ring" id="r6a" style="left:305px;top:234px;width:680px;height:26px"></div>
+      <div class="ring" id="r6b" style="left:236px;top:296px;width:830px;height:165px"></div>
+    </div></div></div>
+  <div class="callout" id="c6a" style="top:200px"><span class="ic">🎯</span><div class="k">আজ কী পড়বে, <b>কেন</b></div><div class="s">Today's plan: weakness × how often the chapter comes in board exams</div></div>
+  <div class="callout" id="c6b" style="top:430px"><span class="ic">🔥</span><div class="k">"বোর্ডে বেশি" = <b>আসল গণনা</b></div><div class="s">Counted from chapter tags in SSC 2025 physics and chemistry papers. No tags in math papers, so no guess for math</div></div>
+</section>
+
+<!-- ============ S7: practice, progress, question bank ============ -->
+<section class="scene" id="s7">
+  <div class="chip"><span class="n">৫</span>অনুশীলন ও অগ্রগতি <span class="e">Practice &amp; progress</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span>bondhu · /practice</span></div>
+    <div class="view"><div class="stage" id="st7">
+      <img id="i7a" src="assets/screens/mock-running.png"><img id="i7b" src="assets/screens/mock-result.png" style="opacity:0">
+      <img id="i7c" src="assets/screens/practice-after.png" style="opacity:0"><img id="i7d" src="assets/screens/qbank.png" style="opacity:0">
+      <div class="ring" id="r7a" style="left:236px;top:155px;width:830px;height:140px"></div>
+    </div></div></div>
+  <div class="callout" id="c7a" style="top:170px"><span class="ic">📝</span><div class="k">মক পরীক্ষা, <b>ধাপে ধাপে</b> সমাধান</div><div class="s">Timed mock exam; every wrong answer shows the steps</div></div>
+  <div class="callout" id="c7b" style="top:390px"><span class="ic">📈</span><div class="k">অগ্রগতির বার, <b>ধারাবাহিকতা</b></div><div class="s">Progress bar, daily goal and streak</div></div>
+  <div class="callout" id="c7c" style="top:610px"><span class="ic">📚</span><div class="k">প্রশ্নব্যাংক ও <b>প্রশ্ন তৈরি</b></div><div class="s">Ready sets for every chapter and a question maker. Open to everyone, no sign-in</div></div>
+</section>
+
+<!-- ============ S8: school portal ============ -->
+<section class="scene" id="s8">
+  <div class="chip"><span class="n">৬</span>স্কুল ও কলেজ পোর্টাল <span class="e">School &amp; college portal</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span>bondhu · /student</span></div>
+    <div class="view"><div class="stage" id="st8">
+      <img id="i8a" src="assets/screens/student-home.png"><img id="i8b" src="assets/screens/student-institution.png" style="opacity:0">
+      <div class="ring" id="r8a" style="left:240px;top:350px;width:280px;height:300px"></div>
+    </div></div></div>
+  <div class="callout" id="c8a" style="top:200px"><span class="ic">🏫</span><div class="k">স্কুলের কোড দিয়ে <b>যোগ দাও</b></div><div class="s">Join with the school's code: its exams, attendance and reports</div></div>
+  <div class="callout" id="c8b" style="top:420px"><span class="ic">🗓️</span><div class="k">সব জায়গার <b>পরীক্ষা একসাথে</b></div><div class="s">Exams from school, coaching and private teachers in one list</div></div>
+</section>
+
+<!-- ============ S9: teacher view ============ -->
+<section class="scene" id="s9">
+  <div class="chip"><span class="n">৭</span>শিক্ষকের চোখে <span class="e">For teachers</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span id="url9">bondhu · /college</span></div>
+    <div class="view"><div class="stage" id="st9">
+      <img id="i9a" src="assets/screens/college-heatmap.png"><img id="i9b" src="assets/screens/tutor-home.png" style="opacity:0"><img id="i9c" src="assets/screens/college-consult-done.png" style="opacity:0">
+      <div class="ring" id="r9a" style="left:232px;top:362px;width:96px;height:28px"></div>
+      <div class="ring" id="r9b" style="left:240px;top:615px;width:845px;height:40px"></div>
+    </div></div></div>
+  <div class="callout" id="c9a" style="top:170px"><span class="ic">🟥</span><div class="k">কে কোন টপিকে <b>আটকে আছে</b></div><div class="s">Student × topic heatmap from real exam answers</div></div>
+  <div class="callout" id="c9b" style="top:380px"><span class="ic">👀</span><div class="k">"যাদের এখন <b>মনোযোগ দরকার</b>"</div><div class="s">Flagged even when the student never asked for help</div></div>
+  <div class="callout" id="c9c" style="top:590px"><span class="ic">🤝</span><div class="k">পরামর্শ, তারপর <b>পুনঃমূল্যায়ন</b></div><div class="s">Consultation, then a reassessment: before and after come from real answers</div></div>
+</section>
+
+<!-- ============ S10: parent report ============ -->
+<section class="scene" id="s10">
+  <div class="chip"><span class="n">৮</span>অভিভাবকের রিপোর্ট <span class="e">Parent report</span></div>
+  <div class="device"><div class="bar"><i></i><i></i><i></i><span>bondhu · guardian report</span></div>
+    <div class="view"><div class="stage" id="st10">
+      <img src="assets/screens/parent-report.png">
+      <div class="ring" id="r10a" style="left:236px;top:120px;width:450px;height:275px"></div>
+    </div></div></div>
+  <div class="callout" id="c10a" style="top:200px"><span class="ic">🏫</span><div class="k">স্কুল ও কলেজের <b>মাধ্যমে</b></div><div class="s">A school and college feature: the institution sends it</div></div>
+  <div class="callout" id="c10b" style="top:420px"><span class="ic">🔒</span><div class="k">ব্যক্তিগত প্রশ্ন <b>গোপন</b> থাকে</div><div class="s">Study time and weak topics only. Private chats stay private</div></div>
+</section>
+
+<!-- ============ S11: connected educators + passport ============ -->
+<section class="scene" id="s11">
+  <div class="chip"><span class="n">৯</span>সব শিক্ষক, এক অ্যাকাউন্ট <span class="e">Connected educators</span></div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <g stroke="#f5b301" stroke-width="4" stroke-dasharray="10 10" fill="none" id="links">
+      <path id="l1" d="M960 480 L430 250"/><path id="l2" d="M960 480 L1490 250"/><path id="l3" d="M960 480 L360 640"/><path id="l4" d="M960 480 L1560 640"/><path id="l5" d="M960 480 L960 860"/>
+    </g>
+  </svg>
+  <div class="hub" id="hub"><div style="font-size:70px">🎓</div><div style="font-size:34px; font-weight:700">তাসনিম</div><div style="font-size:21px; color:var(--muted)">এক বন্ধু অ্যাকাউন্ট<br><span class="en">one account</span></div></div>
+  <div class="node" id="n1" style="left:270px; top:160px"><span class="ico">🏫</span><div class="h">X School</div><div class="p">রহমান স্যার · পদার্থ</div></div>
+  <div class="node" id="n2" style="left:1330px; top:160px"><span class="ico">📚</span><div class="h">ABC Coaching</div><div class="p">করিম স্যার · উচ্চতর গণিত</div></div>
+  <div class="node" id="n3" style="left:170px; top:580px"><span class="ico">🧑‍🏫</span><div class="h">প্রাইভেট শিক্ষক</div><div class="p">আহমেদ স্যার · পদার্থ</div></div>
+  <div class="node" id="n4" style="left:1420px; top:580px"><span class="ico">🧑‍🏫</span><div class="h">প্রাইভেট শিক্ষক</div><div class="p">নুসরাত ম্যাম · রসায়ন</div></div>
+  <div class="node" id="n5" style="left:795px; top:800px"><span class="ico">🤖</span><div class="h">বন্ধু AI</div><div class="p">নিজের শেখার সাথী</div></div>
+  <div class="device" id="dev11" style="opacity:0"><div class="bar"><i></i><i></i><i></i><span>bondhu · /student · learning passport</span></div>
+    <div class="view"><div class="stage" id="st11">
+      <img src="assets/screens/student-passport.png">
+      <div class="ring" id="r11a" style="left:238px;top:285px;width:822px;height:70px"></div>
+    </div></div></div>
+  <div class="callout" id="c11a" style="top:200px"><span class="ic">🛂</span><div class="k">লার্নিং <b>পাসপোর্ট</b></div><div class="s">One topic, every place she is tested, side by side</div></div>
+  <div class="callout" id="c11b" style="top:410px"><span class="ic">⚠️</span><div class="k">দুই জায়গায় কম = <b>বারবার দুর্বল</b></div><div class="s">Only when 2+ places, 3+ answers each, are under 50%</div></div>
+  <div class="callout" id="c11c" style="top:640px"><span class="ic">🔐</span><div class="k">কে কী দেখবে, <b>তাসনিম ঠিক করে</b></div><div class="s">The student chooses what each teacher can see</div></div>
+  <div class="tag dev" id="tag11">নতুন · তৈরি হচ্ছে · In development</div>
+</section>
+
+<!-- ============ S12: morning, recap, honesty ============ -->
+<section class="scene" id="s12">
+  <div class="abs" id="sun" style="left:1560px; top:-120px; width:420px; height:420px; border-radius:50%; background:radial-gradient(circle, rgba(255,214,102,.55), rgba(255,214,102,0) 65%)"></div>
+  <div id="recap">
+    <div class="tile" id="p1" style="left:130px; top:230px"><div class="i">💬</div><div class="t">বন্ধুকে জিজ্ঞেস করো</div><div class="e">Ask, checked in code</div></div>
+    <div class="tile" id="p2" style="left:480px; top:230px"><div class="i">📷</div><div class="t">ছবি তুলে প্রশ্ন</div><div class="e">Photo questions</div></div>
+    <div class="tile" id="p3" style="left:830px; top:230px"><div class="i">🔬</div><div class="t">সিমুলেশন ল্যাব</div><div class="e">Simulations</div></div>
+    <div class="tile" id="p4" style="left:1180px; top:230px"><div class="i">🎯</div><div class="t">বোর্ড প্রশ্নের গুরুত্ব</div><div class="e">Board importance</div></div>
+    <div class="tile" id="p5" style="left:1530px; top:230px; width:260px"><div class="i">📈</div><div class="t">অগ্রগতির বার</div><div class="e">Progress</div></div>
+    <div class="tile" id="p6" style="left:130px; top:450px"><div class="i">📝</div><div class="t">মক ও প্রশ্নব্যাংক</div><div class="e">Practice &amp; questions</div></div>
+    <div class="tile" id="p7" style="left:480px; top:450px"><div class="i">🏫</div><div class="t">স্কুল ও কলেজ পোর্টাল</div><div class="e">School &amp; college</div></div>
+    <div class="tile" id="p8" style="left:830px; top:450px"><div class="i">🤝</div><div class="t">পরামর্শ ও পুনঃমূল্যায়ন</div><div class="e">Teacher follow-up</div></div>
+    <div class="tile" id="p9" style="left:1180px; top:450px"><div class="i">👪</div><div class="t">অভিভাবকের রিপোর্ট</div><div class="e">Via school &amp; college</div></div>
+    <div class="tile" id="p10" style="left:1530px; top:450px; width:260px"><div class="i">🔗</div><div class="t">সব শিক্ষক এক অ্যাকাউন্টে</div><div class="e">Connected educators</div></div>
+  </div>
+  <img id="logo12" src="../bondhu-logo.png" class="abs" style="left:880px; top:575px; width:160px; height:160px; border-radius:24px; opacity:0">
+  <div class="abs" id="t12" style="left:0; right:0; top:745px; text-align:center; font-size:56px; font-weight:700; opacity:0"><b style="color:var(--gold)">বন্ধু</b> — বোঝে তোমাকে</div>
+  <div class="honest" id="h12" style="top:835px; opacity:0">
+    গল্প ও সব নাম-নম্বর ডেমো তথ্য; কোনো পাইলটের ফলাফল দেখানো হয়নি। লার্নিং পাসপোর্ট এখনো তৈরি হচ্ছে।<br>
+    <span class="en">Story, names and numbers are illustrative demo data; no pilot results are shown. Screens: Bondhu prototype, 16 Dec 2026. Learning Passport is in development.<br>Team DaruChini · BRACU AetherMIND 2026 · Video assembled with Claude Code from code-drawn scenes and real app screens</span>
+  </div>
+</section>
+
+<div id="cap"><div class="box" style="opacity:0"><div class="bn"></div><div class="ent"></div></div></div>
+</div>
+
+<script>
+'use strict';
+const SCENES = [   // [id, start, end] in seconds; neighbours overlap 0.5 s for a crossfade
+  ['s1', 0, 9.2], ['s2', 8.8, 14.4], ['s3', 14, 31.4], ['s4', 31, 45.4], ['s5', 45, 56.4], ['s6', 56, 66.4],
+  ['s7', 66, 81.4], ['s8', 81, 93.4], ['s9', 93, 112.4], ['s10', 112, 121.4], ['s11', 121, 139.4], ['s12', 139, 154]];
+const DURATION = 154;
+const CAPS = [   // [start, end, Bangla, English]
+  [0.8, 5, 'রাত ১০টা। কাল পদার্থবিজ্ঞানের পরীক্ষা, আর তাসনিম একটা অঙ্কে আটকে আছে।', "10 PM. Tasnim has a physics test tomorrow, and she is stuck on one sum."],
+  [5.2, 8.8, 'স্যারকে এখন ফোন করা যায় না। তাই সে খুলল বন্ধু।', "She can't call her teacher now. So she opens Bondhu."],
+  [14.6, 22, 'প্রশ্নটা লিখতেই বন্ধু উত্তর বলে দেয় না: আগে সূত্রটা মনে করায়, বইয়ের পৃষ্ঠা দেখায়।', 'Bondhu does not just hand over the answer: first the idea, and the textbook page.'],
+  [22.2, 30.8, 'তারপর ধাপে ধাপে সমাধান। প্রতিটা হিসাব কোডে যাচাই করা, অনুমান নয়।', 'Then the steps. Every calculation is checked in code, not guessed.'],
+  [31.6, 37.6, 'পরের প্রশ্নটা বইয়ে ছাপা। টাইপ না করে ছবি তুলল।', 'The next question is in her book. She just takes a photo.'],
+  [37.8, 45, 'বন্ধু ছবি পড়ে সংখ্যাগুলো বসিয়ে দিল। সমাধানের পর একই ধরনের নতুন প্রশ্ন, আর বোর্ডে অধ্যায়টা কতটা আসে।', 'Bondhu reads the numbers. After solving: a same-type question, and how often the chapter appears in board exams.'],
+  [45.6, 56, 'সূত্র মুখস্থ নয়। ঢাল বাড়াও, ত্বরণ কীভাবে বাড়ে নিজের চোখে দেখো।', 'No rote learning. Raise the slope and see the acceleration change.'],
+  [56.6, 66, 'কোনটা আগে পড়বে? দুর্বলতা আর বোর্ডে কতবার এসেছে, দুটো মিলিয়ে আজকের প্ল্যান।', 'What first? Her weak spots and real board-exam counts make today\'s plan.'],
+  [66.6, 73.6, 'রাতের শেষে ১০ প্রশ্নের মক পরীক্ষা। ভুলগুলোর পাশে ধাপে ধাপে সমাধান।', 'A 10-question mock exam. Each mistake comes with worked steps.'],
+  [73.8, 81, 'অগ্রগতির বার এগোল। প্রতিটি অধ্যায়ের প্রশ্নব্যাংক সবার জন্য খোলা, লগইন ছাড়াই।', 'Her progress bar moves. The question bank is open to everyone, no sign-in.'],
+  [81.6, 93, 'পরদিন স্কুল। স্কুলের পরীক্ষা, উপস্থিতি আর রিপোর্ট সব তার একই অ্যাকাউন্টে।', 'Next day at school: exams, attendance and reports, all on the same account.'],
+  [93.6, 100.4, 'শিক্ষক দেখেন পুরো ক্লাসে কে কোন টপিকে আটকে আছে।', 'Her teacher sees who is stuck on which topic, across the class.'],
+  [100.6, 106, 'তাসনিম সাহায্য চায়নি, তবু বন্ধু তাকে তুলে ধরল। শিক্ষক এক ক্লিকে পরামর্শের সময় দিলেন।', "Tasnim never asked, but Bondhu flags her. One click books a consultation."],
+  [106.2, 112, 'পরামর্শের পর নতুন প্রশ্নে পুনঃমূল্যায়ন। আগে-পরের তুলনা আসল উত্তর থেকে।', 'Then a reassessment on new questions. Before and after come from her real answers.'],
+  [112.6, 121, 'অভিভাবক পান সাপ্তাহিক সারাংশ, স্কুল বা কলেজের মাধ্যমে। ব্যক্তিগত প্রশ্ন গোপন থাকে।', 'Guardians get a weekly summary through the school or college. Private questions stay private.'],
+  [121.6, 129.6, 'স্কুল, কোচিং, প্রাইভেট শিক্ষক আর বন্ধু AI: সবাই একটি অ্যাকাউন্টে যুক্ত।', 'School, coaching, private tutors and Bondhu AI, all connected to one account.'],
+  [129.8, 139, 'দুই জায়গাতেই "সমান্তরাল রোধ"-এ কম নম্বর? লার্নিং পাসপোর্ট ধরে ফেলে।', 'Low on parallel resistors in two places? The Learning Passport catches it.'],
+  [140, 147.6, 'প্রতিটি ভুলই বোঝার একটি সুযোগ।', 'Every mistake is a chance to understand.'],
+];
+const SFX = [];   // times of small "pop" sounds, read by tools/render.cjs for the soundtrack
+
+// ---------- tiny deterministic animation helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = { lin: t => t, out: t => 1 - Math.pow(1 - t, 3), io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  back: t => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); } };
+const prog = (t, a, b, e = 'io') => ease[e](clamp((t - a) / (b - a)));
+// keyframes [[time, value], ...] -> value at t (eased between keys)
+function kf(t, keys, e = 'io') {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    const [t0, v0] = keys[i - 1], [t1, v1] = keys[i];
+    const p = ease[e](clamp((t - t0) / (t1 - t0)));
+    return Array.isArray(v0) ? v0.map((x, j) => x + (v1[j] - x) * p) : v0 + (v1 - v0) * p;
+  }
+  return keys[keys.length - 1][1];
+}
+const $ = id => document.getElementById(id);
+const op = (id, v) => { $(id).style.opacity = v; };
+// fade in at a, out at b (0.45 s each)
+const win = (t, a, b, f = .45) => Math.min(prog(t, a, a + f, 'out'), 1 - prog(t, b - f, b, 'io'));
+// a callout or ring that pops in at a and stays until b
+function pop(id, t, a, b = 999) {
+  const v = win(t, a, b), el = $(id);
+  el.style.opacity = v;
+  const s = .92 + .08 * ease.back(clamp((t - a) / .5));
+  el.style.transform = `translateY(${(1 - prog(t, a, a + .5, 'out')) * 18}px) scale(${t < a ? .92 : s})`;
+}
+function ring(id, t, a, b) {
+  const v = win(t, a, b, .3), el = $(id);
+  el.style.opacity = v;
+  el.style.transform = `scale(${1.15 - .15 * prog(t, a, a + .4, 'out')})`;
+}
+// camera over a 1600x1000 css-px screen shown in a 1200x750 view: focus point (cx, cy) at zoom z
+const K = 0.75;
+function cam(id, t, keys) {
+  const [cx, cy, z] = kf(t, keys);
+  const s = K * z;
+  let tx = 600 - cx * s, ty = 375 - cy * s;
+  tx = Math.min(0, Math.max(1200 - 1600 * s, tx)); ty = Math.min(0, Math.max(750 - 1000 * s, ty));
+  $(id).style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+}
+function sfx(...ts) { ts.forEach(x => SFX.push(x)); }
+
+// ---------- scenes (lt = seconds since the scene started) ----------
+const DRAW = {
+  s1(lt) {
+    const zoom = 1 + .05 * prog(lt, 0, 9, 'lin');
+    $('s1').style.transform = `scale(${zoom})`; $('s1').style.transformOrigin = '50% 60%';
+    const th = win(lt, 1.6, 6.2);
+    $('thought').style.opacity = th; $('thought').style.transform = `translateY(${-10 * Math.sin(lt * 2)}px) scale(${.8 + .2 * prog(lt, 1.6, 2.2, 'out')})`;
+    const on = prog(lt, 5.8, 6.4, 'out');
+    $('phoneGlow').setAttribute('opacity', on); $('phoneScreen').setAttribute('fill', on > .5 ? '#4f46e5' : '#1f2937');
+    $('tasnim').setAttribute('transform', `translate(930,${420 - 6 * Math.sin(lt * 1.3)}) rotate(${-3 * prog(lt, 6, 7.5)})`);
+    $('mouthHappy').setAttribute('opacity', prog(lt, 6.6, 7.2)); $('mouthSad').setAttribute('opacity', 1 - prog(lt, 6.6, 7.2));
+    $('browL').setAttribute('d', `M-52 ${44 + 8 * prog(lt, 6.6, 7.2)} L-14 ${50 - 4 * prog(lt, 6.6, 7.2)}`);
+    $('browR').setAttribute('d', `M52 ${44 + 8 * prog(lt, 6.6, 7.2)} L14 ${50 - 4 * prog(lt, 6.6, 7.2)}`);
+    const blink = (lt % 3.1) > 2.95 ? .1 : 1; $('eyes').setAttribute('transform', `translate(0,${72 * (1 - blink)}) scale(1,${blink})`);
+  },
+  s2(lt) {
+    const s = .6 + .4 * ease.back(clamp(lt / .9));
+    $('logo').style.transform = `scale(${lt < 0 ? .6 : s}) rotate(${(1 - prog(lt, 0, .9, 'out')) * -8}deg)`;
+    $('logo').style.opacity = prog(lt, 0, .5);
+    pop('t2a', lt, .8); pop('t2b', lt, 1.6);
+  },
+  s3(lt) {
+    cam('st3', lt, [[0, [800, 500, 1]], [1.2, [800, 500, 1]], [2.6, [1100, 270, 1.6]], [6, [1100, 270, 1.6]], [7.4, [1050, 480, 1.45]], [8.3, [1050, 480, 1.45]],
+      [9, [930, 470, 1.35]], [17.4, [930, 470, 1.35]]]);
+    op('i3b', prog(lt, 8.4, 9));
+    ring('r3a', lt, 2.8, 6.2); ring('r3b', lt, 5.2, 8.2); ring('r3c', lt, 10.6, 17);
+    pop('c3a', lt, 3.2); pop('c3b', lt, 6); pop('c3c', lt, 10.8);
+  },
+  s4(lt) {
+    const ph = $('phoneBig');
+    ph.style.opacity = 1 - prog(lt, 5.6, 6.3);
+    ph.style.transform = `translateY(${(1 - prog(lt, 0, 1, 'out')) * 120}px) rotate(${-4 + 4 * prog(lt, 0, 1.5)}deg)`;
+    op('flash', win(lt, 3.6, 4.4, .2) * .9);
+    $('dev4').style.opacity = prog(lt, 5.4, 6.2);
+    cam('st4', lt, [[0, [900, 620, 1.55]], [8.6, [900, 620, 1.55]], [9.3, [1000, 330, 1.2]], [10.4, [1000, 330, 1.2]], [11.1, [940, 400, 1.45]], [14.4, [940, 400, 1.45]]]);
+    op('i4b', prog(lt, 8.5, 9.1)); op('i4c', prog(lt, 10.6, 11.2));
+    ring('r4a', lt, 6.6, 8.6); ring('r4b', lt, 11.6, 14.2);
+    pop('c4a', lt, 6.6); pop('c4b', lt, 10.9); pop('c4c', lt, 11.8);
+  },
+  s5(lt) {
+    cam('st5', lt, [[0, [935, 470, 1.15]], [7, [935, 470, 1.15]], [7.6, [935, 440, 1.15]], [11.4, [935, 440, 1.15]]]);
+    op('i5b', prog(lt, 3.2, 3.6)); op('i5c', prog(lt, 5, 5.4)); op('i5d', prog(lt, 7.2, 7.8));
+    ring('r5a', lt, 2.2, 7);
+    // the pointer drags the angle slider (stage coords): 20° -> 35° -> 50°
+    const c = $('cur5'); c.style.opacity = win(lt, 1, 6.6, .3);
+    const x = kf(lt, [[1.2, 760], [2.2, 822], [3.3, 877], [4, 877], [5.1, 932]]);
+    c.style.left = x + 'px'; c.style.top = (kf(lt, [[1, 460], [2.2, 383]])) + 'px';
+    pop('c5a', lt, 1.4); pop('c5b', lt, 7.4);
+  },
+  s6(lt) {
+    cam('st6', lt, [[0, [900, 420, 1.05]], [1.2, [900, 420, 1.05]], [2.4, [870, 330, 1.35]], [5.6, [870, 330, 1.35]], [6.2, [700, 470, 1.35]], [10.4, [700, 470, 1.35]]]);
+    op('i6b', prog(lt, 5.4, 6));
+    ring('r6a', lt, 2.6, 5.4); ring('r6b', lt, 6.8, 10.2);
+    pop('c6a', lt, 2.4); pop('c6b', lt, 6.6);
+  },
+  s7(lt) {
+    cam('st7', lt, [[0, [800, 500, 1]], [3.2, [800, 500, 1]], [3.8, [800, 360, 1.3]], [7, [800, 360, 1.3]], [7.6, [800, 280, 1.3]], [11, [800, 280, 1.3]], [11.6, [800, 420, 1.25]], [15.4, [800, 420, 1.25]]]);
+    op('i7b', prog(lt, 3.1, 3.7)); op('i7c', prog(lt, 7.4, 8)); op('i7d', prog(lt, 11.3, 11.9));
+    ring('r7a', lt, 8.2, 11);
+    pop('c7a', lt, .8); pop('c7b', lt, 7.8); pop('c7c', lt, 11.8);
+  },
+  s8(lt) {
+    cam('st8', lt, [[0, [1000, 450, 1]], [1.4, [1000, 450, 1]], [2.6, [870, 330, 1.25]], [5.4, [870, 330, 1.25]], [6.4, [560, 640, 1.4]], [9.4, [560, 640, 1.4]], [10, [800, 400, 1]], [12.4, [800, 400, 1]]]);
+    op('i8b', prog(lt, 9.4, 10));
+    ring('r8a', lt, 6.8, 9.2);
+    pop('c8a', lt, 1.2); pop('c8b', lt, 6.6);
+  },
+  s9(lt) {
+    cam('st9', lt, [[0, [870, 280, 1.15]], [6.6, [870, 280, 1.15]], [7.2, [870, 400, 1.35]], [12.6, [870, 400, 1.35]], [13.2, [870, 740, 1.35]], [19.4, [870, 740, 1.35]]]);
+    op('i9b', prog(lt, 6.6, 7.2)); op('i9c', prog(lt, 12.6, 13.2));
+    $('url9').textContent = lt < 6.9 ? 'bondhu · /college' : lt < 12.9 ? 'bondhu · /teacher' : 'bondhu · /college · reassessment';
+    ring('r9a', lt, 8.6, 12.4); ring('r9b', lt, 14, 19);
+    pop('c9a', lt, 1); pop('c9b', lt, 7.6); pop('c9c', lt, 13.4);
+  },
+  s10(lt) {
+    cam('st10', lt, [[0, [900, 380, 1]], [1, [900, 380, 1]], [2.2, [700, 330, 1.3]], [9.4, [700, 330, 1.3]]]);
+    ring('r10a', lt, 2.6, 9);
+    pop('c10a', lt, 1.2); pop('c10b', lt, 4.4);
+  },
+  s11(lt) {
+    const out = prog(lt, 8.2, 8.9);
+    pop('hub', lt, .3); $('hub').style.opacity = win(lt, .3, 8.9);
+    ['l1', 'l2', 'l3', 'l4', 'l5'].forEach((id, i) => {
+      const p = prog(lt, 1 + i * .55, 1.8 + i * .55, 'out'); const el = $(id);
+      el.style.strokeDasharray = '10 10'; el.style.strokeDashoffset = -lt * 30; el.style.opacity = p * (1 - out);
+    });
+    ['n1', 'n2', 'n3', 'n4', 'n5'].forEach((id, i) => { pop(id, lt, 1.2 + i * .55, 8.9); });
+    $('dev11').style.opacity = prog(lt, 8.6, 9.3);
+    cam('st11', lt, [[8.6, [900, 400, 1]], [9.8, [900, 400, 1]], [10.8, [860, 330, 1.35]], [18.4, [860, 330, 1.35]]]);
+    ring('r11a', lt, 11, 17.8);
+    pop('c11a', lt, 9.8); pop('c11b', lt, 11.4); pop('c11c', lt, 13.6); op('tag11', prog(lt, 9.4, 10));
+  },
+  s12(lt) {
+    $('sun').style.transform = `translateY(${prog(lt, 0, 6, 'out') * 140}px)`;
+    for (let i = 1; i <= 10; i++) pop('p' + i, lt, .4 + i * .32, 8.2);
+    pop('logo12', lt, 8.4); pop('t12', lt, 8.8); pop('h12', lt, 9.6);
+    $('recap').style.transform = `translateY(${-prog(lt, 7.8, 8.6) * 180}px)`;
+  },
+};
+// pop sounds: callouts, nodes and tiles
+sfx(14 + 3.2, 14 + 6, 14 + 10.8, 31 + 4, 31 + 6.6, 31 + 10.9, 31 + 11.8, 45 + 1.4, 45 + 7.4, 56 + 2.4, 56 + 6.6, 66 + .8, 66 + 7.8, 66 + 11.8,
+    81 + 1.2, 81 + 6.6, 93 + 1, 93 + 7.6, 93 + 13.4, 112 + 1.2, 112 + 4.4, 121 + 9.8, 121 + 11.4, 121 + 13.6, 9.6, 147.4);
+for (let i = 0; i < 5; i++) SFX.push(121 + 1.2 + i * .55);
+for (let i = 1; i <= 10; i++) SFX.push(139 + .4 + i * .32);
+
+function seek(t) {
+  for (const [id, a, b] of SCENES) {
+    const el = $(id), v = Math.min(prog(t, a, a + .5, 'lin'), 1 - prog(t, b - .5, b, 'lin'));
+    const vis = (a === 0 ? t < b : v > 0) || (b === DURATION && t >= a);
+    el.style.opacity = a === 0 ? 1 - prog(t, b - .5, b, 'lin') : (b === DURATION ? prog(t, a, a + .5, 'lin') : v);
+    el.style.display = (t >= a - .01 && t <= b + .01) ? 'block' : 'none';
+    if (el.style.display === 'block') DRAW[id](t - a);
+  }
+  const c = CAPS.find(([a, b]) => t >= a && t < b);
+  const box = document.querySelector('#cap .box');
+  if (c) {
+    if (box.dataset.k !== String(c[0])) { box.dataset.k = c[0]; box.querySelector('.bn').textContent = c[2]; box.querySelector('.ent').textContent = c[3]; }
+    box.style.opacity = win(t, c[0], c[1], .3);
+  } else box.style.opacity = 0;
+  const end = prog(t, DURATION - 1.2, DURATION, 'lin');
+  $('film').style.filter = end > 0 ? `brightness(${1 - end})` : '';
+}
+window.seek = seek; window.DURATION = DURATION; window.SFX = SFX; window.CAPS = CAPS;
+seek(0);
+if (location.search.includes('play')) { const t0 = performance.now(); const loop = () => { const t = (performance.now() - t0) / 1000; seek(t % DURATION); requestAnimationFrame(loop); }; loop(); }
+</script>
+</body>
+</html>

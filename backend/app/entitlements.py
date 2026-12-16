@@ -9,9 +9,9 @@ TEACHER_PLANS = {
     "free": {
         "label_bn": "ফ্রি শিক্ষক",
         "label_en": "Free Teacher",
-        "max_independent_students": 5,
-        "batches": False,
-        "homework": False,
+        "max_independent_students": 15,
+        "batches": True,
+        "homework": True,
         "advanced_analytics": False,
         "consultations": True,
         "targeted_reassessment": False,
@@ -19,7 +19,7 @@ TEACHER_PLANS = {
     "basic": {
         "label_bn": "টিচার বেসিক",
         "label_en": "Teacher Basic",
-        "max_independent_students": 30,
+        "max_independent_students": 50,
         "batches": True,
         "homework": True,
         "advanced_analytics": True,
@@ -29,7 +29,7 @@ TEACHER_PLANS = {
     "pro": {
         "label_bn": "টিচার প্রো",
         "label_en": "Teacher Pro",
-        "max_independent_students": 100,
+        "max_independent_students": 150,
         "batches": True,
         "homework": True,
         "advanced_analytics": True,
@@ -38,7 +38,11 @@ TEACHER_PLANS = {
     },
 }
 
+TEACHER_PLANS["coaching"] = dict(TEACHER_PLANS["pro"], label_bn="কোচিং", label_en="Coaching")
+
 STUDENT_PLANS = {
+    "lite": {"free_explanations": 3, "ai_solutions": True},
+    "plus": {"free_explanations": 999999, "ai_solutions": True},
     "free": {"free_explanations": 3, "ai_solutions": False},
     "private": {"free_explanations": 999999, "ai_solutions": True},
     "family": {"free_explanations": 999999, "ai_solutions": True},

@@ -2,11 +2,11 @@
 import os
 from pathlib import Path
 
-from .. import creative, theory
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from .. import creative, theory, meter
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from .. import bookq, figure_bank, hsc_books, importance, llm, ocr, search, solvers, tutor, understand
+from .. import bookq, diagram_cv, figure_bank, hsc_books, importance, llm, ocr, search, solvers, tutor, understand
 from ..auth import current_user
 from ..config import settings
 from ..db import get_db
@@ -414,7 +414,7 @@ def _save(db: Session, user: User, text: str, lang: str, body: dict, chunk: Nctb
     return {"doubt_id": d.id, **body}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(meter.personal)])
 def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     text = body.text.strip()
     target = bookq.language_switch(text)
@@ -429,7 +429,7 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     return answer_question(db, user, text, body.language)
 
 
-@router.post("/recompute")
+@router.post("/recompute", dependencies=[Depends(meter.personal)])
 def recompute(body: RecomputeIn, user: User = Depends(current_user)):
     """A student changed a given value in an answer: solve the edited question again with the same checked
     solver (rules only, no AI, nothing saved). ok is False, with a reason, when the new values do not give an
@@ -451,7 +451,7 @@ def recompute(body: RecomputeIn, user: User = Depends(current_user)):
     return out
 
 
-@router.post("/creative")
+@router.post("/creative", dependencies=[Depends(meter.personal)])
 def ask_creative(body: AskIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """A whole creative question (stem + ক/খ/গ/ঘ) in one go. Single parts also work through POST /ask."""
     text = body.text.strip()
@@ -466,7 +466,7 @@ def _creative(db: Session, user: User, text: str, force_lang: str | None) -> dic
     return creative.answer(text, lambda t: answer_question(db, user, t, lang, subject_hint=hint))
 
 
-@router.post("/photo")
+@router.post("/photo", dependencies=[Depends(meter.personal)])
 async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_db)):
     if image.content_type not in ("image/jpeg", "image/png", "image/webp"):
         raise HTTPException(415, "Send a JPG, PNG or WEBP photo")
@@ -480,7 +480,7 @@ async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_
     return {"read_text": got["text"], "ocr_engine": got["engine"], **answer_question(db, user, got["text"])}
 
 
-@router.post("/photo/read")
+@router.post("/photo/read", dependencies=[Depends(meter.personal)])
 async def read_photo(image: UploadFile = File(...), user: User = Depends(current_user)):
     """Only read the photo; the app shows the text so the student can fix it, then sends it to POST /ask."""
     if image.content_type not in PHOTO_TYPES:
@@ -557,3 +557,15 @@ def report(doubt_id: int, user: User = Depends(current_user), db: Session = Depe
     db.commit()
     return {"flagged": True, "message": "ধন্যবাদ! একজন শিক্ষক এটা দেখবেন।" if user.language == "bn" else
             "Thanks! A teacher will look at this."}
+
+
+@router.post("/diagram", dependencies=[Depends(meter.personal)])
+async def ask_diagram(
+    file: UploadFile = File(...),
+    hint: str = Form(""),
+    user: User = Depends(current_user),
+):
+    data = await file.read()
+    if len(data) > 6 * 1024 * 1024:
+        raise HTTPException(413, "Diagram image is too large (max 6 MB)")
+    return diagram_cv.analyze_diagram(data, hint_text=hint, mime=file.content_type or "image/png")

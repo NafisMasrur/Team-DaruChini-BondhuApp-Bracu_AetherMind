@@ -4,6 +4,7 @@ Every number is a real count of creative questions in real SSC board papers, by 
 printed. Subjects without such tags are reported as not counted, never guessed.
 """
 import json
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
@@ -60,3 +61,49 @@ def summary() -> dict:
     d = data()
     return {"method_bn": d.get("method_bn"), "method_en": d.get("method_en"), "levels": d.get("levels"),
             "subjects": d["subjects"], "not_counted": d.get("not_counted", [])}
+
+
+def board_evidence(subject, items, sections=None):
+    """Use one unambiguous SSC chapter only. Never infer a topic frequency from chapter tags."""
+    subject = SUBJECT_ALIASES.get(subject, subject)
+    src = data()["subjects"].get(subject)
+    if not src or src["source"]["level"] != "SSC":
+        return None
+
+    def key(value):
+        return " ".join(unicodedata.normalize("NFC", value or "").casefold().split())
+
+    names = {key(r[k]): r["no"] for r in src["chapters"] for k in ("name_bn", "name_en", "chapter")
+             if r.get(k)}
+    numbers = set()
+    for item in items:
+        level = (item.get("level") or "").strip().upper()
+        if level and level != "SSC":
+            return None
+        if sections is not None:
+            section = sections.get(item.get("section_id"))
+            if not section or key(section.klass) not in {"9", "10", "৯", "১০", "ix", "x", "ssc", "নবম", "দশম"}:
+                return None
+        elif not level:
+            return None
+        no = item.get("chapter_no")
+        if no is not None:
+            if not str(no).isdecimal():
+                return None
+            numbers.add(int(no))
+        matched = names.get(key(item.get("chapter")))
+        if matched:
+            numbers.add(matched)
+        if not matched and no is None:
+            return None
+    if len(numbers) != 1:
+        return None
+    row = chapter(subject, numbers.pop())
+    if not row or not row.get("in_current_syllabus"):
+        return None
+    return {k: row[k] for k in ("no", "name_bn", "name_en", "weight", "sentence_bn", "sentence_en",
+                                 "level", "cq", "board_count", "board_total", "source")}
+
+
+def priority_score(gaps, board):
+    return round(sum(gaps) * (board["weight"] if board else 1.0), 2)

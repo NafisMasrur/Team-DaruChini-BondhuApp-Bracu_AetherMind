@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import teacher_weakness, topic_bank, weakness
+from .. import intervention_engine, teacher_weakness, theory_grader, topic_bank, weakness
 from ..academic_models import Notification
 from ..auth import current_user
 from ..db import get_db
@@ -817,3 +817,66 @@ def submit_teacher_assignment(aid: int, body: AssignmentSubmitIn, user: User = D
     _notify(db, a.teacher_id, "assignment_submitted", f"{user.name} '{a.title}' সম্পন্ন করেছে", f"স্কোর: {score}/{a.total} ({after}%)", "teacher_assignment", a.id)
     db.commit()
     return {"score": score, "total": a.total, "after_mastery": after, "before_mastery": a.before_mastery}
+
+
+# ---------------------------------------------------------------- non-LLM intelligence endpoints
+
+class TheorySuggestIn(BaseModel):
+    answer_text: str = ""
+    model_answer: str = ""
+    rubric: list[dict | str] | None = None
+    max_marks: float = 2.0
+    keywords: list[str] | None = None
+
+
+class MistakeExplainIn(BaseModel):
+    question: dict
+    chosen_index: int | None = None
+    student_history: dict | None = None
+    lang: str = "bn"
+
+
+@router.get("/teacher/recommendations")
+def get_teacher_recommendations(
+    batch_id: int | None = None,
+    subject: str | None = None,
+    ctx: tuple[User, TeacherProfile] = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    user, _ = ctx
+    return {"recommendations": intervention_engine.teacher_recommendations(db, user.id, batch_id=batch_id, subject=subject)}
+
+
+@router.get("/teacher/class-analysis")
+def get_teacher_class_analysis(
+    batch_id: int | None = None,
+    subject: str | None = None,
+    ctx: tuple[User, TeacherProfile] = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    user, _ = ctx
+    return intervention_engine.class_analysis(db, user.id, batch_id=batch_id, subject=subject)
+
+
+@router.post("/teacher/cq/auto-suggest")
+def cq_auto_suggest(
+    body: TheorySuggestIn,
+    ctx: tuple[User, TeacherProfile] = Depends(require_teacher),
+):
+    return theory_grader.grade_theory_answer(
+        answer_text=body.answer_text,
+        model_answer=body.model_answer,
+        rubric=body.rubric,
+        max_marks=body.max_marks,
+        keywords=body.keywords,
+    )
+
+
+@router.post("/explain/mistake")
+def explain_mistake(body: MistakeExplainIn, user: User = Depends(current_user)):
+    return intervention_engine.personalized_explanation(
+        question=body.question,
+        chosen_index=body.chosen_index,
+        student_history=body.student_history,
+        lang=body.lang or user.language or "bn",
+    )

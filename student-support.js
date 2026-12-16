@@ -213,6 +213,28 @@ window.StudentSupport = (ctx) => {
     const head = el('div', 'row between', '<p class="tight">শিক্ষকের কাছে প্রশ্ন, পরামর্শ সেশন আর শিক্ষকের দেওয়া অনুশীলন সব এক জায়গায়।</p>');
     head.append(btn('+ নতুন অনুরোধ', () => helpDialog({}), 'small'));
     wrap.append(head);
+    const hours = await api(`/campus/${cid()}/hours`);
+    if (hours.length) {
+      const form = el('form','card',`<h3>শিক্ষকের সঙ্গে ৩০ মিনিট</h3>
+        <label>শিক্ষক ও সময়<select name="hour">${hours.map(h => `<option value="${h.id}">${esc(h.teacher)} · ${esc(when(h.starts_at))}</option>`).join('')}</select></label>
+        <label>বিষয়<select name="subject"></select></label><label>কোন টপিকে সাহায্য চাও?<input name="topic" required maxlength="120"></label>
+        <p>শিক্ষক সময় নিশ্চিত করলে বা বদলালে এখানে জানতে পারবে।</p><button>অনুরোধ পাঠাও</button>`);
+      form.hour.onchange = () => {
+        const subs = hours.find(h => h.id === Number(form.hour.value)).subjects;
+        form.subject.replaceChildren(...(subs.includes('') ? Object.keys(Portal.SUBJECT) : subs).map(s => new Option(S.subj(s), s)));
+      };
+      form.hour.onchange();
+      form.onsubmit = safe(async e => {
+        e.preventDefault();
+        const topic = form.topic.value.trim();
+        if (!topic) return toast('টপিক লিখো।');
+        await api(`/campus/${cid()}/help-requests`, 'POST', {hour_id:Number(form.hour.value),
+          subject:form.subject.value, scope:'topic', topic, reasons:['consultation'], wants:['individual']});
+        toast('শিক্ষকের কাছে সময় চেয়েছ।');
+        wrap.replaceWith(await supportPanel());
+      });
+      wrap.append(form);
+    }
 
     const todo = tasks.filter(a => a.status !== 'submitted');
     wrap.append(el('h3', '', `শিক্ষকের দেওয়া অনুশীলন ও পুনঃমূল্যায়ন (${bn(tasks.length)})`));

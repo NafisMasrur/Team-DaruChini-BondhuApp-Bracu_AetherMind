@@ -311,10 +311,42 @@ def _variants(image: bytes, folder: Path) -> list[Path]:
         save(f"clean{w}", width(flat, w).filter(ImageFilter.UnsharpMask(radius=2, percent=120, threshold=3)))
     bw = width(flat, 2400).point(lambda p: 255 if p > 170 else 0)
     save("bw2400", bw)
+    hw = handwriting_clean(width(flat, 2100))
+    if hw is not None:
+        save("hw2100", hw)
     pad = Image.new("L", (img.width + img.height * 2, img.height * 3), 255)
     pad.paste(img, (img.height, img.height))
     save("padded", pad)
     return out
+
+
+def handwriting_clean(img_gray):
+    """Offline OpenCV preprocessing for handwritten notebook photos:
+    adaptive thresholding + horizontal ruled-line removal + gentle stroke connection."""
+    try:
+        import cv2
+        import numpy as np
+        from PIL import Image
+    except Exception:
+        return None
+    arr = np.array(img_gray.convert("L"))
+    if arr.size == 0:
+        return None
+    # Invert binary so ink is white (255) on black (0)
+    inv = cv2.adaptiveThreshold(
+        arr, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 11
+    )
+    # Detect and subtract long horizontal ruled notebook lines
+    line_w = max(40, arr.shape[1] // 12)
+    horiz_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (line_w, 1))
+    detected_lines = cv2.morphologyEx(inv, cv2.MORPH_OPEN, horiz_kernel, iterations=1)
+    cleaned = cv2.subtract(inv, detected_lines)
+    # Slightly close/thicken pen strokes for cleaner OCR recognition
+    stroke_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2, 2))
+    cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_CLOSE, stroke_kernel, iterations=1)
+    # Invert back to dark ink on white background
+    out = 255 - cleaned
+    return Image.fromarray(out, mode="L")
 
 
 def _deskew(img):

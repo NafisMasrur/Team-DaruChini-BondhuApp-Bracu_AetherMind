@@ -39,9 +39,13 @@ def provider_status():
 
 
 def _post(url: str, body: dict, timeout: float = 30.0) -> dict:
+    from . import meter
+    meter.reserve()
     r = httpx.post(url, json=body, headers={"x-goog-api-key": settings.gemini_api_key}, timeout=timeout)
     r.raise_for_status()
-    return r.json()
+    result = r.json()
+    meter.record(result, url.endswith(":embedContent"))
+    return result
 
 
 def _text_of(resp: dict) -> str:

@@ -80,6 +80,7 @@ def collect_teacher(
             if subject and q_subj != subject:
                 continue
             q_copy = dict(qq)
+            q_copy["level"] = e.level
             q_copy.setdefault("subject", e.subject)
             q_copy.setdefault("chapter", e.chapter or e.topic)
             q_copy.setdefault("topic", e.topic)

@@ -1,0 +1,6 @@
+node_modules/
+explore/
+out/stills/
+out/*.log
+out/video-silent.mp4
+out/music.wav

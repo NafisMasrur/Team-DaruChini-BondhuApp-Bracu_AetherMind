@@ -1,0 +1,21 @@
+const {chromium} = require('playwright-core');
+const BASE='http://127.0.0.1:8044', OUT='explore';
+(async () => {
+  const b = await chromium.launch({executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+  const p = await b.newPage({viewport: {width: 1600, height: 1000}});
+  p.on('pageerror', e=>console.log('ERR', e.message));
+  await p.goto(BASE + '/app', {waitUntil: 'networkidle'}); await p.waitForTimeout(2500);
+  await p.click('text=লগইন ছাড়াই ঘুরে দেখুন'); await p.waitForTimeout(1000);
+  await p.screenshot({path: OUT+'/app0b.png'});
+  await p.click('#btnSkipHome'); await p.waitForTimeout(2000);
+  await p.screenshot({path: OUT+'/app1-home.png'});
+  await p.click('.sb-item[data-view="voice"]'); await p.waitForTimeout(1500);
+  await p.fill('#inpTextDoubt', 'একটি রোধের দুই প্রান্তে 12 V বিভব পার্থক্য দিলে 3 A তড়িৎ প্রবাহিত হয়। রোধ কত?');
+  await p.click('#btnSendDoubt'); await p.waitForTimeout(9000);
+  await p.screenshot({path: OUT+'/app2-chat.png'});
+  await p.click('#btnSnapCamera'); await p.waitForTimeout(1200);
+  await p.screenshot({path: OUT+'/app3-snap.png'});
+  await p.click('#btnSnapSampleTrig'); await p.waitForTimeout(9000);
+  await p.screenshot({path: OUT+'/app4-snapres.png'});
+  await b.close();
+})();

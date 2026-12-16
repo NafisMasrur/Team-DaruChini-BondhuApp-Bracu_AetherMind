@@ -28,7 +28,7 @@ from ..models import User
 
 router = APIRouter(prefix='/campus', tags=['institutions'])
 
-PAID_PLANS = ('private', 'family')
+PAID_PLANS = ('private', 'family', 'premium', 'plus')
 CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # no 0/O, 1/I: codes are read aloud and copied by hand
 SIMS = Literal['trig_height', 'mole_mass', 'incline', 'motion', 'freefall', 'ohm', 'quadratic']
 
@@ -136,6 +136,7 @@ class Item(BaseModel):
 
 
 class ExamIn(BaseModel):
+    paper: bool = False
     title: str = Field(min_length=2, max_length=120)
     section_id: int | None = None
     classroom: str = Field(default='', max_length=80)  # legacy free-text class; use section_id
@@ -336,7 +337,8 @@ def credits(db, user) -> dict:
     spent = list(db.scalars(select(RecoveryCredit).where(RecoveryCredit.user_id == user.id)))
     used = sum(1 for c in spent if c.created_at >= period_start())
     paid = user.plan in PAID_PLANS
-    return dict(free_total=settings.free_help_credits, used=used, remaining=max(0, settings.free_help_credits - used),
+    from ..meter import summary
+    return dict(ai=summary(db, user), free_total=settings.free_help_credits, used=used, remaining=max(0, settings.free_help_credits - used),
                 reset=settings.free_help_reset, paid=paid, ever=len(spent))
 
 
@@ -624,6 +626,7 @@ def exams(campus_id: int, user: User = Depends(current_user), db: Session = Depe
             if allowed is not None and e.section_id not in allowed:
                 continue
             item = public_exam(e, secs.get(e.section_id))
+            item['offline_mcq'] = bool(e.section_id) and all(q.get('kind') != 'cq' for q in e.questions)
             item['submitted'] = db.scalar(select(func.count()).select_from(CampusSitting).where(
                 CampusSitting.exam_id == e.id, CampusSitting.submitted_at.is_not(None)))
             out.append(item)
@@ -650,7 +653,10 @@ def exams(campus_id: int, user: User = Depends(current_user), db: Session = Depe
 def publish(campus_id: int, body: ExamIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c, role = staff_campus(db, campus_id, user)
     active(c)
-    if body.closes_at <= time.time():
+    if body.paper:
+        if not body.section_id or body.closes_at > time.time() or any(q.kind == 'cq' for q in body.questions):
+            raise HTTPException(422, 'শেষ হওয়া সেকশনভিত্তিক MCQ পরীক্ষার সময় দিন।')
+    elif body.closes_at <= time.time():
         raise HTTPException(422, 'Exam already closed')
     section = None
     if body.section_id is not None:
@@ -658,12 +664,40 @@ def publish(campus_id: int, body: ExamIn, user: User = Depends(current_user), db
         check_section(allowed_sections(db, c, user, role), section.id)
     elif role != 'admin':
         raise HTTPException(403, 'Choose one of your sections')
-    data = body.model_dump()
+    data = body.model_dump(exclude={'paper'})
     data['classroom'] = label(section) if section else body.classroom.strip()
     e = CampusExam(campus_id=c.id, **data)
     db.add(e)
     db.commit()
     return public_exam(e, section)
+
+
+@router.post('/{campus_id}/exams/{exam_id}/offline/{student_id}', status_code=201)
+def offline_answers(campus_id: int, exam_id: int, student_id: int, body: Answers,
+                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c, role = staff_campus(db, campus_id, user)
+    e = db.get(CampusExam, exam_id)
+    if not e or e.campus_id != c.id or not e.section_id:
+        raise HTTPException(404, 'Section exam not found')
+    check_section(allowed_sections(db, c, user, role), e.section_id)
+    m = membership(db, campus_id, student_id)
+    if not m or m.status != 'active' or not exam_visible_to(e, m):
+        raise HTTPException(404, 'Student not enrolled in this section')
+    if phase(e) != 'completed' or any(q.get('kind') == 'cq' for q in e.questions):
+        raise HTTPException(422, 'Only closed MCQ exams accept paper answers')
+    if not body.answers or any(key not in {str(i) for i in range(len(e.questions))}
+                               or not 0 <= value < len(e.questions[int(key)]['options'])
+                               for key, value in body.answers.items()):
+        raise HTTPException(422, 'Check the answer numbers and options')
+    sitting = CampusSitting(exam_id=e.id, user_id=student_id, deadline=e.closes_at, answers=body.answers)
+    finish(sitting, e)
+    db.add(sitting)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'এই শিক্ষার্থীর উত্তর আগে থেকেই আছে।')
+    return dict(id=sitting.id, score=sum(r['outcome'] == 'correct' for r in sitting.result))
 
 
 @router.get('/{campus_id}/exams/{exam_id}/results')

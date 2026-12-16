@@ -8,7 +8,7 @@ from . import features, llm, teacher_models  # noqa: F401
 from .config import settings
 from .db import Base, engine
 from .campus_models import upgrade_schema
-from .routers import account, ask, check, math, plan, practice, report
+from .routers import operations, account, ask, check, math, plan, practice, report
 from .routers import academic, campus, demo, misread, teacher_auth, teacher_support, teacher_work, tutor, passport
 
 logging.basicConfig(level=logging.INFO)
@@ -28,6 +28,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_cr
 for r in (account, check, plan, practice, ask, math, report, campus, academic, misread, teacher_auth, teacher_work, teacher_support, demo, tutor, passport):
     app.include_router(r.router)
 app.include_router(academic.notes_router)
+app.include_router(operations.router)
 # Optional features (spaced review, XP, heatmap, custom exam): mounted if their module exists,
 # answering only while their FEATURE_<NAME> switch is on.
 for _mod in features.installed().values():

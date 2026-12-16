@@ -160,3 +160,14 @@ class SharedPractice(Base):
     total: Mapped[int] = mapped_column(Integer)
     taken_at: Mapped[float] = mapped_column(Float)
     shared_at: Mapped[float] = mapped_column(Float)
+
+
+class OfficeHour(Base):
+    """One teacher offers a 30 minute interval, shared across their sections."""
+    __tablename__ = 'office_hours'
+    __table_args__ = (UniqueConstraint('teacher_id', 'starts_at'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campus_id: Mapped[int] = mapped_column(ForeignKey('campuses.id'))
+    teacher_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    starts_at: Mapped[int]
+    request_id: Mapped[int | None] = mapped_column(nullable=True, unique=True)
