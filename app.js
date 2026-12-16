@@ -5413,7 +5413,7 @@
     state.view = 'reports';
     state.reportSeg = 'coaching';
     document.getElementById('motionSplash').classList.add('hidden');
-  } else if (['welcome', 'diag', 'home', 'voice', 'reports', 'more', 'chat'].includes(h)) {
+  } else if (['welcome', 'diag', 'home', 'voice', 'reports', 'more', 'chat', 'mistakes', 'checkin'].includes(h)) {
     state.view = h === 'chat' ? 'voice' : h;
     document.getElementById('motionSplash').classList.add('hidden');
   } else {

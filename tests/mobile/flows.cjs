@@ -160,8 +160,13 @@ const noPageScroll = async p => { const d = await p.evaluate(() => [document.doc
   await check('teacher portal 375: compact header, bottom bar, no sideways scroll', async () => {
     const p = await page(browser, 'tutor');
     await p.goto(BASE + '/teacher', {waitUntil: 'networkidle'});
-    await p.waitForSelector('#bottomNav .more');
+    await p.waitForSelector('#bottomNav .nav-item');
     await noPageScroll(p);
+    // every item of the bottom bar is fully on screen (the old five-item bar pushed "আরও" off the right edge);
+    // the full menu stays one tap away through the "মেনু" button
+    const off = await p.$$eval('#bottomNav .nav-item', bs => bs.filter(b => b.offsetParent).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 0.5; }).map(b => b.innerText.trim()));
+    assert.deepStrictEqual(off, [], 'bottom bar items off screen');
+    assert.ok(await p.isVisible('.menu-toggle'), 'menu button missing');
     const h = await p.$eval('.side', s => s.getBoundingClientRect().height);
     assert.ok(h <= 70, 'header too tall: ' + h);
     await p.screenshot({path: path.join(OUT, 'teacher-375.png')});
