@@ -1016,6 +1016,10 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
     c, role = staff_campus(db, campus_id, user)
     allowed = _scope(db, c, user, role, section_id)
     secs = {s.id: s for s in db.scalars(select(CampusSection).where(CampusSection.campus_id == c.id))}
+    # the filter lists show only the sections this person may open: a teacher never sees other sections' names or classes,
+    # whatever class or section is selected
+    base = allowed_sections(db, c, user, role)
+    visible = [s for s in secs.values() if base is None or s.id in base]
     if klass:
         allowed = {sid for sid in (allowed if allowed is not None else secs) if secs[sid].klass == klass}
     items = weakness.collect(db, c.id, sections=allowed, exam_id=exam_id, since=date_from, until=date_to)
@@ -1117,8 +1121,8 @@ def academic_dashboard(campus_id: int, section_id: int | None = None, klass: str
         heatmap=dict(rows=rows, topics=ranked_topics, cells=cells),
         difficult_topics=difficult[:8], frequent_wrong=frequent, subjects=sorted(subjects, key=lambda r: r['subject']),
         sections=sections_cmp,
-        filters=dict(sections=[dict(id=s.id, label=label(s), klass=s.klass) for s in secs.values() if allowed is None or s.id in allowed or klass],
-                     classes=sorted({s.klass for s in secs.values()}), exams=exams,
+        filters=dict(sections=[dict(id=s.id, label=label(s), klass=s.klass) for s in visible],
+                     classes=sorted({s.klass for s in visible}), exams=exams,
                      subjects=sorted({x['subject'] for x in items}), chapters=sorted({x['chapter'] for x in items})),
         legend=dict(strong=f'≥ {weakness.STRONG}%', practice=f'{weakness.PRACTICE}–{weakness.STRONG - 1}%',
                     intervention=f'< {weakness.PRACTICE}%', insufficient=f'{weakness.MIN_EVIDENCE}টির কম উত্তর'),

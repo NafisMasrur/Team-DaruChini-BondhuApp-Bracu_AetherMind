@@ -120,8 +120,7 @@ def test_restricted_teacher_cannot_reach_another_section(client, school):
     assert client.get(f"/campus/{cid}/students/{school['other_id']}/profile", headers=t).status_code == 200
 
 
-@pytest.mark.xfail(strict=True, reason='Known: with ?klass= the filter list names sections the teacher is not assigned to '
-                                        '(labels only, no learners or results). Access rules are out of scope for the visual release.')
+# fixed 17 Dec 2026: the filter lists only name sections the teacher is assigned to (see test_section_filter_privacy.py)
 def test_filter_labels_do_not_name_unassigned_sections(client, school):
     d = client.get(f"/campus/{school['cid']}/academic?klass=9", headers=school['teacher']).json()
     assert {s['id'] for s in d['filters']['sections']} == {school['b']['id']}
