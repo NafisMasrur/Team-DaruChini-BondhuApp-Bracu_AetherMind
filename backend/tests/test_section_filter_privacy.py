@@ -5,14 +5,14 @@ from tests.test_academic import account
 
 
 def test_dashboard_filters_show_only_the_teachers_sections(client):
-    admin, _ = account(client, '01944440001', 'Head (filter test)')
-    teacher, _ = account(client, '01944440002', 'Section 10A teacher')
+    admin, _ = account(client, '01977110001', 'Head (filter test)')
+    teacher, _ = account(client, '01977110002', 'Section 10A teacher')
     cid = client.post('/campus', headers=admin, json={'name': 'Filter Test School', 'kind': 'school'}).json()['id']
     a = client.post(f'/campus/{cid}/sections', headers=admin, json={'klass': '10', 'group': 'Science', 'section': 'A'}).json()
     b = client.post(f'/campus/{cid}/sections', headers=admin, json={'klass': '10', 'group': 'Science', 'section': 'B'}).json()
     c9 = client.post(f'/campus/{cid}/sections', headers=admin, json={'klass': '9', 'group': 'Science', 'section': 'A'}).json()
     assert client.post(f"/campus/{cid}/sections/{a['id']}/teachers", headers=admin,
-                       json={'phone': '01944440002', 'subject': 'পদার্থবিজ্ঞান'}).status_code == 201
+                       json={'phone': '01977110002', 'subject': 'পদার্থবিজ্ঞান'}).status_code == 201
 
     for query in ('', '?klass=10', '?klass=9', f"?section_id={a['id']}", f"?klass=10&section_id={a['id']}"):
         r = client.get(f'/campus/{cid}/academic{query}', headers=teacher)
