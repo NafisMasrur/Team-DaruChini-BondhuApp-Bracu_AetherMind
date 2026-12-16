@@ -119,4 +119,5 @@ if __name__ == "__main__":
     import uvicorn
     from app import mathocr
     mathocr.warm_up()   # load the math-reading model now, so the first photo is not slow
-    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("PORT", "8000")))
+    # HOST=0.0.0.0 lets a phone on the same Wi-Fi open it (for real-device testing); the default stays this PC only
+    uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")))
