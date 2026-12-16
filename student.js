@@ -12,8 +12,9 @@
     passport: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM9 3v18M12 8h3M12 12h3"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
   const DEMO = [{label: '🎓 তাসনিম (ডেমো)', phone: '01999000001', pin: '2468'}, {label: '📝 লাইভ পরীক্ষা: Demo Student', phone: '01700000003', pin: '3333'}];   // seeded local demo accounts
-  // phones show the first four in the bottom bar (exams and private help first); the rest are under "আরও"
-  const VIEWS = [['home', 'হোম'], ['exams', 'পরীক্ষা'], ['inst', 'আমার প্রতিষ্ঠান'], ['report', 'আমার রিপোর্ট'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['passport', 'লার্নিং পাসপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
+  // story order: school first, then the student's exams and progress, then private teachers. Phones show the first four
+  // in the bottom bar; the rest are under "আরও"
+  const VIEWS = [['home', 'হোম'], ['inst', 'আমার প্রতিষ্ঠান'], ['exams', 'পরীক্ষা'], ['report', 'আমার রিপোর্ট'], ['teachers', 'আমার শিক্ষকবৃন্দ'], ['passport', 'লার্নিং পাসপোর্ট'], ['learn', 'শেখো'], ['profile', 'প্রোফাইল']];
   let mine = null, current = null, view = 'home', instTab = 'attendance';
   let sitting = null, timer = null, offset = 0, saveQueue = Promise.resolve(), saveError = false;
   const recoveryCache = {};

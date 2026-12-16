@@ -20,9 +20,10 @@
     consultations: '<path d="M5 17.5v-10A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5Z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'};
   // The sidebar lists eight places; screens that belong together open as sub-tabs of one place.
-  const GROUPS = [['overview', 'সারসংক্ষেপ', ['overview']], ['students', 'শিক্ষার্থী ও শিক্ষক', ['students']], ['sections', 'ক্লাস ও সেকশন', ['sections']],
-    ['attendance', 'উপস্থিতি', ['attendance']], ['exams', 'পরীক্ষা', ['exams', 'marking']], ['academic', 'একাডেমিক বিশ্লেষণ', ['academic', 'reports']],
-    ['inbox', 'শিক্ষার্থী সহায়তা', ['inbox', 'consultations']], ['settings', 'প্রশাসন', ['settings'], true]];
+  // Story order: what the school sees first (gaps, then who asked for help), then exams, then day-to-day admin.
+  const GROUPS = [['overview', 'সারসংক্ষেপ', ['overview']], ['academic', 'একাডেমিক বিশ্লেষণ', ['academic', 'reports']], ['inbox', 'শিক্ষার্থী সহায়তা', ['inbox', 'consultations']],
+    ['exams', 'পরীক্ষা', ['exams', 'marking']], ['students', 'শিক্ষার্থী ও শিক্ষক', ['students']], ['sections', 'ক্লাস ও সেকশন', ['sections']],
+    ['attendance', 'উপস্থিতি', ['attendance']], ['settings', 'প্রশাসন', ['settings'], true]];
   const groupOf = name => GROUPS.find(g => g[2].includes(name)) || GROUPS[0];
   let navCounts = {};
   let list = [], current = null, view = VIEWS.some(v => v[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'overview', sections = [];
