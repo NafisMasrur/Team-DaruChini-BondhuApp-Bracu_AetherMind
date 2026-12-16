@@ -473,7 +473,7 @@ body.u-lessons a, body.u-papers header a { color: var(--u-brand); }
 body.u-papers button { border-radius: var(--u-r); transition: background-color .18s, transform .18s var(--u-ease), box-shadow .18s; }
 body.u-papers button:hover { transform: translateY(-1px); }
 body.u-papers button:active { transform: scale(.98); }
-body.u-papers button.primary, body.u-papers button[aria-pressed=true] { background: var(--u-brand); }
+body.u-papers button.primary, body.u-papers button[aria-pressed=true] { background: var(--u-brand); color: #fff; }
 body.u-papers button.primary:hover { background: var(--u-brand-hover); box-shadow: 0 8px 18px -8px rgba(20, 86, 81, .55); }
 body.u-papers dialog { border-radius: var(--u-r-xl); }
 body.u-papers dialog::backdrop { background: rgba(18, 35, 58, .5); }
@@ -888,3 +888,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
 @media (max-width: 860px) { body.student .sitting-head { top: 57px; } }
 /* <small> defaults to "smaller" (11.7px inside 14px text): never below the 14px floor */
 small { font-size: max(var(--fs-meta), .85em); }
+
+/* Question maker subject tabs: unselected tabs were drawn in the brand colour with dark text (2.3:1).
+   Unselected = white with ink text, selected = brand with white text (WCAG 1.4.3). */
+body.qmaker .subj-tabs button:not([aria-pressed=true]) { background: #fff; color: var(--u-ink); border: 1px solid var(--u-line-2); }

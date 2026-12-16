@@ -2110,7 +2110,7 @@
     const days = Math.max(0, Math.round((new Date(iso + 'T00:00:00') - today) / 86400000));
     return { iso, days, demo: !state.examDate };
   }
-  function tone(score) { return score < 55 ? '#D97706' : score < 75 ? '#1f6b66' : '#16A34A'; }
+  function tone(score) { return score < 55 ? '#B45309' : score < 75 ? '#1f6b66' : '#15803D'; }  // 4.5:1+ on white (WCAG 1.4.3)
 
   function openSourceModal(sourceKey, msgLang = null) {
     const src = SOURCE_CATALOG[sourceKey] || SOURCE_CATALOG.trig;

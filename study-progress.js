@@ -83,7 +83,7 @@
     return localNext(st);
   }
 
-  const bar = (pct, cls = '') => `<div class="bp-bar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>`;
+  const bar = (pct, cls = '', name = 'অগ্রগতি') => `<div class="bp-bar ${cls}" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>`;
   const badge = imp => !imp || !imp.cq ? '' :
     `<span class="bp-badge bp-${imp.level}" title="SSC ২০২৫: ${bn(imp.board_count)}টি বোর্ডে ${bn(imp.cq)}টি সৃজনশীল প্রশ্ন">${imp.level === 'high' ? '🔥 বোর্ডে বেশি' : imp.level === 'medium' ? 'বোর্ডে মাঝে মাঝে' : 'কম এসেছে'}</span>`;
 
@@ -115,18 +115,18 @@
       const goalPct = Math.round(100 * Math.min(st.todayQs, goal) / goal);
       box.innerHTML = `<h2>আমার অগ্রগতি <small class="muted en" lang="en" style="font-size:max(.875rem,.6em)">My progress</small></h2>
         <div class="bp-top">
-          <div class="bp-tile"><small>সিলেবাস অগ্রগতি</small><b>${bn(st.overall)}%</b>${bar(st.overall)}<small>${bn(st.chapters)}টির মধ্যে ${bn(st.done)}টি অধ্যায়ে ৬০%+ ঠিক</small></div>
-          <div class="bp-tile"><small>আজকের লক্ষ্য</small><b>${bn(Math.min(st.todayQs, goal))}/${bn(goal)}</b>${bar(goalPct, 'goal')}
+          <div class="bp-tile"><small>সিলেবাস অগ্রগতি</small><b>${bn(st.overall)}%</b>${bar(st.overall, '', 'সিলেবাস অগ্রগতি')}<small>${bn(st.chapters)}টির মধ্যে ${bn(st.done)}টি অধ্যায়ে ৬০%+ ঠিক</small></div>
+          <div class="bp-tile"><small>আজকের লক্ষ্য</small><b>${bn(Math.min(st.todayQs, goal))}/${bn(goal)}</b>${bar(goalPct, 'goal', 'আজকের লক্ষ্য')}
             <label class="bp-goal">দৈনিক লক্ষ্য <input type="number" min="5" max="200" step="5" value="${goal}"> প্রশ্ন</label></div>
           <div class="bp-tile"><small>ধারাবাহিকতা</small><b>🔥 ${bn(st.streak)} দিন</b><small>${st.streak ? 'টানা পড়ছ, আজও একটা পরীক্ষা দিয়ে ধরে রাখো।' : 'আজ একটা মক পরীক্ষা দিয়ে শুরু করো।'}</small></div>
           <div class="bp-tile"><small>আয়ত্ত হয়েছে</small><b>${bn(st.mastered)}টি অধ্যায়</b><small>${bn(st.tests)}টি পরীক্ষা · ${bn(st.activeDays)} দিন</small></div>
         </div>
         <div class="bp-next"><h3>এরপর কী পড়বে</h3><small class="muted">দুর্বলতা × বোর্ডে আসার হার মিলিয়ে বাছাই</small><ol><li>হিসাব হচ্ছে…</li></ol></div>
-        ${st.subjects.map(s => `<details class="bp-sub"><summary><header><span>${esc(s.name_bn)}</span><span>${bn(s.percent)}%</span></header>${bar(s.percent)}</summary>
+        ${st.subjects.map(s => `<details class="bp-sub"><summary><header><span>${esc(s.name_bn)}</span><span>${bn(s.percent)}%</span></header>${bar(s.percent, '', esc(s.name_bn) + ' অগ্রগতি')}</summary>
           ${s.chapters.map(c => {
             const pct = c.mastery === null ? 0 : Math.round(100 * c.mastery);
             const cls = c.mastery === null ? '' : c.mastery < 0.55 ? 'weak' : c.mastery < MASTERED ? 'mid' : '';
-            return `<div class="bp-ch ${cls}"><span>${bn(c.no)}. ${esc(c.bn)}${badge(c.importance)}</span>${bar(pct)}<em>${c.mastery === null ? 'শুরু হয়নি' : bn(pct) + '%'}</em></div>`;
+            return `<div class="bp-ch ${cls}"><span>${bn(c.no)}. ${esc(c.bn)}${badge(c.importance)}</span>${bar(pct, '', esc(c.bn))}<em>${c.mastery === null ? 'শুরু হয়নি' : bn(pct) + '%'}</em></div>`;
           }).join('')}</details>`).join('')}
         <small class="muted">শুধু তোমার নিজের মক পরীক্ষা থেকে হিসাব, এই ব্রাউজারেই থাকে। “বোর্ডে বেশি” = SSC ২০২৫-এর ৯টি বোর্ডের পদার্থবিজ্ঞান ও রসায়ন সৃজনশীল প্রশ্নের অধ্যায়-ট্যাগ গুনে; গণিতের প্রশ্নপত্রে অধ্যায় লেখা নেই, তাই গণিতে এই চিহ্ন নেই।</small>`;
       box.querySelector('.bp-goal input').onchange = e => { localStorage.setItem(GOAL_KEY, String(Math.max(5, Number(e.target.value) || 20))); render(); };

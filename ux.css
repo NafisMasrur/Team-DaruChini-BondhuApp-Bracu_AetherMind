@@ -113,7 +113,7 @@ body.teacher .bottom-nav .nav-item svg { display: none; }
 .ux-h-strong { background: #d1fae5; color: #065f46; }
 .ux-h-practice { background: #fef3c7; color: #92400e; }
 .ux-h-intervention { background: #fee2e2; color: #991b1b; }
-.ux-h-insufficient { background: #f1f5f9; color: #64748b; font-weight: 600 !important; }
+.ux-h-insufficient { background: #f1f5f9; color: #475569; font-weight: 600 !important; }  /* 7:1 on #f1f5f9 (was 4.3:1) */
 .ux-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .875rem; color: var(--u-ink-2); margin: 10px 0 0; }
 .ux-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
 
@@ -212,4 +212,17 @@ html.showcase .stage { padding-top: 0 !important; }
   table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted, #5b6b82); font-size: var(--fs-meta, .875rem); }
   table.stack td .row { flex-wrap: wrap; gap: .5rem; margin-top: .375rem; }
   table.stack td .row button { min-height: 44px; flex: 1 1 calc(50% - .5rem); }
+}
+
+/* WCAG 2.2 (17 Dec 2026)
+   2.4.7: the grouped sub-tabs removed every box-shadow, so keyboard focus was invisible on them.
+   2.4.11: on phones a focused control could sit entirely under the fixed bottom bar; keep it above the bar. */
+.ux-subnav button:focus-visible { box-shadow: var(--u-focus) !important; }
+@media (max-width: 860px) { html { scroll-padding-bottom: 96px; } }
+/* Teacher phone bar: five fixed-width items overflowed 375 px, so "আরও" sat off screen and the fourth label was cut.
+   Four equal items that wrap their label; "আরও" is the same sheet as the "মেনু" button at the top, so it is hidden here. */
+@media (max-width: 860px) {
+  body.teacher .bottom-nav { overflow: hidden; }
+  body.teacher .bottom-nav .nav-item { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; line-height: 1.25; padding: 6px 4px; overflow-wrap: anywhere; justify-content: center; }
+  body.teacher .bottom-nav .nav-item.more { display: none; }
 }

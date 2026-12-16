@@ -245,9 +245,10 @@
           if (!mine) { td.className = 'ux-h-insufficient'; td.innerHTML = '—<small>উত্তর নেই</small>'; tr.append(td); continue; }
           const s = mine.stats;
           td.className = 'ux-h-' + s.tone;
-          const b = el('button', {type: 'button', className: 'cellbtn'}, s.assessed ? `${bn(s.need)} / ${bn(s.assessed)}<small>${stateWord[s.tone]}</small>` : `—<small>তথ্য কম</small>`);
+          const shown = s.assessed ? [`${bn(s.need)} / ${bn(s.assessed)}`, stateWord[s.tone]] : ['—', 'তথ্য কম'];
+          const b = el('button', {type: 'button', className: 'cellbtn'}, `${shown[0]} <small>${shown[1]}</small>`);
           b.dataset.ret = g.section.id + '|' + t.id;
-          b.setAttribute('aria-label', `${g.section.label}, ${t.topic}: ${SS.countLine(s)}`);
+          b.setAttribute('aria-label', `${shown.join(' ')}: ${g.section.label}, ${t.topic}, ${SS.countLine(s)}`);
           b.onclick = function () { remember(this); showTopic(g, mine); };
           td.append(b); tr.append(td);
         }
@@ -499,6 +500,7 @@
     const filters = el('div', {className: 'filters'});
     const secSel = sectionOptions(el('select'), false);
     const date = el('input', {type: 'date', value: today()});
+    secSel.setAttribute('aria-label', 'সেকশন'); date.setAttribute('aria-label', 'তারিখ');
     filters.append(secSel, date);
     const reg = el('div', {className: 'table-wrap'});
     const allPresent = button('সবাইকে উপস্থিত করুন (যাদের নেওয়া হয়নি)', async () => {

@@ -243,10 +243,11 @@ window.CollegeSupport = (ctx) => {
           const td = el('td');
           const b = el('button', {type: 'button', className: 'cell ' + (c ? c.status : 'none')});
           if (c) {
-            b.innerHTML = c.status === 'insufficient' ? `তথ্য কম<br>${bn(c.evidence)}টি` : `${bn(c.mastery)}%<br>${SHORT[c.status]}`;
-            b.setAttribute('aria-label', `${r.name}, ${x.topic}: ${S.WEAK[c.status]}${c.mastery !== null ? ', ' + c.mastery + '%' : ''}, ${c.evidence}টি উত্তর`);
+            const shown = c.status === 'insufficient' ? ['তথ্য কম', `${bn(c.evidence)}টি`] : [`${bn(c.mastery)}%`, SHORT[c.status]];
+            b.innerHTML = shown.join('<br>');
+            b.setAttribute('aria-label', `${shown.join(' ')}: ${r.name}, ${x.topic}, ${S.WEAK[c.status]}, ${c.evidence}টি উত্তর`);
             b.onclick = safe(() => cell(r.user_id, x.topic, x.subject, x.chapter));
-          } else { b.textContent = '—'; b.disabled = true; b.setAttribute('aria-label', `${r.name}, ${x.topic}: কোনো উত্তর নেই`); }
+          } else { b.textContent = '—'; b.disabled = true; b.setAttribute('aria-label', `— ${r.name}, ${x.topic}: কোনো উত্তর নেই`); }
           td.append(b); tr.append(td);
         }
         tb.append(tr);

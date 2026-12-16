@@ -253,6 +253,18 @@ window.Portal = (() => {
     matchMedia('(min-width: 861px)').addEventListener?.('change', () => set(false));
     const bottom = document.querySelector('.shell .bottom-nav');
     if (bottom) {
+      // WCAG 2.4.11: a control reached with Tab must not end up hidden under the fixed phone bar
+      document.addEventListener('focusin', e => {
+        const t = e.target;
+        if (!t || bottom.contains(t) || getComputedStyle(bottom).position !== 'fixed') return;
+        requestAnimationFrame(() => {   // after the browser's own focus scrolling
+          const r = t.getBoundingClientRect(), barTop = bottom.getBoundingClientRect().top;
+          if (r.bottom > barTop && r.top < innerHeight && r.height < barTop) scrollBy({top: r.bottom - barTop + 12, behavior: 'auto'});
+          // and not under the sticky top bar either
+          const cs = getComputedStyle(side), headBottom = ['sticky', 'fixed'].includes(cs.position) && !side.contains(t) ? side.getBoundingClientRect().bottom : 0;
+          if (headBottom > 0 && headBottom < innerHeight / 3 && r.top < headBottom && r.bottom > 0) scrollBy({top: r.top - headBottom - 12, behavior: 'auto'});
+        });
+      });
       const sync = () => {
         let more = bottom.querySelector('.more');
         if (!bottom.querySelector('.nav-item:not(.more)')) return;
