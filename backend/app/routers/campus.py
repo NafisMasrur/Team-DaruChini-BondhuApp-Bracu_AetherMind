@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import help_alerts
 from ..auth import current_user, normalize_phone
 from ..bdtime import BD, today as bd_today
 from ..campus_models import (Attendance, Campus, CampusExam, CampusSection, CampusSitting, CampusStaff,
@@ -771,6 +772,7 @@ def save(sid: int, body: Answers, user: User = Depends(current_user), db: Sessio
     if time.time() >= s.deadline:
         finish(s, e)
         db.commit()
+        help_alerts.safe_on_new_answers(db, e.campus_id, user.id, 'exam', s.id)
         raise HTTPException(409, 'Time expired; saved answers submitted')
     for k, v in body.answers.items():
         if not k.isdigit() or str(int(k)) != k or int(k) >= len(e.questions) or v < 0 or v >= len(e.questions[int(k)].get('options', [])):
@@ -786,6 +788,8 @@ def submit(sid: int, user: User = Depends(current_user), db: Session = Depends(g
     if s.submitted_at is None:
         finish(s, e)
         db.commit()
+        # স্মার্ট সতর্কতা: tell the subject teacher at once if these answers show a student who needs help
+        help_alerts.safe_on_new_answers(db, e.campus_id, user.id, 'exam', s.id)
     return {'result': s.result, 'score': sum(r['outcome'] == 'correct' for r in s.result), 'total': len(s.result)}
 
 

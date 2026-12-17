@@ -171,3 +171,33 @@ class OfficeHour(Base):
     teacher_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
     starts_at: Mapped[int]
     request_id: Mapped[int | None] = mapped_column(nullable=True, unique=True)
+
+
+class HelpAlert(Base):
+    """A "স্মার্ট সতর্কতা" sent to one teacher: this student needs help in this topic, with the reason and the answers
+    behind it. Made by app/help_alerts.py from the engine's numbers (mastery, wrong answers, repeated mistakes,
+    score drop); the wording is a fixed Bangla template (`wording` = 'template'), never written by an AI.
+    One row per teacher, student and new piece of evidence (an exam sitting or a submitted assignment)."""
+    __tablename__ = 'campus_help_alerts'
+    __table_args__ = (UniqueConstraint('teacher_id', 'student_id', 'source', 'source_id'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campus_id: Mapped[int] = mapped_column(ForeignKey('campuses.id'), index=True)
+    teacher_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    section_id: Mapped[int | None] = mapped_column(ForeignKey('campus_sections.id'), nullable=True)
+    subject: Mapped[str] = mapped_column(String(40), default='')
+    chapter: Mapped[str] = mapped_column(String(120), default='')
+    topic: Mapped[str] = mapped_column(String(120), default='')
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    level: Mapped[str] = mapped_column(String(12), default='watch')      # urgent | high | watch
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(600), default='')
+    reasons: Mapped[list] = mapped_column(JSON, default=list)            # [{code, text}]
+    evidence: Mapped[list] = mapped_column(JSON, default=list)           # the wrong / skipped answers behind it
+    other_topics: Mapped[list] = mapped_column(JSON, default=list)       # other weak topics of the same student
+    source: Mapped[str] = mapped_column(String(14), default='exam')      # exam | practice | reassessment
+    source_id: Mapped[int] = mapped_column(Integer)
+    wording: Mapped[str] = mapped_column(String(12), default='template')  # template | ai (ai is off; see alert_wording.py)
+    status: Mapped[str] = mapped_column(String(10), default='open')      # open | done
+    created_at: Mapped[float] = mapped_column(Float)
+    done_at: Mapped[float | None] = mapped_column(Float, nullable=True)

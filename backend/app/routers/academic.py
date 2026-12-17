@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import importance, topic_bank, weakness
+from .. import help_alerts, importance, topic_bank, weakness
 from ..academic_models import (OfficeHour, Assignment, Consultation, ConsultationStudent, CqAnswer, HelpMessage, HelpRequest,
                                Notification, SharedPractice)
 from ..auth import current_user
@@ -794,6 +794,11 @@ def create_consultation(campus_id: int, body: ConsultIn, user: User = Depends(cu
                (body.topic or '') + (' · ' + body.location if body.location else ''), 'consultation', k.id)
     if req is not None:
         req.status, req.updated_at = 'consultation_scheduled', time.time()
+    # the school sees every follow-up: its admins are told a consultation was scheduled
+    names = ', '.join(db.scalars(select(User.name).where(User.id.in_(ids))))
+    for aid in db.scalars(select(CampusStaff.user_id).where(CampusStaff.campus_id == c.id, CampusStaff.role == 'admin', CampusStaff.user_id != user.id)):
+        notify(db, aid, c.id, 'consultation', f'পরামর্শ নির্ধারিত: {user.name} · {names}'[:200],
+               (body.topic or '') + (' · ' + body.location if body.location else ''), 'consultation', k.id)
     db.commit()
     return consultation_view(db, k, 'staff')
 
@@ -995,6 +1000,7 @@ def submit_assignment(aid: int, body: AssignAnswers, user: User = Depends(curren
     notify(db, a.teacher_id, a.campus_id, 'assignment_done', f'{user.name} {a.title} শেষ করেছে',
            f'{a.score}/{a.total} ({pct}%)' + (f', আগে {a.before_mastery}%' if a.before_mastery is not None else ''), 'assignment', a.id)
     db.commit()
+    help_alerts.safe_on_new_answers(db, a.campus_id, user.id, a.kind, a.id)
     return open_assignment(aid, user, db)
 
 
@@ -1256,6 +1262,10 @@ def notifications(limit: int = Query(30, ge=1, le=100), user: User = Depends(cur
             visible = visible | permitted
     filters = (Notification.user_id == user.id,
                (Notification.ref_type != 'request') | Notification.ref_id.in_(select(HelpRequest.id).where(visible)))
+    # a smart alert disappears once its teacher no longer teaches that student's section
+    hidden = help_alerts.hidden_alert_ids(db, user)
+    if hidden:
+        filters += (~((Notification.ref_type == 'help_alert') & Notification.ref_id.in_(hidden)),)
     rows = list(db.scalars(select(Notification).where(*filters).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit)))
     unread = db.scalar(select(func.count()).select_from(Notification).where(*filters, Notification.read_at.is_(None)))
     return dict(unread=unread, items=[dict(id=n.id, kind=n.kind, title=n.title, body=n.body, ref_type=n.ref_type, ref_id=n.ref_id,
