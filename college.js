@@ -3,8 +3,7 @@
   'use strict';
   const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput} = Portal;
   // seeded local demo accounts (demo organization "X School", demo data kept for Demo Day)
-  const DEMO = [{label: '🧑‍🏫 Demo Teacher', phone: '01700000002', pin: '2222'}, {label: '🏫 Demo Admin', phone: '01700000001', pin: '1111'},
-    {label: '🧪 রসায়ন শিক্ষক (ডেমো)', phone: '01700000005', pin: '5555'}];
+  const DEMO = [{label: '🧑‍🏫 Demo Teacher', phone: '01700000002', pin: '2222'}, {label: '🏫 Demo Admin', phone: '01700000001', pin: '1111'}];
   const VIEWS = [['overview', 'সারসংক্ষেপ'], ['inbox', 'সাহায্যের অনুরোধ'], ['academic', 'দুর্বলতা বিশ্লেষণ'], ['sections', 'ক্লাস ও সেকশন'], ['students', 'শিক্ষার্থী'], ['attendance', 'উপস্থিতি'],
     ['exams', 'পরীক্ষা'], ['marking', 'সৃজনশীল মূল্যায়ন'], ['reports', 'শেখার রিপোর্ট'], ['consultations', 'পরামর্শ ও পুনঃমূল্যায়ন'], ['settings', 'সেটিংস', true]];
   const NAV_ICON = {
@@ -374,6 +373,7 @@
         ${kpi(acad ? bn(k.pending_requests) : '—', 'খোলা সাহায্যের অনুরোধ', 'শিক্ষকের উত্তরের অপেক্ষায়')}
         ${kpi(acad ? bn(k.completed_consultations) : '—', 'সম্পন্ন ফলো-আপ', acad ? `${bn(k.improved)} জনের দক্ষতা বেড়েছে` : '', 'ux-kpi--good')}
       </div>`;
+    box.append(await EXT.smartAlerts());
     if (acad) box.append(sectionHeatmap(acad, sections));
     else box.append(el('p', {className:'empty', textContent:'সেকশনের রিপোর্ট লোড হয়নি। আবার চেষ্টা করুন।'}));
     const next = el('div', {className: 'panel'}, '<h3>আসন্ন পরীক্ষা</h3>' + (o.upcoming.length ? o.upcoming.map(e => `<p class="tight">${badge(e.phase)} <strong>${esc(e.title)}</strong> · ${esc(e.classroom)} · ${esc(when(e.opens_at))}</p>`).join('') : '<p>কোনো পরীক্ষা নির্ধারিত নেই।</p>'));
@@ -381,8 +381,20 @@
     if (o.pending) quick.append(button('Pending enrollment দেখুন', () => go('students')));
     quick.append(button('Attendance নিন', () => go('attendance'), 'ghost'), button('Learning reports', () => go('reports'), 'ghost'));
     if (!sections.length && isAdmin()) quick.prepend(button('প্রথম section তৈরি করুন', () => go('sections')));
-    box.append(next, quick);
+    box.append(followUps(acad), next, quick);
   };
+
+  // overview: consultations teachers have booked (the school sees each one as soon as it is scheduled)
+  function followUps(acad) {
+    const list = acad?.upcoming || [];
+    const p = el('section', {className: 'panel'});
+    p.innerHTML = `<div class="row between"><h3 class="tight">পরামর্শ ও ফলো-আপ</h3>${list.length ? `<span class="badge">${bn(list.length)}টি পরামর্শ নির্ধারিত</span>` : ''}</div>` +
+      (list.length ? list.map(k => `<p class="tight"><span class="badge pending">পরামর্শ নির্ধারিত</span> <strong>${esc((k.students || []).map(s => s.name).join(', '))}</strong>
+        · ${esc(k.topic || 'পরামর্শ')} · ${esc(k.teacher)} · ${esc(when(k.starts_at))}${k.location ? ' · ' + esc(k.location) : ''}</p>`).join('')
+        : '<p class="empty">এখনো কোনো পরামর্শ নির্ধারিত হয়নি। শিক্ষক পরামর্শ নির্ধারণ করলে এখানে সাথে সাথে দেখা যাবে।</p>');
+    if (list.length) p.append(button('সব পরামর্শ দেখুন', () => go('consultations'), 'ghost small'));
+    return p;
+  }
 
   RENDER.sections = async box => {
     if (isAdmin()) {

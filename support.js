@@ -83,7 +83,7 @@ window.Support = (() => {
         for (const n of data.items) {
           const row = document.createElement('button');
           row.type = 'button'; row.className = 'note-row' + (n.read ? '' : ' unread');
-          row.innerHTML = `<strong>${esc(n.title)}</strong>${n.body ? `<span>${esc(n.body)}</span>` : ''}<time>${esc(when(n.created_at))}</time>`;
+          row.innerHTML = `${n.kind === 'help_alert' ? '<em class="note-tag">স্মার্ট সতর্কতা · স্বয়ংক্রিয়</em>' : ''}<strong>${esc(n.kind === 'help_alert' ? n.title.replace(/^স্মার্ট সতর্কতা: /, '') : n.title)}</strong>${n.body ? `<span>${esc(n.body)}</span>` : ''}<time>${esc(when(n.created_at))}</time>`;
           row.onclick = safe(async () => {
             if (!n.read) await api(`/notifications/${n.id}/read`, 'POST');
             d.close(); await refresh();

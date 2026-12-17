@@ -446,7 +446,62 @@ window.CollegeSupport = (ctx) => {
     return c;
   }
 
+  // ------------------------------------------------------------ স্মার্ট সতর্কতা (engine alerts, not AI-written)
+  const LEVEL_TONE = {urgent: 'red', high: 'gold', watch: 'blue'};
+  const ENGINE_NOTE = 'স্বয়ংক্রিয় · Bondhu ইঞ্জিনের হিসাব, AI-এর লেখা নয়';
+  const evRow = x => `<div class="ev-row"><div class="row between"><span class="muted" style="font-size:.875rem">${esc(x.exam)} · ${esc(x.label)}</span>${S.outChip(x.outcome)}</div>
+    <p class="tight">${esc(x.text)}</p>${x.answer ? `<p class="tight" style="font-size:14px">উত্তর: ${esc(x.answer)}${x.correct_answer ? ` · সঠিক: ${esc(x.correct_answer)}` : ''}</p>` : ''}${x.mistake && x.mistake !== 'unanswered' ? S.chip('gold', S.MISTAKE[x.mistake] || x.mistake) : ''}</div>`;
+  const actions = (st, t, close) => {
+    const row = el('div', {className: 'row sa-actions'});
+    row.append(button('দুর্বল টপিক দেখুন', () => { close?.(); return cell(st.id, t.topic, t.subject, t.chapter); }, 'small'),
+      button('পরামর্শ সেশন', () => scheduleForm({students: [st], topic: t.topic, subject: t.subject}), 'ghost small'),
+      button('অনুশীলন দিন', () => assignForm({students: [st], topic: t.topic}), 'ghost small'),
+      button('প্রোফাইল', () => { close?.(); return profile(st.id); }, 'ghost small'));
+    return row;
+  };
+  async function openAlert(aid) {
+    const d = S.dialog('স্মার্ট সতর্কতা');
+    const a = await api('/campus/help-alerts/' + aid);
+    d.title(a.title);
+    d.body.innerHTML = `<p class="tight">${S.chip(LEVEL_TONE[a.level] || 'gold', a.level_bn)} ${S.chip('grey', S.subj(a.subject) + ' · ' + a.chapter)} ${a.status === 'done' ? S.chip('green', 'দেখা হয়েছে') : ''}</p>
+      <p class="sa-engine">${esc(ENGINE_NOTE)}</p>
+      <h3>কেন</h3><ul class="sa-reasons">${a.reasons.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul>
+      ${a.other_topics.length ? `<p class="tight muted">আরও দুর্বল টপিক: ${esc(a.other_topics.map(o => o.topic + (o.mastery != null ? ' ' + bn(o.mastery) + '%' : '')).join(', '))}</p>` : ''}
+      <h3>যে উত্তরগুলো থেকে</h3>${a.evidence.map(evRow).join('') || '<p class="muted">—</p>'}`;
+    d.body.append(actions(a.student, a, d.close));
+    if (a.status !== 'done') d.body.append(button('সমাধান হয়েছে বলে চিহ্নিত করুন', async () => { await api(`/campus/help-alerts/${aid}/done`, 'POST'); toast('চিহ্নিত হয়েছে।'); d.close(); }, 'ghost small'));
+  }
+  // overview panel: who needs help most right now, in which topic, and why
+  async function smartAlerts() {
+    const p = el('section', {className: 'panel smart-alerts'});
+    p.setAttribute('aria-labelledby', 'saTitle');
+    let r;
+    try { r = await api(C('/help-alerts?limit=6')); } catch { return p; }
+    p.innerHTML = `<div class="row between"><h3 id="saTitle" class="tight">কার সাহায্য সবচেয়ে বেশি দরকার</h3><span class="sa-engine">${esc(ENGINE_NOTE)}</span></div>
+      <p class="tight muted" style="font-size:.875rem">পরীক্ষার উত্তর, বারবার ভুল, নম্বর কমা ও পরীক্ষা না দেওয়া থেকে হিসাব। ${r.role === 'admin' ? 'সব সেকশন ও বিষয়।' : 'শুধু আপনার সেকশন ও আপনার বিষয়।'} নতুন পরীক্ষা জমা হলেই বেলে সতর্কতা আসে।</p>`;
+    if (!r.students.length) { p.append(el('p', {className: 'empty', textContent: 'এখন কারো জন্য সতর্কতা নেই।'})); return p; }
+    // the server puts a fresh alert (an exam submitted in the last 3 days) first, then the rest by need
+    const rows = r.students;
+    const ol = el('ol', {className: 'sa-list'});
+    for (const x of rows) {
+      const t = x.top || {}, st = x.student;
+      const li = el('li', {className: 'sa-item sa-' + x.level});
+      const why = [...(t.reasons || []), ...x.student_reasons].slice(0, 3).map(q => q.text).join(' · ');
+      li.innerHTML = `<div class="row between"><p class="tight"><strong>${esc(st.name)}</strong> <span class="muted" style="font-size:.875rem">রোল ${esc(bn(st.roll || '—'))} · ${esc(st.classroom)}</span></p>
+        <span>${x.alert?.fresh ? S.chip('blue', 'নতুন সতর্কতা') + ' ' : ''}${S.chip(LEVEL_TONE[x.level], x.level_bn)}</span></div>
+        <p class="tight sa-head">${t.topic ? `${esc(t.topic)} <span class="muted">(${esc(S.subj(t.subject))})</span>${t.mastery != null ? ' · দক্ষতা ' + bn(t.mastery) + '%' : ''}` : 'পরীক্ষায় অনুপস্থিত'}</p>
+        <p class="tight muted sa-why">${esc(why)}</p>`;
+      if (t.topic) li.append(actions(st, t));
+      else li.append(button('প্রোফাইল', () => profile(st.id), 'ghost small'));
+      ol.append(li);
+    }
+    p.append(ol);
+    if (r.total > r.students.length) p.append(el('p', {className: 'tight muted', textContent: `আরও ${bn(r.total - r.students.length)} জন তালিকায় আছে। একাডেমিক বিশ্লেষণে সবাইকে দেখুন।`}));
+    return p;
+  }
+
   function onNotification(n) {
+    if (n.ref_type === 'help_alert' && n.ref_id) return openAlert(n.ref_id);
     if (n.ref_type === 'request' && n.ref_id) return openRequest(n.ref_id);
     if (n.ref_type === 'consultation' || n.ref_type === 'assignment') return ctx.go('consultations');
     return ctx.go('inbox');
@@ -460,5 +515,5 @@ window.CollegeSupport = (ctx) => {
   }
   // a campus switch must never carry filters, roster or selection from another campus
   function resetFilters() { Object.keys(filt).forEach(key => delete filt[key]); roster = null; }
-  return {sectionReport, inbox, academic, marking, consultations, profile, openRequest, onNotification, openCount, scheduleForm, assignForm, resetFilters};
+  return {sectionReport, inbox, academic, marking, consultations, profile, openRequest, openAlert, smartAlerts, onNotification, openCount, scheduleForm, assignForm, resetFilters};
 };
