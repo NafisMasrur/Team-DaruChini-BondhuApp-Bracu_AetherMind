@@ -110,7 +110,24 @@ def _classes(text):
     return None, None
 
 
+# "20 students", "২০ জন শিক্ষার্থী": a head count, not a data value
+_HEADCOUNT = re.compile(r"\d+\s*(?:জন|টি|students?|pupils?|persons?|people|boys|girls|learners|ছাত্র|ছাত্রী|শিক্ষার্থী|পরীক্ষার্থী)", re.I)
+_BAR_WORDS = ["bar chart", "bar graph", "bar diagram", "bar-chart", "bar-graph", "স্তম্ভলেখ", "স্তম্ভচিত্র", "স্তম্ভ লেখ",
+              "দণ্ডচিত্র", "দন্ডচিত্র", "দণ্ড লেখ", "rekhachitro bar", "stombholekh", "stombho lekh"]
+_NOT_LABEL = r"(?:pie|chart|bar|graph|diagram|draw|of|the|and|for|in|a|an|ও|এবং|tk|taka|টাকা|জন|%|আঁক|আঁকো|অঙ্কন|কর|করো)"
+
+
+def _label_pairs(t):
+    pairs = re.findall(r"([A-Za-zঀ-৿]+)\s*[:=\-]?\s*(\d+(?:\.\d+)?)", t)
+    return [(a, float(b)) for a, b in pairs if not re.fullmatch(_NOT_LABEL, a.lower())]
+
+
 def _rec_chart(text):
+    if has(text, *_BAR_WORDS):
+        pairs = _label_pairs(to_ascii_digits(text))
+        if len(pairs) >= 2 and len({a for a, _ in pairs}) == len(pairs):
+            return {"kind": ["bar"], "labels": [a for a, _ in pairs], "values": [b for _, b in pairs]}
+        return None
     kinds = [k for k, words in (("histogram", ["histogram", "আয়তলেখ", "আয়তলেখ", "ayotlekh"]), ("polygon", ["frequency polygon", "গণসংখ্যা বহুভুজ", "polygon", "বহুভুজ"]),
                                 ("ogive", ["ogive", "অজিভ", "cumulative frequency curve", "ক্রমযোজিত"]), ("pie", ["pie", "পাই চিত্র", "পাইচিত্র"]),
                                 ("table", ["frequency table", "গণসংখ্যা নিবেশন", "গণসংখ্যা সারণি", "frequency distribution"])) if has(text, *words)]
@@ -118,14 +135,15 @@ def _rec_chart(text):
         return None  # a table on its own (tally, frequency, cumulative) is the statistics solver's job
     t = to_ascii_digits(text)
     if "pie" in kinds:
-        pairs = re.findall(r"([A-Za-zঀ-৿]+)\s*[:=\-]?\s*(\d+(?:\.\d+)?)", t)
-        pairs = [(a, float(b)) for a, b in pairs if not re.fullmatch(r"(?:pie|chart|draw|of|the|and|ও|এবং|tk|taka|টাকা|জন|%)", a.lower())]
+        pairs = _label_pairs(t)
         return {"kind": ["pie"], "labels": [a for a, _ in pairs], "values": [b for _, b in pairs]} if len(pairs) >= 2 else None
     cls, fr = _classes(text)
     if cls:
         return {"kind": kinds, "classes": [list(c) for c in cls], "frequencies": fr}
     w = re.search(r"(?:class interval|শ্রেণি ব্যবধান|শ্রেণিব্যবধান|class width|শ্রেণি ব্যাপ্তি)\D{0,15}(\d+)", t, re.I)
-    data = [float(v) for v in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?:class interval|শ্রেণি ব্যবধান|শ্রেণিব্যবধান|class width|শ্রেণি ব্যাপ্তি)\D{0,15}\d+", "", t, flags=re.I))]
+    body = re.sub(r"(?:class interval|শ্রেণি ব্যবধান|শ্রেণিব্যবধান|class width|শ্রেণি ব্যাপ্তি)\D{0,15}\d+", "", t, flags=re.I)
+    body = _HEADCOUNT.sub(" ", body)
+    data = [float(v) for v in re.findall(r"\d+(?:\.\d+)?", body)]
     if w and len(data) >= 8:
         return {"kind": kinds, "raw": data, "width": int(w.group(1))}
     return None
@@ -133,6 +151,21 @@ def _rec_chart(text):
 
 def _solve_chart(p):
     steps, figs = [], []
+    if p["kind"] == ["bar"]:
+        labs, vals = p["labels"], p["values"]
+        hi = max(range(len(vals)), key=lambda i: vals[i])
+        lo = min(range(len(vals)), key=lambda i: vals[i])
+        steps = [Step("x-অক্ষে প্রতিটি বিষয়/শ্রেণি, y-অক্ষে তার মান নিই; সব স্তম্ভ সমান চওড়া, মাঝে সমান ফাঁক।",
+                      "Put each item on the x-axis and its value on the y-axis; all bars the same width with equal gaps."),
+                 Step(bn("স্তম্ভের উচ্চতা: " + ", ".join(f"{a} = {_f(v)}" for a, v in zip(labs, vals))),
+                      "Bar heights: " + ", ".join(f"{a} = {_f(v)}" for a, v in zip(labs, vals))),
+                 Step(bn(f"সবচেয়ে উঁচু স্তম্ভ {labs[hi]} ({_f(vals[hi])}), সবচেয়ে নিচু {labs[lo]} ({_f(vals[lo])}); মোট = {_f(sum(vals))}"),
+                      f"Tallest bar: {labs[hi]} ({_f(vals[hi])}); shortest: {labs[lo]} ({_f(vals[lo])}); total = {_f(sum(vals))}")]
+        fig = figures.bar(labs, vals, "স্তম্ভলেখ / Bar chart")
+        en = f"Bar chart ready: highest {labs[hi]} ({_f(vals[hi])}), lowest {labs[lo]} ({_f(vals[lo])}), total {_f(sum(vals))} (see figure)"
+        return Result("stats_chart", en, bn(f"স্তম্ভলেখ তৈরি: সর্বোচ্চ {labs[hi]} ({_f(vals[hi])}), সর্বনিম্ন {labs[lo]} ({_f(vals[lo])}), মোট {_f(sum(vals))} (ছবি দেখো)"),
+                      steps, "স্কেল ঠিক করো যাতে সবচেয়ে বড় মানটি কাগজে ধরে।", "Choose a scale so the largest value fits on the page.",
+                      vals, {"figure": fig, "table": [[a, _f(v)] for a, v in zip(labs, vals)]})
     if p["kind"] == ["pie"]:
         tot = sum(p["values"])
         for lab, v in zip(p["labels"], p["values"]):

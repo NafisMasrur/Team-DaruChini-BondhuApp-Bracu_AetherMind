@@ -157,6 +157,37 @@ def ogive(classes, freqs, title="Ogive (cumulative frequency)"):
     return {"type": "svg", "svg": p.svg(), "tables": [{"label": "upper limit, cumulative f", "points": [[_lab(x), _lab(y)] for x, y in pts]}]}
 
 
+def bar(labels, values, title="Bar chart", ylabel="value"):
+    """Vertical bar chart: one bar per category, value written on top, category under it."""
+    n = len(values)
+    y0, y1, ys = _nice(0, max(values) if max(values) > 0 else 1, 6)
+    left, right, top, bottom = PAD + 8, W - 16, PAD, H - PAD - 8
+    slot = (right - left) / n
+    def Y(v):
+        return bottom - (v - y0) / (y1 - y0) * (bottom - top)
+    parts = []
+    v = y0
+    while v <= y1 + 1e-9:
+        parts.append(f'<line x1="{left}" y1="{Y(v):.1f}" x2="{right}" y2="{Y(v):.1f}" stroke="#e5e7eb"/>'
+                     f'<text x="{left - 6}" y="{Y(v) + 4:.1f}" font-size="11" text-anchor="end" fill="#374151">{_lab(v)}</text>')
+        v += ys
+    rows = []
+    for i, (lab, val) in enumerate(zip(labels, values)):
+        x = left + i * slot + slot * 0.18
+        w = slot * 0.64
+        c = COLORS[i % len(COLORS)]
+        parts.append(f'<rect x="{x:.1f}" y="{Y(val):.1f}" width="{w:.1f}" height="{bottom - Y(val):.1f}" fill="{c}" fill-opacity="0.8"/>'
+                     f'<text x="{x + w / 2:.1f}" y="{Y(val) - 5:.1f}" font-size="11" text-anchor="middle" fill="#111827">{_lab(val)}</text>'
+                     f'<text x="{x + w / 2:.1f}" y="{bottom + 16}" font-size="11" text-anchor="middle" fill="#111827">{escape(str(lab))}</text>')
+        rows.append([str(lab), _lab(val)])
+    parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#111827" stroke-width="1.5"/>'
+                 f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#111827" stroke-width="1.5"/>'
+                 f'<text x="{left + 4}" y="{top - 8}" font-size="12" fill="#111827">{escape(ylabel)}</text>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{escape(title)}"><rect width="{W}" height="{H}" fill="white"/>'
+           f'<text x="{W / 2}" y="20" font-size="14" font-weight="600" text-anchor="middle">{escape(title)}</text>{"".join(parts)}</svg>')
+    return {"type": "svg", "svg": svg, "tables": [{"label": "item, value", "points": rows}]}
+
+
 def pie(labels, values, title="Pie chart"):
     total = sum(values)
     cx, cy, r = W / 2 - 60, H / 2 + 10, 120

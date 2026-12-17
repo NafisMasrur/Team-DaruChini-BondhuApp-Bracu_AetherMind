@@ -40,6 +40,8 @@ STUDY_WORDS = [
     "মুনাফা", "set", "সেট", "series", "ধারা", "probability", "সম্ভাবনা", "statistics", "পরিসংখ্যান", "mean", "গড়",
     "factor", "উৎপাদক", "prove", "প্রমাণ", "height", "উচ্চতা", "square", "বর্গ", "root", "মূল", "fraction", "ভগ্নাংশ",
     "nirnoy", "নির্ণয়", "নির্ণয়", "koro", "কর", "কত", "koto", "formula", "সূত্র", "sutro",
+    "chart", "graph", "bar chart", "bar graph", "histogram", "pie chart", "লেখচিত্র", "স্তম্ভলেখ", "স্তম্ভচিত্র", "আয়তলেখ",
+    "পাই চিত্র", "data", "উপাত্ত", "frequency", "গণসংখ্যা", "lekhchitro",
     # physics / chemistry (more come from ask.SUBJECT_WORDS)
     "physics", "পদার্থ", "chemistry", "রসায়ন", "রসায়ন", "biology", "জীববিজ্ঞান", "mass", "ভর", "weight", "ওজন",
     "density", "ঘনত্ব", "work", "কাজ", "power", "ক্ষমতা", "gas", "গ্যাস", "mole", "মোল", "reaction", "বিক্রিয়া",
