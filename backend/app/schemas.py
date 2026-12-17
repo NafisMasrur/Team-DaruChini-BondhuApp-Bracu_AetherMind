@@ -41,6 +41,10 @@ class RecomputeIn(BaseModel):
     problem_type: str | None = None   # the answer's solver type: a change that leads elsewhere is refused
 
 
+class ExplainIn(BaseModel):
+    doubt_id: int   # one of the student's own solved answers
+
+
 class StepsIn(BaseModel):
     problem: str
     steps: list[str]

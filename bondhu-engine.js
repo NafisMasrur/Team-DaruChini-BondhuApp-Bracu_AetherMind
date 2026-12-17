@@ -60,7 +60,8 @@
   engine.ready = !API ? Promise.resolve(false) : fetch(API + '/health')
     .then((r) => (r.ok ? signIn().then(() => true) : false))
     .catch(() => false)
-    .then((ok) => { engine.on = ok; if (ok) console.info('[Bondhu] Local engine connected:', API); return ok; });
+    .then((ok) => { engine.on = ok; if (ok) console.info('[Bondhu] Local engine connected:', API); return ok; })
+    .then((ok) => { if (ok) api('/ask/ai-status').then((s) => { engine.ai = s; }).catch(() => {}); return ok; });
 
   // Once the student says "in bangla" / "বাংলায় বলো" (or "in English"), every later answer comes in that language.
   engine.replyLang = () => localStorage.getItem('bondhu_reply_lang');

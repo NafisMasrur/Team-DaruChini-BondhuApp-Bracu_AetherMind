@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-from .. import creative, theory, meter
+from .. import ai_guard, ai_layer, creative, theory, meter
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,7 @@ from ..auth import current_user
 from ..config import settings
 from ..db import get_db
 from ..models import Doubt, NctbChunk, Question, User
-from ..schemas import AskIn, RecomputeIn
+from ..schemas import AskIn, ExplainIn, RecomputeIn
 from ..textutil import detect_language, reply_lang
 from ..sim import sim_for
 
@@ -180,6 +180,20 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
         }
         return _save(db, user, text, lang_in, body, chunk)
 
+    # 2b. Gemini helper (chatbot only, AI_LAYER=1 with a key): read a messy question into one clean problem the
+    #     engine can solve. Nothing is solved here: the student sees "তোমার প্রশ্নটি আমি এভাবে বুঝেছি" and confirms.
+    ai = ai_layer.understand_question(text, user.id, [user.name or ""])
+    if ai and not ai["allowed"]:
+        verdict = "support" if ai["category"] == "unsafe" else "refuse"
+        return {**ai_guard.refusal_body(verdict, "classifier", lang), "language_detected": lang_in}
+    if ai:
+        answer = ("তোমার প্রশ্নটা আমি এভাবে বুঝেছি। ঠিক থাকলে 'ঠিক আছে, সমাধান করো' চাপো, ইঞ্জিন সমাধান করে যাচাই করবে।"
+                  if lang == "bn" else "Here is how I understood your question. If it's right, tap 'Looks right, solve it' "
+                  "and the engine will solve and check it.")
+        body = {"kind": "fallback", "language_detected": lang_in, "reply_language": lang, "subject": subject,
+                "answer": answer, "source": None, "can_report": True, "ai_understood": ai, "examples": []}
+        return _save(db, user, text, lang_in, body, None)
+
     # 3. Honest fallback: no guessed answer, no fake source. If the message holds math that a small rewrite would
     #    solve, offer that rewrite first as a button ("did you mean ...?"), then the usual examples.
     guess = solvers.guesses(text)
@@ -194,6 +208,9 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
             "examples": guess + [e for e in FALLBACK_EXAMPLES[lang] if e not in guess][: max(0, 5 - len(guess))],
         }
         return _save(db, user, text, lang_in, body, None)
+    if ai_guard.study_signal(text) == 0 and not subject_hint:
+        # nothing to study in it at all ("tumi ki khaiso?"): the polite study-only answer, not "I couldn't match"
+        return {**ai_guard.refusal_body("refuse", "no_study_signal", lang), "language_detected": lang_in}
     body = {
         "kind": "fallback", "language_detected": lang_in, "reply_language": lang, "subject": subject,
         "answer": ("এই প্রশ্নটা আমি এখনো ঠিকমতো ধরতে পারিনি, তাই আন্দাজে উত্তর দেব না। সংখ্যাসহ পুরো অংকটা লিখে দেখো, "
@@ -420,6 +437,9 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     target = bookq.language_switch(text)
     if target:
         return _switch_language(db, user, target)
+    guarded = _guard(text, body.language)
+    if guarded:
+        return guarded
     if figure_bank.BANK_ASK.search(text):
         return answer_question(db, user, text, body.language)
     if bookq.is_request(text):
@@ -427,6 +447,36 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     if creative.is_creative(text):
         return _creative(db, user, text, body.language)
     return answer_question(db, user, text, body.language)
+
+
+def _guard(text: str, force_lang: str | None) -> dict | None:
+    """Study questions only: the rule layer of app/ai_guard.py, before any solver or AI runs. Free, never counted."""
+    pre = ai_guard.prefilter(text)
+    if pre["verdict"] in ("refuse", "danger", "support", "app_help"):
+        lang_in = detect_language(text)
+        lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
+        return {**ai_guard.refusal_body(pre["verdict"], pre["reason"], lang), "language_detected": lang_in}
+    return None
+
+
+@router.post("/explain", dependencies=[Depends(meter.personal)])
+def explain(body: ExplainIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """"সহজ বাংলায় বুঝিয়ে বলো": the engine's checked steps of one of the student's own answers, reworded in simple
+    Bangla by Gemini. Every number must be one the engine wrote, or the plain steps come back (ai False)."""
+    d = db.get(Doubt, body.doubt_id)
+    if d is None or d.user_id != user.id:
+        raise HTTPException(404, "Answer not found")
+    a = d.answer or {}
+    if a.get("kind") not in ("math", "numerical") or not a.get("steps"):
+        raise HTTPException(422, "Only a solved sum has steps to explain")
+    return ai_layer.explain_steps(d.question_text, [str(s) for s in a["steps"]], str(a.get("answer") or ""),
+                                  user.id, [user.name or ""])
+
+
+@router.get("/ai-status")
+def ai_status(user: User = Depends(current_user)):
+    """Whether the Gemini helper is on, and how many helps this student has left today."""
+    return ai_layer.status(user.id)
 
 
 @router.post("/recompute", dependencies=[Depends(meter.personal)])
@@ -471,6 +521,9 @@ async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_
     if image.content_type not in ("image/jpeg", "image/png", "image/webp"):
         raise HTTPException(415, "Send a JPG, PNG or WEBP photo")
     got = _read_photo(await image.read(), image.content_type)
+    guarded = _guard(got["text"] or "", None) if got["text"] else None
+    if guarded:
+        return {"read_text": got["text"], "ocr_engine": got["engine"], **guarded}
     if not got["text"]:
         raise HTTPException(422, "Couldn't find any writing in the photo. Try again with better light.")
     if got.get("note") in ("unreadable", "garbled"):

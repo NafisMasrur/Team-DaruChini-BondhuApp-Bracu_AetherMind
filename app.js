@@ -3896,6 +3896,55 @@
     return `<div class="bondhu-tutor" style="display:grid;gap:6px;margin-top:8px;">${layout}${why}${mistakes}${twin}${engineImportanceHtml(t.importance, isBn)}</div>`;
   }
 
+  // ---- Gemini helper (chatbot only). AI reads and explains, the engine computes and verifies; AI never decides an answer.
+  const aiLabel = (isBn) => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;color:#5B21B6;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:999px;padding:1px 8px;">🤖 ${isBn ? 'AI সাহায্য করেছে' : 'AI helped'} · ✅ ${isBn ? 'ইঞ্জিন যাচাই করেছে' : 'engine verified'}</span>`;
+
+  // "তোমার প্রশ্নটি আমি এভাবে বুঝেছি" for a typed messy question: the AI's clean reading, laid out by the engine's
+  // own reader. Nothing is solved until the student taps "ঠিক আছে, সমাধান করো" (that sends the clean text to /ask).
+  function aiUnderstoodHtml(d, isBn) {
+    const L = (b, e) => (isBn ? b : e);
+    const a = d.ai_understood;
+    const u = a.understood || {};
+    const subj = isBn ? u.subject_bn : u.subject_en;
+    const topic = u.topic ? (isBn ? u.topic.bn : u.topic.en) : '';
+    const given = (u.given || []).map((g) => `<div style="font-size:.875rem;color:#334E6F;margin:2px 0;">${esc((isBn ? g.name_bn : g.name_en) || L('মান', 'value'))}${g.symbol ? ` <b>${esc(g.symbol)}</b>` : ''} = <b>${esc(isBn ? toBnDigits(g.value) : g.value)}</b> ${esc(g.unit || '')}</div>`).join('');
+    const f = u.find;
+    return `<div class="step-card" style="border:1px solid #a7cfc6;">
+        <div style="font-size:.875rem;font-weight:700;color:#0f3b37;margin-bottom:4px;">🧠 ${L('তোমার প্রশ্নটি আমি এভাবে বুঝেছি', 'This is how I understood your question')}</div>
+        <div style="margin-bottom:6px;">${aiLabel(isBn)}</div>
+        <div class="cq-stem-box" style="margin-bottom:6px;">${esc(a.problem)}</div>
+        ${subj ? `<div style="font-size:.875rem;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj)}${topic ? ` · ${esc(topic)}` : ''}</div>` : ''}
+        ${given ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;">${L('দেওয়া আছে', 'Given')}:</div>${given}` : ''}
+        ${f ? `<div style="margin-top:4px;font-size:.875rem;font-weight:700;color:#1f6b66;">🎯 ${L('নির্ণয় করতে হবে', 'To find')}: ${esc(isBn ? f.name_bn : f.name_en)}${f.unit ? ` (${esc(f.unit)})` : ''}</div>` : ''}
+        ${u.formula ? `<div style="font-size:.875rem;color:#5b7a76;">${L('সূত্র', 'Formula')}: <b>${esc(u.formula)}</b></div>` : ''}
+        <div style="font-size:.8125rem;color:#5b7a76;margin-top:5px;">${L('AI শুধু প্রশ্নটা গুছিয়ে লিখেছে, সংখ্যাগুলো তোমার লেখা থেকেই। উত্তর বের করবে আর যাচাই করবে বন্ধুর গণিত ইঞ্জিন।', 'The AI only tidied the wording; every number is yours. The maths engine will solve and check it.')}</div>
+        <div class="socratic-choice-row" style="margin-top:6px;">
+          <button type="button" class="socratic-btn socratic-btn--solid" data-engine-example="${esc(a.problem)}">✓ ${L('ঠিক আছে, সমাধান করো', 'Looks right, solve it')}</button>
+          <button type="button" class="socratic-btn" data-ai-edit="${esc(a.problem)}">✎ ${L('সংশোধন করো', 'Correct it')}</button>
+        </div>
+      </div>`;
+  }
+
+  // "সহজ বাংলায় বুঝিয়ে বলো": the engine's own steps reworded by Gemini; any changed number and the plain steps stay.
+  function aiExplainHtml(d, isBn, liveIdx, liveMsg) {
+    const eng = window.BondhuEngine;
+    if (!eng || !eng.ai || !eng.ai.enabled || !d.doubt_id || liveIdx === null || !liveMsg) return '';
+    const L = (b, e) => (isBn ? b : e);
+    const x = liveMsg.aiExplain;
+    if (!x) return `<div style="margin-top:6px;"><button type="button" class="socratic-btn" data-ai-explain="${liveIdx}">🤖 ${L('সহজ বাংলায় বুঝিয়ে বলো', 'Explain in simple Bangla')}</button></div>`;
+    if (x.loading) return `<div style="margin-top:6px;font-size:.875rem;color:#5b7a76;">🤖 ${L('সহজ করে লিখছি…', 'Writing it simply…')}</div>`;
+    if (!x.ai) {
+      const why = x.reason === 'limit' ? L('আজকের AI ব্যাখ্যার সীমা শেষ, কাল আবার পাবে।', "Today's AI explanations are used up; more tomorrow.")
+        : L('এবার AI-এর লেখা ইঞ্জিনের সংখ্যার সাথে পুরো মেলেনি, তাই ইঞ্জিনের নিজের ধাপগুলোই দেখাচ্ছি।', "The AI's wording didn't match the engine's numbers this time, so here are the engine's own steps.");
+      return `<div style="margin-top:6px;font-size:.875rem;color:#92400E;">${why}</div>`;
+    }
+    return `<div class="step-card" style="margin-top:6px;border:1px solid #DDD6FE;">
+        <div style="font-weight:700;margin-bottom:4px;">🤖 ${L('সহজ বাংলায়', 'In simple Bangla')}</div>
+        <div style="margin-bottom:5px;">${aiLabel(isBn)}</div>
+        <ol style="margin:0;padding-left:20px;font-size:.875rem;line-height:1.6;">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      </div>`;
+  }
+
   function engineAnswerHtml(d, isBn, liveIdx = null, liveMsg = null) {
     if (!d) return '';
     if (d.kind === 'error') {
@@ -3912,6 +3961,16 @@
           <button type="button" class="socratic-btn socratic-btn--solid" data-figure-solve="${fid}"
             data-figure-template="${esc(d.figure_template || '')}">${isBn ? 'মান বসিয়ে সমাধান করো' : 'Solve with these values'}</button>
         </div>`;
+    }
+    if (d.kind === 'refused' || d.kind === 'app_help' || d.kind === 'support') {
+      // study-only guard (backend app/ai_guard.py): a polite refusal, the app's own intro, or a gentle helpline message
+      const ex = (d.examples || []).map((t) => `<button type="button" class="socratic-btn" data-engine-example="${esc(t)}">${esc(t)}</button>`).join('');
+      const tone = d.kind === 'support' ? 'background:#EFF6FF;border:1px solid #93C5FD;color:#1E3A8A;' : '';
+      return `<div class="eval-verdict ${d.kind === 'support' ? '' : 'eval-verdict--fix'}" style="${tone}white-space:pre-line;">${d.kind === 'support' ? '💙' : d.kind === 'app_help' ? '👋' : '📚'} ${esc(d.answer)}</div>
+        ${ex ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;margin-top:6px;">${isBn ? 'এমন প্রশ্ন করো:' : 'Ask something like:'}</div><div class="socratic-choice-row">${ex}</div>` : ''}`;
+    }
+    if (d.kind === 'fallback' && d.ai_understood && d.ai_understood.problem) {
+      return aiUnderstoodHtml(d, isBn);
     }
     if (d.kind === 'fallback') {
       const ex = (d.examples || []).map((t) => `<button type="button" class="socratic-btn" data-engine-example="${esc(t)}">${esc(t)}</button>`).join('');
@@ -3945,6 +4004,7 @@
           ${window.BondhuSims ? window.BondhuSims.slot(d, isBn) : ''}
         </details>
         ${d.friendly ? `<p style="margin:0;font-size:.875rem;" data-live="friendly">${esc(d.friendly)}</p>` : ''}
+        ${aiExplainHtml(d, isBn, liveIdx, liveMsg)}
         ${engineSourceHtml(d.source, isBn)}
         ${engineTutorHtml(d.tutor, isBn)}`;
     }
@@ -4008,7 +4068,7 @@
   function engineBubbleHtml(msg, msgIdx, uiLang) {
     const d = msg.data || {};
     const isBn = (d.reply_language || (d.parts && d.parts[0] && d.parts[0].reply_language) || uiLang) === 'bn';
-    const canReport = d.kind !== 'error';
+    const canReport = d.kind !== 'error' && !['refused', 'app_help', 'support'].includes(d.kind);
     return `
       <div style="font-size:.875rem;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
       ${d.switch_note ? `<div class="boost-pill" style="margin-bottom:6px;">🌐 ${esc(d.switch_note)}</div>` : ''}
@@ -4626,6 +4686,22 @@
       });
       thread.querySelectorAll('[data-engine-example]').forEach((btn) => {
         btn.addEventListener('click', () => sendChatMessage(btn.dataset.engineExample));
+      });
+      thread.querySelectorAll('[data-ai-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('inpTextDoubt');
+          if (inp) { inp.value = btn.dataset.aiEdit; inp.focus(); }
+        });
+      });
+      thread.querySelectorAll('[data-ai-explain]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = proj.messages[parseInt(btn.dataset.aiExplain, 10)];
+          if (!m || !m.data || !m.data.doubt_id || m.aiExplain) return;
+          m.aiExplain = { loading: true }; renderChat();
+          window.BondhuEngine.call('/ask/explain', { method: 'POST', body: { doubt_id: m.data.doubt_id } })
+            .then((r) => { m.aiExplain = r; renderChat(); })
+            .catch(() => { m.aiExplain = { ai: false, reason: 'unavailable' }; renderChat(); });
+        });
       });
       thread.querySelectorAll('[data-figure-solve]').forEach((btn) => {
         btn.addEventListener('click', () => {

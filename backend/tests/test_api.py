@@ -82,8 +82,11 @@ def test_ask_fact_with_matching_source(client, auth):
 def test_ask_fallback_never_fakes(client, auth):
     for text in ["Who won the 1971 war?", "excellent", "বাংলা ব্যাকরণে সন্ধি কী?", "What is the capital of France?"]:
         r = client.post("/ask", headers=auth, json={"text": text}).json()
-        assert r["kind"] == "fallback", (text, r.get("source"))
+        # off-topic chat now gets the polite study-only answer (app/ai_guard.py); never a made-up answer or source
+        assert r["kind"] in ("fallback", "refused"), (text, r.get("source"))
         assert r["source"] is None
+    r = client.post("/ask", headers=auth, json={"text": "ক্ষেত্রফল কীভাবে বের করব বুঝি না"}).json()
+    assert r["kind"] == "fallback" and r["source"] is None
     rep = client.post(f"/ask/{r['doubt_id']}/report", headers=auth).json()
     assert rep["flagged"]
 

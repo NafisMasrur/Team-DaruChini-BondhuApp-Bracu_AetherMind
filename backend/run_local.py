@@ -2,12 +2,31 @@
 
     .venv\\Scripts\\python.exe run_local.py      ->  http://127.0.0.1:8000  (app)   /docs  (API)
 
-Only for local use: SQLite, no AI key. The frontend files are read from the folder above this one.
+Only for local use: SQLite. A Gemini key in backend/.env (with AI_LAYER=1) turns on the chatbot helper only. The frontend files are read from the folder above this one.
 """
 import os
 import re
 from pathlib import Path
 
+
+
+def _load_env_file(path: Path) -> None:
+    """backend/.env (never committed): fills a setting that is missing or empty. LLM_PROVIDER is skipped on purpose:
+    Gemini is limited to the student chatbot (AI_LAYER, app/ai_config.py); photo reading and the rest stay local."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = (x.strip() for x in line.split("=", 1))
+        if key == "LLM_PROVIDER" or not key:
+            continue
+        if not os.environ.get(key):
+            os.environ[key] = value.strip('"').strip("'")
+
+
+_load_env_file(Path(__file__).resolve().parent / ".env")
 os.environ.setdefault("DATABASE_URL", "sqlite:///./bondhu.db")
 os.environ.setdefault("LLM_PROVIDER", "none")
 os.environ.setdefault("GEMINI_API_KEY", "")
