@@ -20,6 +20,7 @@ The lean story (Demo Day, 6 minutes):
     Her private-teacher and coaching links (connected-learning story) stay.
   * Only one student is called তাসনিম: two seeded namesakes in 10 A get other names.
   * Scheduled consultations and follow-ups move to the next days, so nothing is "scheduled" in the past.
+  * No smart alerts (স্মার্ট সতর্কতা) at X School: the one in the story is made live when তাসনিম submits.
 """
 import argparse
 import json
@@ -115,6 +116,19 @@ def bd_day_at(days_ahead: int, hour: int, minute: int = 0, now: float | None = N
     return midnight_bd + days_ahead * 86400 + hour * 3600 + minute * 60
 
 
+def ensure_alert_table(db: Path) -> None:
+    """The smart-alert table (campus_help_alerts) is newer than the saved full demo: create it, empty, so a
+    server that keeps running across the reset can store Tasnim's alert at once."""
+    from sqlalchemy import create_engine
+    from app import campus_models, models  # noqa: F401 - the tables its foreign keys point to
+    from app.academic_models import HelpAlert
+    engine = create_engine(f'sqlite:///{db}')
+    try:
+        HelpAlert.__table__.create(engine, checkfirst=True)
+    finally:
+        engine.dispose()
+
+
 def make_lean(c: sqlite3.Connection, now: float) -> dict:
     # 1. test organisations nobody demos
     junk = ids(c, f'select id from campuses where name in ({",".join("?" * len(JUNK_CAMPUS_NAMES))})', *JUNK_CAMPUS_NAMES)
@@ -171,6 +185,9 @@ def make_lean(c: sqlite3.Connection, now: float) -> dict:
     c.execute('delete from campus_interventions where campus_id=? and user_id=?', (CAMPUS, tasnim))
     c.execute('delete from campus_recovery_credits where user_id=?', (tasnim,))
     c.execute('delete from notifications where campus_id=? and (user_id=? or (ref_type is not null and body like ?))', (CAMPUS, tasnim, '%তাসনিম%'))
+    # smart alerts are made live (Tasnim's exam makes the one the story shows): start with none at X School
+    c.execute('delete from campus_help_alerts where campus_id=?', (CAMPUS,))
+    c.execute("delete from notifications where campus_id=? and kind='help_alert'", (CAMPUS,))
     # dangling consultations/assignments of removed requests
     c.execute('update campus_consultations set request_id=null where request_id is not null and request_id not in (select id from campus_help_requests)')
     c.execute('update campus_assignments set request_id=null where request_id is not null and request_id not in (select id from campus_help_requests)')
@@ -237,6 +254,73 @@ def make_lean(c: sqlite3.Connection, now: float) -> dict:
     return meta
 
 
+ADMIN_PHONE, TEACHER_PHONE = '01700000001', '01700000002'
+# tables whose rows belong to one user, by the column that names the user
+USER_TABLES = (('ai_daily_use', 'user_id'), ('ai_use', 'user_id'), ('attempts', 'user_id'), ('check_sessions', 'user_id'),
+               ('doubts', 'user_id'), ('mastery', 'user_id'), ('photo_misreads', 'user_id'), ('plans', 'user_id'),
+               ('audit_logs', 'actor_id'), ('notifications', 'user_id'), ('campus_sittings', 'user_id'),
+               ('campus_consultation_students', 'user_id'), ('campus_recovery_credits', 'user_id'),
+               ('campus_shared_practice', 'user_id'), ('teacher_profiles', 'user_id'))
+# private-tutor world (teacher portal): not part of the school story
+TUTOR_TABLES = ('teacher_assignments', 'teacher_attendance', 'teacher_batch_members', 'teacher_batches', 'teacher_consultation_students',
+                'teacher_consultations', 'teacher_cq_answers', 'teacher_exam_assignments', 'teacher_exams', 'teacher_help_messages',
+                'teacher_help_requests', 'teacher_homework', 'teacher_homework_submissions', 'teacher_invite_codes', 'teacher_routines',
+                'teacher_sittings', 'teacher_student_connections')
+
+
+def has_table(c, name):
+    return bool(c.execute("select 1 from sqlite_master where type='table' and name=?", (name,)).fetchone())
+
+
+def make_story_only(c: sqlite3.Connection) -> dict:
+    """The 18 Dec cut: X School only, Class 10 Section A only (50 students), one teacher (রহমান স্যার), one admin.
+    Everyone else (the 1,000-student filler, other teachers, tutors, the coaching centre) is deleted, and the school
+    starts with no help requests, consultations or notifications, so what the demo creates is all there is."""
+    admin = c.execute('select id from users where phone=?', (ADMIN_PHONE,)).fetchone()[0]
+    teacher = c.execute('select id from users where phone=?', (TEACHER_PHONE,)).fetchone()[0]
+    # other organisations: every campus-scoped row
+    campus_tables = [t for (t,) in c.execute("select name from sqlite_master where type='table'")
+                     if t != 'campuses' and any(r[1] == 'campus_id' for r in c.execute(f'pragma table_info({t})'))]
+    for t in campus_tables:
+        c.execute(f'delete from {t} where campus_id is not null and campus_id<>?', (CAMPUS,))
+    c.execute('delete from campuses where id<>?', (CAMPUS,))
+    # X School: one section
+    c.execute('delete from campus_sections where id<>?', (STORY_SECTION,))
+    c.execute('delete from campus_exams where section_id is null or section_id<>?', (STORY_SECTION,))
+    c.execute('delete from campus_enrollments where section_id is null or section_id<>?', (STORY_SECTION,))
+    # one teacher, one admin
+    c.execute('delete from campus_staff where user_id not in (?,?)', (admin, teacher))
+    c.execute('delete from campus_section_teachers where user_id<>? or section_id<>?', (teacher, STORY_SECTION))
+    c.execute('delete from campus_teacher_invites')
+    # a clean slate for the story: requests, consultations, follow-ups and alerts are made live
+    for t in ('campus_help_requests', 'campus_consultations', 'campus_assignments', 'campus_interventions', 'office_hours',
+              'campus_shared_practice', 'notifications'):
+        c.execute(f'delete from {t}')
+    if has_table(c, 'campus_help_alerts'):
+        c.execute('delete from campus_help_alerts')
+    for t in TUTOR_TABLES:
+        if has_table(c, t):
+            c.execute(f'delete from {t}')
+    # users: the 50 students of 10 A, the teacher and the admin
+    keep = set(ids(c, 'select user_id from campus_enrollments where section_id=?', STORY_SECTION)) | {admin, teacher}
+    c.execute('create temp table keep_users (id integer primary key)')
+    c.executemany('insert into keep_users values (?)', [(u,) for u in keep])
+    for t, col in USER_TABLES:
+        if has_table(c, t):
+            c.execute(f'delete from {t} where {col} is not null and {col} not in (select id from keep_users)')
+    c.execute('delete from teacher_questions where owner_id<>?', (teacher,))
+    removed = c.execute('delete from users where id not in (select id from keep_users)').rowcount
+    c.execute('drop table keep_users')
+    # rows whose parent is gone
+    c.execute('delete from campus_sittings where exam_id not in (select id from campus_exams)')
+    c.execute('delete from campus_cq_answers where sitting_id not in (select id from campus_sittings)')
+    c.execute('delete from campus_recovery_credits where sitting_id not in (select id from campus_sittings)')
+    c.execute('delete from campus_help_messages where request_id not in (select id from campus_help_requests)')
+    c.execute('delete from campus_consultation_students where consultation_id not in (select id from campus_consultations)')
+    c.execute('delete from campus_attendance where enrollment_id not in (select id from campus_enrollments)')
+    return dict(users_removed=removed, users=len(keep))
+
+
 def check(db: Path) -> None:
     c = sqlite3.connect(db)
     lean = is_lean(db)
@@ -255,6 +339,8 @@ def check(db: Path) -> None:
     tasnim = c.execute('select id, name from users where phone=?', (TASNIM_PHONE,)).fetchone()
     k = c.execute('select count(*) from campus_sittings s join campus_exams e on e.id=s.exam_id where s.user_id=? and e.campus_id=?', (tasnim[0], CAMPUS)).fetchone()[0]
     print(f'  {tasnim[1]}: {k} X School exam sittings')
+    print('  staff:', [f'{r} {n}' for r, n in c.execute('select s.role, u.name from campus_staff s join users u on u.id=s.user_id order by s.role')])
+    print('  users in the db:', c.execute('select count(*) from users').fetchone()[0])
     print('  students named তাসনিম:', c.execute("select count(distinct u.id) from users u join campus_enrollments e on e.user_id=u.id where u.name like '%তাসনিম%'").fetchone()[0])
     c.close()
 
@@ -278,9 +364,12 @@ def main() -> None:
         return check(db)
     work = db.with_name(db.name + '.lean-tmp')
     shutil.copyfile(snap, work)
+    ensure_alert_table(work)
     c = sqlite3.connect(work)
     try:
         meta = make_lean(c, time.time())
+        meta |= make_story_only(c)
+        c.executemany('insert or replace into demo_lean_meta values (?,?)', [(k, str(meta[k])) for k in ('users_removed', 'users')])
         c.commit()
     finally:
         c.close()

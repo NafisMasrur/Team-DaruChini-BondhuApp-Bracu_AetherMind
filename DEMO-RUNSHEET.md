@@ -40,6 +40,7 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
 - The live exam (8 questions, 25 minutes) is the only open X School exam. 38 of the other 49 students have already
   sat it: their answers are simulated and every one of those names ends in "(ডেমো)".
 - Tasnim starts clean at X School: no old exams, requests or consultations. Only one student is called তাসনিম.
+- No smart alerts at X School: the bell gets Tasnim's alert only when she submits live.
 - Old consultations and follow-ups are moved to the next few days, so nothing shows as scheduled in the past.
 
 ## The 6 minutes
@@ -57,6 +58,17 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
   Leave the CQ (Q8) empty.
 - **জমা দাও**, then **নিশ্চিত, জমা দাও**. She sees ৫ / ৭ MCQ and the two রোধের সমবায় rows marked ভুল.
 - Say: "তাসনিম দুটো ভুল করল, দুটোই রোধের সমবায়ে। কেউ কিছু টাইপ করেনি।"
+
+**1:45 · The teacher is told at once: স্মার্ট সতর্কতা** (/college, Demo Teacher, reload **সারসংক্ষেপ**)
+- The bell (top right) shows a red **১**. Open it: `স্মার্ট সতর্কতা · স্বয়ংক্রিয়` ·
+  `তাসনিম আক্তার (ডেমো)-এর রোধের সমবায় টপিকে সাহায্য দরকার` · `দক্ষতা ০% · সর্বশেষ পরীক্ষায় ১ ও ৭ নম্বর প্রশ্ন ভুল,
+  ৮ নম্বর সৃজনশীলের উত্তর নেই · ধারণাগত ভুল ২ বার`. Press it: the alert shows **কেন** and **যে উত্তরগুলো থেকে**
+  (Q1 প্রবাহ → সঠিক বিভব পার্থক্য, Q7 বিভব পার্থক্য → সঠিক প্রবাহ).
+- On **সারসংক্ষেপ** the panel **কার সাহায্য সবচেয়ে বেশি দরকার** has Tasnim first with `নতুন সতর্কতা` and `জরুরি`.
+- Say: "শিক্ষককে খুঁজতে হয়নি। পরীক্ষা জমা হতেই Bondhu-র ইঞ্জিন হিসাব করে বলে দিয়েছে কে, কোন টপিকে, কেন, কোন প্রশ্ন থেকে।
+  এটা AI-এর লেখা নয়, পরীক্ষার উত্তর থেকে হিসাব, তাই প্রতিটি কারণ যাচাই করা যায়।"
+- Do not call it "AI": the screen itself says `Bondhu ইঞ্জিনের হিসাব, AI-এর লেখা নয়`. Only the physics teacher of 10 A
+  gets it; the chemistry teacher (রসায়ন শিক্ষক button) sees no alert for Tasnim.
 
 **2:00 · The mistakes reach the teacher** (/college, Demo Teacher, reload, **একাডেমিক বিশ্লেষণ**)
 - Top card: `★★★★★ রোধের সমবায়` with **তাসনিম আক্তার (ডেমো) · রোল 2 · দক্ষতা ০%** first in the list.
@@ -89,3 +101,5 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
 - Tasnim's exam already shows as submitted: the reset was not run. Stop the app, run `reset-demo.cmd`, start again.
 - Tasnim cannot log in: use the spare **📝 লাইভ পরীক্ষা: Demo Student** button. The same exam is open for it.
 - The teacher page shows old numbers: reload the page (F5).
+- No bell alert after Tasnim submits: reload /college (the bell also refreshes itself every minute). The alert needs
+  the reset run with this version of the app (it creates the alert table).
