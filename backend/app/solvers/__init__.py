@@ -56,7 +56,7 @@ CHEM_GAP3 = ["chem_hydrolysis", "chem_le_chatelier", "chem_rate_factors", "chem_
              "chem_separation", "chem_heating_curve", "chem_isotope_reverse", "chem_group_family",
              "chem_ppm_percent", "chem_exo_endo", "chem_strong_weak",
              "chem_ph_dilution", "chem_extraction_method", "chem_polymer"]
-PHY_BATCH3 = ["phy_group_current", "phy_work_friction", "phy_momentum_rebound", "phy_displacement",
+PHY_BATCH3 = ["phy_motion_stages", "phy_dt_graph", "phy_group_current", "phy_work_friction", "phy_momentum_rebound", "phy_displacement",
               "phy_reflection_angle", "phy_throw_height", "phy_motor_efficiency",
               "phy_pendulum_ratio", "phy_wave_media"]
 MATH_BATCH3 = ["border_path", "cone_inverse", "three_digit_number", "consecutive_proof",

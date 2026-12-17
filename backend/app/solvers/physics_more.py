@@ -268,6 +268,119 @@ register(Solver("phy_vt_graph", 2, "বেগ-সময় লেখচিত্
                 _rec_vt, _solve_vt, ["A velocity-time graph passes through (0, 0), (4, 20), (10, 20) and (14, 0). Find the acceleration in each part and the total distance."], PHY))
 
 
+# ---------------------------------------------------------------- a trip told in stages -> v-t points
+_V_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:m/s|ms-1|m s-1|মি/সে|মিটার/সেকেন্ড|meter/second|metre/second)")
+_T_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s|সেকেন্ড|সে)(?![a-z/A-Z])")
+_STOP = ("stops", "stop", "comes to rest", "come to rest", "brought to rest", "brakes", "theme jay", "theme jai", "theme", "থেমে",
+         "থামে", "থামল", "থেমে যায়", "at rest at the end")
+_UNIFORM = ("uniform", "constant velocity", "constant speed", "same velocity", "same speed", "steady", "sushom", "সুষম",
+            "একই বেগে", "সমবেগে", "shomo bege")
+_REST = ("from rest", "starts from rest", "stir obostha", "sthir obostha", "স্থির অবস্থা", "স্থিরাবস্থা", "স্থির থেকে")
+
+
+def _rec_motion_stages(text: str):
+    t = normalize(text)
+    low = t.lower()
+    if not has(text, "distance", "দূরত্ব", "durotto", "duroto", "acceleration", "ত্বরণ", "graph", "লেখচিত্র", "lekhchitro"):
+        return None
+    if not has(text, *_REST):
+        return None
+    clauses = re.split(r",|;|\.(?!\d)|।|\bthen\b|\btarpor\b|\bthereafter\b|তারপর|এরপর|পরে", low)
+    pts, v, tnow, stages = [(0.0, 0.0)], 0.0, 0.0, 0
+    for c in clauses:
+        vm = _V_RE.search(c)
+        tm = _T_RE.search(_V_RE.sub(" ", c))
+        if not tm:
+            continue
+        dt = float(tm.group(1))
+        if dt <= 0:
+            return None
+        if any(w in c for w in _STOP):
+            nv = 0.0
+        elif any(w in c for w in _UNIFORM):
+            nv = v
+        elif vm:
+            nv = float(vm.group(1))
+        else:
+            continue
+        tnow += dt
+        pts.append((tnow, nv))
+        v = nv
+        stages += 1
+    if stages < 2:
+        return None  # one stage is an ordinary equation-of-motion sum
+    return {"points": [list(p) for p in pts], "at": None}
+
+
+def _solve_motion_stages(p: dict) -> Result:
+    r = _solve_vt(p)
+    pts = p["points"]
+    first = Step(bn("ঘটনাগুলোকে বেগ-সময় বিন্দুতে সাজাই: " + ", ".join(f"({fmt(a)} সে, {fmt(b)} মি/সে)" for a, b in pts)),
+                 "Turn the stages into velocity-time points: " + ", ".join(f"({fmt(a)} s, {fmt(b)} m/s)" for a, b in pts))
+    return Result("phy_motion_stages", r.answer_en, r.answer_bn, [first] + r.steps, r.hint_bn, r.hint_en, r.value, r.extra)
+
+
+register(Solver("phy_motion_stages", 2, "কয়েক ধাপের গতি: বেগ-সময় লেখচিত্র ও মোট দূরত্ব", "Motion in stages: v-t graph and total distance",
+                {"points": "v-t points built from the stages"}, _rec_motion_stages, _solve_motion_stages,
+                ["A car starts from rest, reaches 20 m/s in 4 s, moves uniformly for 6 s, then stops in 4 s. Find the total distance travelled."], PHY))
+
+
+# ---------------------------------------------------------------- distance-time graph
+def _rec_dt(text: str):
+    if not has(text, "distance-time", "distance time", "d-t graph", "s-t graph", "displacement-time", "দূরত্ব-সময়", "দূরত্ব-সময়",
+               "দূরত্ব সময়", "সরণ-সময়", "durotto-somoy", "durotto somoy"):
+        return None
+    t = normalize(text)
+    pts = [(float(a), float(b)) for a, b in re.findall(r"\(\s*(-?\d+(?:\.\d+)?)\s*(?:s|sec|সে)?\s*,\s*(-?\d+(?:\.\d+)?)\s*(?:m|মি)?\s*\)", t)]
+    if len(pts) < 2:
+        ts = re.search(r"\bt\s*(?:\([^)]*\))?\s*[=:]\s*((?:-?\d+(?:\.\d+)?\s*,\s*)+-?\d+(?:\.\d+)?)", t)
+        ds = re.search(r"\b[sdx]\s*(?:\([^)]*\))?\s*[=:]\s*((?:-?\d+(?:\.\d+)?\s*,\s*)+-?\d+(?:\.\d+)?)", t)
+        if not ts or not ds:
+            return None
+        tt = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", ts.group(1))]
+        dd = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", ds.group(1))]
+        if len(tt) != len(dd):
+            return None
+        pts = list(zip(tt, dd))
+    if any(b[0] <= a[0] for a, b in zip(pts, pts[1:])):
+        return None
+    return {"points": [list(p) for p in pts]}
+
+
+def _solve_dt(p: dict) -> Result:
+    pts = [tuple(map(float, x)) for x in p["points"]]
+    steps = [Step("দূরত্ব-সময় লেখচিত্রে ঢাল = দ্রুতি (বেগ)। সরলরেখা হলে দ্রুতি সুষম।",
+                  "On a distance-time graph the slope is the speed. A straight line means uniform speed.")]
+    speeds = []
+    for (t0, d0), (t1, d1) in zip(pts, pts[1:]):
+        v = (d1 - d0) / (t1 - t0)
+        speeds.append((t0, t1, v))
+        steps.append(Step(bn(f"{fmt(t0)} থেকে {fmt(t1)} সে: দ্রুতি = ({fmt(d1)} − {fmt(d0)}) / ({fmt(t1)} − {fmt(t0)}) = {fmt(v)} মি/সে"),
+                          f"{fmt(t0)} to {fmt(t1)} s: speed = ({fmt(d1)} − {fmt(d0)}) / ({fmt(t1)} − {fmt(t0)}) = {fmt(v)} m/s"))
+    same = all(abs(v - speeds[0][2]) < 1e-9 for _, _, v in speeds)
+    total_t = pts[-1][0] - pts[0][0]
+    avg = (pts[-1][1] - pts[0][1]) / total_t
+    if same:
+        en = f"speed = {fmt(speeds[0][2])} m/s (uniform: the graph is a straight line)"
+        b = f"দ্রুতি = {fmt(speeds[0][2])} মি/সে (সুষম: লেখচিত্রটি সরলরেখা)"
+    else:
+        en = "speeds: " + ", ".join(f"{fmt(a)}–{fmt(c)} s: {fmt(v)} m/s" for a, c, v in speeds) + f"; average speed = {fmt(avg)} m/s"
+        b = "দ্রুতি: " + ", ".join(f"{fmt(a)}–{fmt(c)} সে: {fmt(v)} মি/সে" for a, c, v in speeds) + f"; গড় দ্রুতি = {fmt(avg)} মি/সে"
+        steps.append(Step(bn(f"গড় দ্রুতি = মোট দূরত্ব ÷ মোট সময় = {fmt(pts[-1][1] - pts[0][1])} / {fmt(total_t)} = {fmt(avg)} মি/সে"),
+                          f"Average speed = total distance ÷ total time = {fmt(pts[-1][1] - pts[0][1])} / {fmt(total_t)} = {fmt(avg)} m/s"))
+    plot = figures.Plot((pts[0][0], pts[-1][0]), (min(0, min(d for _, d in pts)), max(d for _, d in pts)),
+                        "দূরত্ব-সময় লেখচিত্র / distance-time graph", "t (s)", "s (m)")
+    plot.line(pts, figures.COLORS[0])
+    plot.dots(pts, figures.COLORS[0], label=True)
+    fig = {"type": "svg", "svg": plot.svg(), "tables": [{"label": "t, s", "points": [[fmt(a), fmt(b)] for a, b in pts]}]}
+    return Result("phy_dt_graph", en, bn(b), steps, "ঢাল = দূরত্ব ÷ সময় = দ্রুতি।", "Slope = distance ÷ time = speed.",
+                  speeds[0][2] if same else avg, {"subject": PHY, "unit": "m/s", "figure": fig})
+
+
+register(Solver("phy_dt_graph", 2, "দূরত্ব-সময় লেখচিত্র থেকে দ্রুতি", "Distance-time graph: speed", {"points": "list of [t in s, distance in m]"},
+                _rec_dt, _solve_dt, ["A distance-time graph is a straight line from (0, 0) to (5, 50). Find the speed."], PHY))
+
+
 # ================================================================ Ch 5: hydraulic press
 
 SMALL = ["small", "smaller", "narrow", "ছোট", "ক্ষুদ্র", "সরু", "input", "first", "প্রথম"]
