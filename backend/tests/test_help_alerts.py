@@ -220,7 +220,18 @@ with TestClient(app) as c:
     out['after'] = [n for n in c.get('/notifications', headers=teacher).json()['items'] if n['kind'] == 'help_alert']
     out['list'] = c.get('/campus/1/help-alerts?limit=3', headers=teacher).json()['students']
     out['admin_list'] = c.get('/campus/1/help-alerts?limit=3', headers=admin).json()['students']
-    out['chem'] = [n for n in c.get('/notifications', headers=login('01700000005', '5555')).json()['items'] if n['kind'] == 'help_alert']
+    # the lean demo has one teacher only: the chemistry teacher of the full demo is gone
+    out['chem_login'] = c.post('/auth/login', json={'phone': '01700000005', 'pin': '5555'}).status_code
+    # the teacher books a consultation with Tasnim: the school admin sees it on the overview and in the bell
+    tid = sqlite3.connect(db).execute("select id from users where phone='01999000001'").fetchone()[0]
+    out['booked'] = c.post('/campus/1/meetings', headers=teacher, json={'student_ids': [tid], 'kind': 'individual', 'mode': 'physical',
+                           'subject': 'physics', 'topic': 'রোধের সমবায়', 'starts_at': __import__('time').time() + 86400,
+                           'duration_minutes': 20, 'location': 'রুম ২০৪'}).status_code
+    out['admin_upcoming'] = c.get('/campus/1/academic', headers=admin).json()['upcoming']
+    out['admin_bell'] = [n['title'] for n in c.get('/notifications', headers=admin).json()['items'] if n['kind'] == 'consultation']
+    out['counts'] = [sqlite3.connect(db).execute(q).fetchone()[0] for q in (
+        'select count(*) from campuses', 'select count(*) from campus_sections', 'select count(*) from campus_enrollments',
+        "select count(*) from campus_staff where role='teacher'", "select count(*) from campus_staff where role='admin'", 'select count(*) from users')]
 print('RESULT' + json.dumps(out, ensure_ascii=False))
 '''
 
@@ -245,4 +256,8 @@ def test_demo_day_story_on_a_copy_of_the_lean_demo(tmp_path):
     assert '১ ও ৭ নম্বর প্রশ্ন ভুল' in n['body']
     assert out['list'][0]['student']['name'] == 'তাসনিম আক্তার (ডেমো)' and out['list'][0]['alert']['fresh']
     assert out['admin_list'][0]['student']['name'] == 'তাসনিম আক্তার (ডেমো)'
-    assert out['chem'] == []        # the chemistry teacher of 10 A is not told about a physics gap
+    assert out['chem_login'] == 401
+    assert out['counts'] == [1, 1, 50, 1, 1, 52]     # one school, one section of 50, one teacher, one admin
+    assert out['booked'] == 201
+    assert [s['name'] for s in out['admin_upcoming'][0]['students']] == ['তাসনিম আক্তার (ডেমো)']
+    assert out['admin_bell'] == ['পরামর্শ নির্ধারিত: রহমান স্যার (Demo Teacher) · তাসনিম আক্তার (ডেমো)']

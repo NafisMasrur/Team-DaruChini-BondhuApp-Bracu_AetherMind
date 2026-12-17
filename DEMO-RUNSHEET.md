@@ -31,12 +31,16 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
 | তাসনিম আক্তার, Class 10 Section A, roll 2 | /student | 🎓 তাসনিম (ডেমো) | 01999000001 / 2468 |
 | রহমান স্যার, physics teacher of 10 A | /college | 🧑‍🏫 Demo Teacher | 01700000002 / 2222 |
 | X School admin (organisation dashboard) | /college | 🏫 Demo Admin | 01700000001 / 1111 |
-| Spare student for the live exam (only if Tasnim's login fails) | /student | 📝 লাইভ পরীক্ষা: Demo Student | 01700000003 / 3333 |
+
+Or open **http://127.0.0.1:8000/demo**: it has exactly these three cards (Tasnim, রহমান স্যার, Demo Admin), each
+opens its portal already signed in, in its own tab.
 
 ## What the reset gives you
 
-- X School: Class 10 Section A with 50 students, plus the small 10 B (13) and 9 A (13) demo groups. No filler
-  sections, no test organisations. Trial runs to 31 Jan 2027.
+- X School only: one section, Class 10 Section A with 50 students (Tasnim is one), one teacher (রহমান স্যার,
+  physics and math of 10 A) and one admin. The 1,000-student filler, the other sections, teachers, private tutors
+  and the coaching centre are deleted (52 users in the db). No help requests, consultations or notifications to
+  start with. Trial runs 45 days from the reset.
 - The live exam (8 questions, 25 minutes) is the only open X School exam. 38 of the other 49 students have already
   sat it: their answers are simulated and every one of those names ends in "(ডেমো)".
 - Tasnim starts clean at X School: no old exams, requests or consultations. Only one student is called তাসনিম.
@@ -68,7 +72,7 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
 - Say: "শিক্ষককে খুঁজতে হয়নি। পরীক্ষা জমা হতেই Bondhu-র ইঞ্জিন হিসাব করে বলে দিয়েছে কে, কোন টপিকে, কেন, কোন প্রশ্ন থেকে।
   এটা AI-এর লেখা নয়, পরীক্ষার উত্তর থেকে হিসাব, তাই প্রতিটি কারণ যাচাই করা যায়।"
 - Do not call it "AI": the screen itself says `Bondhu ইঞ্জিনের হিসাব, AI-এর লেখা নয়`. Only the physics teacher of 10 A
-  gets it; the chemistry teacher (রসায়ন শিক্ষক button) sees no alert for Tasnim.
+  gets it (the lean demo has no other teacher).
 
 **2:00 · The mistakes reach the teacher** (/college, Demo Teacher, reload, **একাডেমিক বিশ্লেষণ**)
 - Top card: `★★★★★ রোধের সমবায়` with **তাসনিম আক্তার (ডেমো) · রোল 2 · দক্ষতা ০%** first in the list.
@@ -91,6 +95,9 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
   **Class 10 · Science · Section A / রোধের সমবায়** cell (`২৩ / ৪১ সহায়তা দরকার` after Tasnim submits).
 - Tasnim is first in the list. Press **প্রোফাইল**: রোধের সমবায় ০%, the consultation (`নির্ধারিত`, রহমান স্যার)
   and her own request (`নতুন রোধের সমবায়`).
+- Further down, **পরামর্শ ও ফলো-আপ** shows `পরামর্শ নির্ধারিত · তাসনিম আক্তার (ডেমো) · রোধের সমবায় · রহমান স্যার`,
+  and the admin's bell has `পরামর্শ নির্ধারিত: রহমান স্যার (Demo Teacher) · তাসনিম আক্তার (ডেমো)`. If the teacher
+  books nothing, the panel says no consultation is scheduled yet, and Tasnim's mistakes still show above.
 - Say: "প্রিন্সিপাল দেখছেন কোন ক্লাস, কোন সেকশন, কোন শিক্ষার্থী কোথায় পিছিয়ে, আর শিক্ষক কী ফলো-আপ নিয়েছেন।"
 
 **5:30 · Close**
@@ -99,7 +106,7 @@ Do not run the older seed scripts (`seed_teacher_demo`, `seed_demo_students --re
 ## If something goes wrong
 
 - Tasnim's exam already shows as submitted: the reset was not run. Stop the app, run `reset-demo.cmd`, start again.
-- Tasnim cannot log in: use the spare **📝 লাইভ পরীক্ষা: Demo Student** button. The same exam is open for it.
+- Tasnim cannot log in: log in at /student as Demo Student 01700000003 / 3333 (also in 10 A, exam left open).
 - The teacher page shows old numbers: reload the page (F5).
 - No bell alert after Tasnim submits: reload /college (the bell also refreshes itself every minute). The alert needs
   the reset run with this version of the app (it creates the alert table).

@@ -11,8 +11,8 @@ rehearsal. The server may keep running. The seed scripts (seed_demo_students, se
 seed_connected_demo, seed_teacher_demo) are untouched and still rebuild the full set.
 
 The lean story (Demo Day, 6 minutes):
-  * X School keeps Class 10 Section A (50 students), plus the small 10 B and 9 A demo groups the support
-    scenarios use. The 17 filler sections of the 1,000-student seed and the two test organisations are left out.
+  * X School only, one section: Class 10 Section A (50 students), one teacher (রহমান স্যার) and one admin.
+    Every other user, section, teacher, private tutor and organisation is deleted (make_story_only).
   * One live exam, "চল বিদ্যুৎ সাপ্তাহিক পরীক্ষা: লাইভ (ডেমো)", is the only open X School exam. Most of the class
     has already sat it: those answers are simulated, every simulated student's name ends in "(ডেমো)".
   * তাসনিম আক্তার (01999000001) starts clean at X School: no past exams, requests, consultations or
