@@ -452,9 +452,13 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
 def _guard(text: str, force_lang: str | None) -> dict | None:
     """Study questions only: the rule layer of app/ai_guard.py, before any solver or AI runs. Free, never counted."""
     pre = ai_guard.prefilter(text)
-    if pre["verdict"] in ("refuse", "danger", "support", "app_help"):
+    if pre["verdict"] in ("refuse", "danger", "support", "app_help", "greeting"):
         lang_in = detect_language(text)
         lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
+        if pre["verdict"] == "greeting":    # "Hi" / "ধন্যবাদ" / "bye": greet back and invite a study question
+            lang_in = ai_guard.greeting_lang(text, lang_in)
+            lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
+            return {**ai_guard.greeting_body(pre["reason"], lang), "language_detected": lang_in}
         return {**ai_guard.refusal_body(pre["verdict"], pre["reason"], lang), "language_detected": lang_in}
     return None
 

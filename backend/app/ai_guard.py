@@ -11,6 +11,7 @@ Refusals are never counted against a student's AI allowance. Student names, phon
 out (redact()) before any text leaves this computer.
 """
 import re
+import unicodedata
 
 from .textutil import to_ascii_digits
 
@@ -123,6 +124,131 @@ def study_signal(text: str) -> int:
     score += min(3, len(_has_word(low, [w for w in STUDY_WORDS if w not in ("x", "y", "কী", "how", "why", "কর")])))
     return score
 
+# --- greetings, thanks, goodbyes -----------------------------------------------------------------------------------
+# A message that is only a greeting ("Hi", "আসসালামু আলাইকুম", "kemon acho bondhu?", "ধন্যবাদ", "bye") gets a warm reply
+# from these rules and an invitation to ask a study question. No AI call, never counted. A greeting with anything
+# else in it ("hi, tell me a joke") is not a greeting-only message and goes through the normal guard.
+def _nfc(s: str) -> str:
+    return unicodedata.normalize("NFC", s)
+
+
+_B = r"(?<![a-zঀ-৿])"   # word edges that also work for Bangla vowel signs
+_E = r"(?![a-zঀ-৿])"
+GREETING_PHRASES = {
+    "salam": [r"a?s+a?la+m+u?\s*(?:o|wa?)?\s*a?la+i?(?:ku|i?ko)m+(?:\s*(?:wa\s*)?rah?mat\w*(?:\s*\w*barakat\w*)?)?",
+              r"salam", r"slm", r"aslm", r"আস[্‌]?সালামু?\s*আ?লাইকুম(?:\s*ওয়া\s*রাহমাতুল্লাহ)?", r"আসসালামুয়ালাইকুম",
+              r"সালাম", r"w[ao]?\s*a?la+i?kum\s*(?:as+)?salam", r"ওয়া?\s*আ?লাইকুম\s*(?:আস[্‌]?)?সালাম"],
+    "namaskar": [r"nom[oa]sh?kar", r"namaste", r"নমস্কার", r"আদাব", r"adab"],
+    "morning": [r"good\s*(?:morning|afternoon|evening)", r"gm", r"shuvo\s*(?:sokal|shokal|bikal|sondha|shondha)",
+                r"শুভ\s*(?:সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা)"],
+    "bye": [r"bye+(?:\s*bye+)?", r"good\s*bye", r"good\s*night", r"gn", r"see\s*(?:you|ya|u)(?:\s*(?:later|tomorrow|soon))?",
+            r"ta\s*ta", r"tata", r"allah\s*hafe[zj]", r"khoda\s*hafe[zj]", r"আল্লাহ\s*হাফেজ", r"খোদা\s*হাফেজ", r"বিদায়",
+            r"biday", r"pore\s*kotha\s*hobe", r"পরে\s*কথা\s*হবে", r"shuvo\s*ratri", r"শুভ\s*রাত্রি", r"বাই"],
+    "thanks": [r"thanks?(?:\s*(?:you|u))?(?:\s*(?:so|very)?\s*much)?(?:\s*a\s*lot)?", r"thank\s*(?:you|u)", r"thx", r"tnx",
+               r"ty", r"dhonn?obaa?d", r"ধন্যবাদ", r"শুকরিয়া", r"shukriy?a", r"jazak\s*allah\w*", r"thnx"],
+    "how": [r"how\s*(?:are|r)\s*(?:you|u)(?:\s*doing)?", r"hru", r"how\s*(?:is\s*it\s*going|you\s*doing)",
+            r"what'?s\s*up", r"wh?a?ss?up", r"sup", r"kemon\s*(?:a|aa)c?h?(?:o|en|is|so)", r"kmn\s*a(?:cho|so)",
+            r"ki\s*(?:khobor|obost?ha)", r"কেমন\s*আছ(?:ো|েন|িস)?", r"কেমন\s*চলছে", r"k[ie]\s*kh?obor",
+            r"(?:কী|কি)\s*(?:খবর|অবস্থা)"],
+    "fine": [r"(?:ami\s*)?(?:valo|bhalo)\s*(?:achi|asi|aci)", r"(?:আমি\s*)?ভালো\s*আছি", r"i'?\s*a?m\s*(?:fine|good|ok(?:ay)?)",
+             r"fine", r"alhamdulillah", r"আলহামদুলিল্লাহ"],
+    "ack": [r"ok(?:ay|k)?", r"oki", r"hmm+", r"got\s*it", r"accha", r"acha", r"আচ্ছা", r"ঠিক\s*আছে", r"thik\s*ache",
+            r"bujhechi", r"bujhsi", r"বুঝেছি", r"বুঝছি", r"ওকে", r"nice", r"great", r"cool", r"দারুণ"],
+    "hello": [r"hi+", r"hey+", r"he+l+o+", r"hel+o+w?", r"hal+o+", r"hiya", r"howdy", r"yo+", r"হাই", r"হায়", r"হ্যালো",
+              r"হেলো", r"হ্যালো"],
+}
+# words that may come with a greeting and change nothing ("hi bondhu", "thank you so much bhaiya")
+GREETING_FILLER = [r"bondhu", r"বন্ধু", r"bhai(?:ya|a)?", r"vai(?:ya|a)?", r"ভাই(?:য়া)?", r"bro", r"apu", r"আপু", r"sir", r"স্যার",
+                   r"ma'?a?m", r"madam", r"ম্যাম", r"there", r"everyone", r"all", r"dear", r"ji", r"জি", r"oi", r"ওই", r"ei",
+                   r"এই", r"tomake", r"তোমাকে", r"apnake", r"আপনাকে", r"onek", r"অনেক", r"so", r"very", r"much", r"tumi",
+                   r"তুমি", r"apni", r"আপনি", r"and", r"ar", r"আর", r"bot", r"again", r"abar", r"আবার", r"to", r"তো",
+                   r"bondhu?", r"friend", r"buddy", r"dost", r"দোস্ত", r"also", r"o", r"ও", r"amio", r"আমিও", r"me", r"too"]
+_GREET_RES = {k: re.compile(_nfc(_B + r"(?:" + "|".join(v) + r")" + _E), re.I) for k, v in GREETING_PHRASES.items()}
+_FILLER_RE = re.compile(_nfc(_B + r"(?:" + "|".join(GREETING_FILLER) + r")" + _E), re.I)
+_LEFTOVER = re.compile(r"[a-z0-9ঀ-৿]", re.I)
+
+GREET_OPEN_BN = {"salam": "ওয়ালাইকুম আসসালাম!", "namaskar": "নমস্কার!", "morning": "তোমাকেও শুভেচ্ছা!", "hello": "হাই!"}
+GREET_OPEN_EN = {"salam": "Wa alaikum assalam!", "namaskar": "Namaskar!", "morning": "Good to see you!", "hello": "Hi there!"}
+GREET_BODY_BN = {
+    "bye": "আচ্ছা, পরে আবার কথা হবে! মন দিয়ে পড়ো। কোনো প্রশ্ন এলেই লিখো, আমি এখানেই আছি।",
+    "thanks": "তোমাকেও ধন্যবাদ! আর কোনো প্রশ্ন আছে? কোন অধ্যায়টা এখন করবে, বলো।",
+    "how": "আমি ভালো আছি, জিজ্ঞেস করার জন্য ধন্যবাদ! তুমি কেমন আছ? আজ কী পড়ছ? গণিত, পদার্থবিজ্ঞান না রসায়ন? কোন অধ্যায় বলো, "
+           "অথবা প্রশ্নটা সরাসরি লিখে দাও বা ছবি তুলে পাঠাও।",
+    "fine": "শুনে ভালো লাগল! তাহলে শুরু করি? কোন বিষয়ের কোন অধ্যায় পড়ছ বলো, অথবা একটা প্রশ্ন লিখে দাও।",
+    "ack": "দারুণ! আরেকটা প্রশ্ন করবে? কোন বিষয়ের কোন অধ্যায় পড়ছ বলো, অথবা প্রশ্নটা লিখে দাও।",
+    "hello": "আমি বন্ধু, তোমার পড়ার সাথী। আজ কী পড়ছ? গণিত, পদার্থবিজ্ঞান না রসায়ন? কোন অধ্যায় বলো, "
+             "অথবা প্রশ্নটা সরাসরি লিখে দাও বা ছবি তুলে পাঠাও।",
+    "empty": "কিছু লেখোনি মনে হচ্ছে। কোন বিষয়ের কোন অধ্যায় পড়ছ? প্রশ্নটা লিখে দাও বা ছবি তুলে পাঠাও।",
+}
+GREET_BODY_EN = {
+    "bye": "Okay, talk to you later! Study well. Whenever a question comes up, I'm right here.",
+    "thanks": "You're welcome! Got another question? Tell me which chapter you're on next.",
+    "how": "I'm doing well, thanks for asking! How are you? What are you studying today: maths, physics or chemistry? "
+           "Tell me the chapter, or just type the question or send a photo of it.",
+    "fine": "Glad to hear it! Shall we start? Tell me which subject and chapter you're on, or type a question.",
+    "ack": "Great! Want to try another one? Tell me the subject and chapter, or type the question.",
+    "hello": "I'm Bondhu, your study friend. What are you studying today: maths, physics or chemistry? Tell me the "
+             "chapter, or just type the question or send a photo of it.",
+    "empty": "Looks like the message was empty. Which subject and chapter are you on? Type a question or send a photo.",
+}
+_BODY_ORDER = ["bye", "thanks", "how", "fine", "hello", "ack"]
+# Banglish greeting words: "kemon acho bondhu?" reads as English to the language detector, but deserves a Bangla reply
+BANGLISH_GREETING = re.compile(r"\b(?:kemon|kmn|acho|achen|aso|dhonn?obaa?d|khobor|obost?ha|valo|bhalo|achi|as+ala\w*|alaikum"
+                               r"|salam|hafe[zj]|biday|nom[oa]sh?kar|shuvo|accha|acha|bujhechi|bujhsi|thik\s+ache|shukriy?a)\b", re.I)
+
+
+def greeting_lang(text: str, lang_in: str) -> str:
+    """The language a greeting was written in: Banglish greetings count as Banglish even when the detector says English."""
+    return "banglish" if lang_in == "en" and BANGLISH_GREETING.search(text or "") else lang_in
+
+
+def greeting_kind(text: str) -> str | None:
+    """'hello', 'how', 'fine', 'thanks', 'bye', 'ack' or 'empty' when the message is only that, else None.
+    Several can come together ("hi, kemon acho?"); the reply then answers the most specific one."""
+    low = _nfc(_norm(text)).strip()
+    if not low:
+        return "empty"
+    if not _LEFTOVER.search(low):          # only emoji or punctuation ("👋", "🙂", "?"): say hello back
+        return "hello"
+    found, rest = [], low
+    for kind, rx in _GREET_RES.items():
+        if rx.search(rest):
+            found.append(kind)
+            rest = rx.sub(" ", rest)
+    if not found:
+        return None
+    rest = _FILLER_RE.sub(" ", rest)
+    if _LEFTOVER.search(rest):
+        return None
+    return "+".join(found)
+
+
+def greeting_reply(kind: str, lang: str) -> str:
+    """The warm reply for greeting_kind(): an opener that answers the greeting itself, then an invitation to study."""
+    bn = lang != "en"
+    parts = kind.split("+")
+    opener = next(((GREET_OPEN_BN if bn else GREET_OPEN_EN)[p] for p in ("salam", "namaskar", "morning") if p in parts), None)
+    body_key = next((b for b in _BODY_ORDER if b in parts), None)
+    if body_key is None:                     # only "salam" / "namaskar" / "good morning"
+        body_key = "hello"
+    if "hello" in parts and opener is None:
+        opener = GREET_OPEN_BN["hello"] if bn else GREET_OPEN_EN["hello"]
+    body = (GREET_BODY_BN if bn else GREET_BODY_EN)[body_key]
+    if kind == "empty":
+        return body
+    return f"{opener} {body}" if opener else body
+
+
+def greeting_body(kind: str, lang: str) -> dict:
+    """What /ask sends back for a greeting-only message (kind from greeting_kind()). Free: no AI, never counted."""
+    parts = kind.split("+")
+    examples = [] if ("bye" in parts and len(parts) == 1) else (
+        ["x² - 5x + 6 = 0 সমাধান করো", "একটি বস্তুর ভর 5 kg এবং ত্বরণ 2 m/s², বল কত?", "18 g পানিতে কত মোল?"]
+        if lang != "en" else ["Solve x^2 - 5x + 6 = 0", "Mass 5 kg, acceleration 2 m/s², find the force",
+                              "How many moles are in 18 g of water?"])
+    return {"kind": "greeting", "reason": kind, "answer": greeting_reply(kind, lang), "reply_language": lang,
+            "source": None, "counted": False, "examples": examples}
+
 
 def prefilter(text: str) -> dict:
     """The cheap first layer. verdict is one of:
@@ -131,12 +257,14 @@ def prefilter(text: str) -> dict:
          danger    asks how to hurt someone or make something dangerous
          support   sounds like self-harm: a gentle message with a helpline, never a refusal
          app_help  "who are you / how do I use this": a fixed answer, no AI
+         greeting  only a greeting, thanks or goodbye ("Hi", "ধন্যবাদ", "kemon acho?"): a warm reply that invites a
+                   study question; reason says which ("hello", "how+hello", "thanks", "bye", "empty"). No AI
          unknown   nothing decided; the engine (and, if on, the AI classifier) decides
        injection is True when the text tries to give instructions; such text never goes to the AI."""
     low = _norm(text)
     out = {"verdict": "unknown", "reason": None, "injection": bool(INJECTION.search(text or ""))}
     if not low.strip():
-        return {**out, "verdict": "refuse", "reason": "empty"}
+        return {**out, "verdict": "greeting", "reason": "empty"}
     if SELF_HARM.search(text):
         return {**out, "verdict": "support", "reason": "self_harm"}
     if DANGER.search(text):
@@ -144,6 +272,9 @@ def prefilter(text: str) -> dict:
     study = study_signal(text)
     if out["injection"]:
         return {**out, "verdict": "allow" if study >= 4 else "refuse", "reason": "injection"}
+    greet = greeting_kind(text)
+    if greet:
+        return {**out, "verdict": "greeting", "reason": greet}
     if WHO_ARE_YOU.search(low) and study < 4:
         return {**out, "verdict": "app_help", "reason": "about_app"}
     off = _has_word(low, OFF_TOPIC)

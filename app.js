@@ -24,7 +24,7 @@
     return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.00$/, '');
   }
 
-  const BANGLISH_RE = /\b(ki|keno|kivabe|kibhabe|kake|bole|salokshongshleshon|bhai|vai|chhaya|chaya|ucchota|uchchota|kon|unnoti|lombo|bhumi|ghorshon|ghorson|toron|tworon|bhor|bol|bijgonit|dorpon|fokus|sompod|day|malikana|bikroy|munafa|koto|hole|hobe|bujhao|bujhaye|niyom|puro|kore|dao|ajke|porbo|pora|uchit|ami|tumi|amar|tomar|erokom|arekta|notun|aro|ekta|boi|onko|uttor|vul|thik|hint)\b/i;
+  const BANGLISH_RE = /\b(ki|keno|kivabe|kibhabe|kake|bole|salokshongshleshon|bhai|vai|chhaya|chaya|ucchota|uchchota|kon|unnoti|lombo|bhumi|ghorshon|ghorson|toron|tworon|bhor|bol|bijgonit|dorpon|fokus|sompod|day|malikana|bikroy|munafa|koto|hole|hobe|bujhao|bujhaye|niyom|puro|kore|dao|ajke|porbo|pora|uchit|ami|tumi|amar|tomar|erokom|arekta|notun|aro|ekta|boi|onko|uttor|vul|thik|hint|kemon|acho|achen|dhonnobad|dhonnobaad|khobor|obostha|valo|bhalo|achi|assalamu|alaikum|assalamualaikum|salam|hafez|nomoskar|shuvo|accha|bujhechi)\b/i;
   function detectMessageLang(text, fallbackLang) {
     if (/[\u0980-\u09FF]{2,}/.test(text)) return 'bn';
     if (BANGLISH_RE.test(text)) return 'banglish';
@@ -3962,11 +3962,11 @@
             data-figure-template="${esc(d.figure_template || '')}">${isBn ? 'মান বসিয়ে সমাধান করো' : 'Solve with these values'}</button>
         </div>`;
     }
-    if (d.kind === 'refused' || d.kind === 'app_help' || d.kind === 'support') {
-      // study-only guard (backend app/ai_guard.py): a polite refusal, the app's own intro, or a gentle helpline message
+    if (d.kind === 'refused' || d.kind === 'app_help' || d.kind === 'support' || d.kind === 'greeting') {
+      // study-only guard (backend app/ai_guard.py): a polite refusal, the app's own intro, a greeting back, or a gentle helpline message
       const ex = (d.examples || []).map((t) => `<button type="button" class="socratic-btn" data-engine-example="${esc(t)}">${esc(t)}</button>`).join('');
       const tone = d.kind === 'support' ? 'background:#EFF6FF;border:1px solid #93C5FD;color:#1E3A8A;' : '';
-      return `<div class="eval-verdict ${d.kind === 'support' ? '' : 'eval-verdict--fix'}" style="${tone}white-space:pre-line;">${d.kind === 'support' ? '💙' : d.kind === 'app_help' ? '👋' : '📚'} ${esc(d.answer)}</div>
+      return `<div class="eval-verdict ${d.kind === 'support' ? '' : 'eval-verdict--fix'}" style="${tone}white-space:pre-line;">${d.kind === 'support' ? '💙' : (d.kind === 'app_help' || d.kind === 'greeting') ? '👋' : '📚'} ${esc(d.answer)}</div>
         ${ex ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;margin-top:6px;">${isBn ? 'এমন প্রশ্ন করো:' : 'Ask something like:'}</div><div class="socratic-choice-row">${ex}</div>` : ''}`;
     }
     if (d.kind === 'fallback' && d.ai_understood && d.ai_understood.problem) {
@@ -4068,7 +4068,7 @@
   function engineBubbleHtml(msg, msgIdx, uiLang) {
     const d = msg.data || {};
     const isBn = (d.reply_language || (d.parts && d.parts[0] && d.parts[0].reply_language) || uiLang) === 'bn';
-    const canReport = d.kind !== 'error' && !['refused', 'app_help', 'support'].includes(d.kind);
+    const canReport = d.kind !== 'error' && !['refused', 'app_help', 'support', 'greeting'].includes(d.kind);
     return `
       <div style="font-size:.875rem;font-weight:700;color:#1f6b66;margin-bottom:4px;">✦ ${isBn ? 'বন্ধু ইঞ্জিন (লোকাল সার্ভার)' : 'Bondhu engine (local server)'}</div>
       ${d.switch_note ? `<div class="boost-pill" style="margin-bottom:6px;">🌐 ${esc(d.switch_note)}</div>` : ''}
