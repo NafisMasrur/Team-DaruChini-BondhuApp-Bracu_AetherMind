@@ -13,6 +13,7 @@ from .. import llm
 from . import algebra, chemistry, expression, geometry, graphs, more, physics, stats, extension  # noqa: F401  (registers solvers)
 from . import physics_more, chem_more, word_more  # noqa: F401  (added types: must load after physics and chemistry)
 from . import chem_shape  # noqa: F401  (hybridization, shape and bond angle)
+from . import math_batch2  # noqa: F401  (batch 2 math)
 from . import hsc_solvers  # noqa: F401  (HSC Physics, Chemistry, Higher Math 1st & 2nd paper)
 from .expression import is_pure_math, tolerant
 from .chemistry import CHAPTERS_CHEM
@@ -35,7 +36,20 @@ NEW_FIRST = ["hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_the
              "word_train", "word_meeting", "word_boat", "word_work", "word_interest", "word_profit", "word_mixture",
              "ages_ratio_future", "perimeter_ratio_sides", "ages_father_son", "ap_sum_given", "gp_first_second",
              "parallelogram_diagonal", "regular_polygon_area", "circle_theorem_angle", "figure_angle", "trapezium_area", "shaded_area"]
-ORDER = NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
+MATH_BATCH1 = ["construction_steps", "similar_recurring", "trig_conjugate", "balloon_two_post",
+               "area_relation", "proof_guide", "series_last", "prime_count", "number_between",
+               "subsets", "symmetry_named", "classify_number", "weighted_mean"]
+MATH_BATCH2 = ["log_char_mantissa", "construction_triangle", "proof_guide_applied",
+               "clock_angle", "word_quadratic", "word_digit_fraction", "mensuration_inverse"]
+MATH_BATCH3 = ["border_path", "cone_inverse", "three_digit_number", "consecutive_proof",
+               "surd_nature", "set_finite_infinite", "ordered_pair", "remainder_divisors",
+               "function_identity", "cost_sharing", "condition_mcq", "degree_roots",
+               "bench_queue", "trig_complementary", "ab_sumdiff", "two_point_height",
+               "shadow_angle", "ratio_transform", "percent_scaling", "literal_system",
+               "salary_increment", "series_general_term", "ap_inverse_n", "gp_term_ratio",
+               "parallel_cut_bisector", "wheel_revolutions", "solids_applied",
+               "triangle_feasibility"]
+ORDER = MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
          "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "probability", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",
          "log_expression", "logarithm", "remainder_theorem", "cube_identity", "difference_of_squares", "expand", "broken_tree", "angle_depression", "height_distance", "trig_ratios_from_one", "trig_equation",
