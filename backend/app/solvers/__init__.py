@@ -24,11 +24,14 @@ log = logging.getLogger("bondhu.solvers")
 
 SCIENCE_ORDER = ["chem_stoichiometry", "chem_bond_energy", "chem_balance", "chem_empirical", "chem_molarity", "chem_ph", "chem_percent", "chem_isotope",
                  "chem_oxidation", "chem_atom_structure", "chem_graham", "chem_mole", "chem_molar_mass",
-                 "phy_vernier", "phy_error", "phy_transformer", "phy_electric_bill", "phy_resistivity", "phy_capacitor", "phy_coulomb", "phy_charge_current",
+                 "phy_vernier", "phy_error", "phy_transformer", "phy_electric_bill", "phy_resistivity", "phy_capacitor", "phy_coulomb", "phy_coulomb_force", "phy_charge_current",
                  "phy_ohm", "phy_lens_power", "phy_refraction", "phy_mirror", "phy_lens", "phy_echo", "phy_wave", "phy_expansion", "phy_heat",
                  "phy_buoyancy", "phy_pressure", "phy_power", "phy_energy", "phy_work", "phy_collision", "phy_momentum", "phy_force", "phy_weight",
                  "phy_free_fall", "phy_motion", "phy_speed", "phy_density"]
-NEW_FIRST = ["hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_thermo", "hsc_phy_relativity",
+NEW_FIRST = ["phy_snell", "phy_floating", "phy_ice_mixing", "phy_latent_heat", "phy_temp_scale",
+             "phy_cells", "phy_plane_mirror", "phy_gravitation", "phy_spring_energy", "phy_charge_equilibrium",
+             "phy_error_propagation", "phy_sound_temp", "phy_youngs_modulus", "phy_crown_density", "phy_density_heating",
+             "phy_transformer_dc", "phy_decay_daughter", "hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_thermo", "hsc_phy_relativity",
              "hsc_chem_kp_kc", "hsc_chem_gas",
              "hsc_math_matrix", "hsc_math_line", "hsc_math_complex", "hsc_math_perm_comb",
              "chem_hybrid", "phy_logic_gate", "phy_number_system", "phy_dimension", "phy_vt_graph", "phy_half_life", "phy_hydraulic", "phy_mixing",
@@ -41,6 +44,11 @@ MATH_BATCH1 = ["construction_steps", "similar_recurring", "trig_conjugate", "bal
                "subsets", "symmetry_named", "classify_number", "weighted_mean"]
 MATH_BATCH2 = ["log_char_mantissa", "construction_triangle", "proof_guide_applied",
                "clock_angle", "word_quadratic", "word_digit_fraction", "mensuration_inverse"]
+PHY_BATCH2 = ["phy_unit_conversion", "phy_tir_critical", "phy_electric_field", "phy_pendulum",
+              "phy_mass_energy", "phy_mixture_density", "phy_efficiency_stages", "phy_force_time"]
+PHY_BATCH3 = ["phy_group_current", "phy_work_friction", "phy_momentum_rebound", "phy_displacement",
+              "phy_reflection_angle", "phy_throw_height", "phy_motor_efficiency",
+              "phy_pendulum_ratio", "phy_wave_media"]
 MATH_BATCH3 = ["border_path", "cone_inverse", "three_digit_number", "consecutive_proof",
                "surd_nature", "set_finite_infinite", "ordered_pair", "remainder_divisors",
                "function_identity", "cost_sharing", "condition_mcq", "degree_roots",
@@ -49,7 +57,7 @@ MATH_BATCH3 = ["border_path", "cone_inverse", "three_digit_number", "consecutive
                "salary_increment", "series_general_term", "ap_inverse_n", "gp_term_ratio",
                "parallel_cut_bisector", "wheel_revolutions", "solids_applied",
                "triangle_feasibility"]
-ORDER = MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
+ORDER = PHY_BATCH3 + MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + PHY_BATCH2 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
          "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "probability", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",
          "log_expression", "logarithm", "remainder_theorem", "cube_identity", "difference_of_squares", "expand", "broken_tree", "angle_depression", "height_distance", "trig_ratios_from_one", "trig_equation",

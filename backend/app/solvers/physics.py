@@ -228,7 +228,8 @@ for tid, ch, nb, ne, trig, fwords in (
         needs=1))
 
 register_topic(Topic("phy_lens_power", 9, PHY, "লেন্সের ক্ষমতা", "Power of a lens",
-    ["power of", "ক্ষমতা", "dioptre", "diopter", "ডায়অপ্টার", "চশমা", "glasses", "spectacles"],
+    ["power of a lens", "power of the lens", "lens", "লেন্স", "focal", "ফোকাস", "dioptre", "diopter", "ডায়অপ্টার",
+     "চশমা", "glasses", "spectacles"],
     [V("P", "powerlens", ["power", "ক্ষমতা"], "লেন্সের ক্ষমতা", "power"), V("f", "len", ["focal", "ফোকাস"], "ফোকাস দূরত্ব", "focal length")],
     [Formula("P = 1 / f (f মিটারে)", E(S("P"), 1 / S("f")))],
     ["Find the power of a convex lens of focal length 25 cm."], "ক্ষমতা = 1 ÷ ফোকাস দূরত্ব (মিটারে)", "Power = 1 ÷ focal length in metres", needs=1))
