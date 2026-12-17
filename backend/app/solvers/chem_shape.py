@@ -69,7 +69,8 @@ def find_molecule(text: str):
         if all(e in SYMBOLS for e in els) and (re.search(r"\d", f) or len(set(els)) > 1):
             gen = _generate_molecule(f)  # any single-centre molecule: VSEPR-generated, same sim flow
             if gen:
-                MOLS[gen["id"]] = gen
+                # never replace a hand-drawn textbook molecule with a generated one
+                MOLS.setdefault(gen["id"], gen)
                 return gen["id"], None
             return None, f
     return None, None

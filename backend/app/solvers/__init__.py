@@ -13,6 +13,9 @@ from .. import llm
 from . import algebra, chemistry, expression, geometry, graphs, more, physics, stats, extension  # noqa: F401  (registers solvers)
 from . import physics_more, chem_more, word_more  # noqa: F401  (added types: must load after physics and chemistry)
 from . import chem_shape  # noqa: F401  (hybridization, shape and bond angle)
+from . import chem_gap3  # noqa: F401  (batch 3 chem)
+from . import reaction_engine  # noqa: F401  (reaction prediction, formula writer, trends, galvanic)
+from . import chem_gap2  # noqa: F401  (batch 2 chem)
 from . import math_batch2  # noqa: F401  (batch 2 math)
 from . import hsc_solvers  # noqa: F401  (HSC Physics, Chemistry, Higher Math 1st & 2nd paper)
 from .expression import is_pure_math, tolerant
@@ -28,10 +31,13 @@ SCIENCE_ORDER = ["chem_stoichiometry", "chem_bond_energy", "chem_balance", "chem
                  "phy_ohm", "phy_lens_power", "phy_refraction", "phy_mirror", "phy_lens", "phy_echo", "phy_wave", "phy_expansion", "phy_heat",
                  "phy_buoyancy", "phy_pressure", "phy_power", "phy_energy", "phy_work", "phy_collision", "phy_momentum", "phy_force", "phy_weight",
                  "phy_free_fall", "phy_motion", "phy_speed", "phy_density"]
-NEW_FIRST = ["phy_snell", "phy_floating", "phy_ice_mixing", "phy_latent_heat", "phy_temp_scale",
+CHEM_GAP2 = ["chem_salt_from_acid_base", "chem_combustion_mass", "chem_reaction_classify",
+             "chem_oxide_character", "chem_bond_type", "chem_hydrocarbon", "chem_mass_chain"]
+NEW_FIRST = ["chem_reaction_predict", "chem_formula_writer", "chem_trend", "chem_galvanic",
+             "phy_snell", "phy_floating", "phy_ice_mixing", "phy_latent_heat", "phy_temp_scale",
              "phy_cells", "phy_plane_mirror", "phy_gravitation", "phy_spring_energy", "phy_charge_equilibrium",
              "phy_error_propagation", "phy_sound_temp", "phy_youngs_modulus", "phy_crown_density", "phy_density_heating",
-             "phy_transformer_dc", "phy_decay_daughter", "hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_thermo", "hsc_phy_relativity",
+             "phy_transformer_dc", "phy_decay_daughter", "chem_nuclear_decay", "hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_thermo", "hsc_phy_relativity",
              "hsc_chem_kp_kc", "hsc_chem_gas",
              "hsc_math_matrix", "hsc_math_line", "hsc_math_complex", "hsc_math_perm_comb",
              "chem_hybrid", "phy_logic_gate", "phy_number_system", "phy_dimension", "phy_vt_graph", "phy_half_life", "phy_hydraulic", "phy_mixing",
@@ -46,6 +52,10 @@ MATH_BATCH2 = ["log_char_mantissa", "construction_triangle", "proof_guide_applie
                "clock_angle", "word_quadratic", "word_digit_fraction", "mensuration_inverse"]
 PHY_BATCH2 = ["phy_unit_conversion", "phy_tir_critical", "phy_electric_field", "phy_pendulum",
               "phy_mass_energy", "phy_mixture_density", "phy_efficiency_stages", "phy_force_time"]
+CHEM_GAP3 = ["chem_hydrolysis", "chem_le_chatelier", "chem_rate_factors", "chem_hazard_symbol",
+             "chem_separation", "chem_heating_curve", "chem_isotope_reverse", "chem_group_family",
+             "chem_ppm_percent", "chem_exo_endo", "chem_strong_weak",
+             "chem_ph_dilution", "chem_extraction_method", "chem_polymer"]
 PHY_BATCH3 = ["phy_group_current", "phy_work_friction", "phy_momentum_rebound", "phy_displacement",
               "phy_reflection_angle", "phy_throw_height", "phy_motor_efficiency",
               "phy_pendulum_ratio", "phy_wave_media"]
@@ -57,7 +67,7 @@ MATH_BATCH3 = ["border_path", "cone_inverse", "three_digit_number", "consecutive
                "salary_increment", "series_general_term", "ap_inverse_n", "gp_term_ratio",
                "parallel_cut_bisector", "wheel_revolutions", "solids_applied",
                "triangle_feasibility"]
-ORDER = PHY_BATCH3 + MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + PHY_BATCH2 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
+ORDER = CHEM_GAP3 + PHY_BATCH3 + MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + CHEM_GAP2 + ["chem_change_type"] + PHY_BATCH2 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
          "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "probability", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",
          "log_expression", "logarithm", "remainder_theorem", "cube_identity", "difference_of_squares", "expand", "broken_tree", "angle_depression", "height_distance", "trig_ratios_from_one", "trig_equation",

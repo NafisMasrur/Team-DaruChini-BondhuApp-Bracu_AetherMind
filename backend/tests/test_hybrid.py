@@ -27,7 +27,8 @@ EXPECTED = {
 
 
 def test_data_matches_textbook_values():
-    assert set(cs.MOLS) == set(EXPECTED)
+    # the data file must hold exactly the textbook molecules; MOLS may also cache generated ones (hybrid_gen)
+    assert {m["id"] for m in cs.DATA["molecules"]} == set(EXPECTED)
     for mid, (hyb, shape, angle) in EXPECTED.items():
         m = cs.MOLS[mid]
         assert m["hybrid"] == hyb, mid
