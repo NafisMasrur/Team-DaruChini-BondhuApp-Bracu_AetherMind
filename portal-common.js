@@ -88,7 +88,7 @@ window.Portal = (() => {
     let el = $('toast');
     if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); }
     el.className = 'notice' + (error ? ' error' : '');
-    el.innerHTML = `<span class="notice-icon" aria-hidden="true">${error ? '!' : '✓'}</span><span></span>`;
+    el.innerHTML = `<span class="notice-icon" aria-hidden="true">${icon(error ? 'alert' : 'check', 16)}</span><span></span>`;
     el.lastChild.textContent = text;
     el.hidden = false;
     void el.offsetWidth;            // restart the entrance animation for a new message
@@ -287,7 +287,61 @@ window.Portal = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mobileShell); else mobileShell();
 
+
+  // ------------------------------------------------------------ visual helpers (line icons, avatars, rings)
+  // One icon family for the portals: 24px grid, 1.75px stroke, round caps (Lucide-like). Purely decorative: aria-hidden.
+  const ICONS = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    alert: '<path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6l2-8Z"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    calendarCheck: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+    chat: '<path d="M5 17.5v-10A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5Z"/>',
+    pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/>',
+    repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    printer: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+    bars: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>'};
+  const icon = (name, size = 18) => `<svg class="i" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
+  // Initials avatar: the first letter (grapheme) of the name, without the "(ডেমো)" tag.
+  function avatar(name, size = '') {
+    const clean = String(name || '?').replace(/\(.*?\)/g, '').trim() || '?';
+    let first = clean[0];
+    try { first = [...new Intl.Segmenter('bn', {granularity: 'grapheme'}).segment(clean)][0].segment; } catch { /* old browser: first code unit */ }
+    let h = 0; for (const ch of clean) h = (h * 31 + ch.codePointAt(0)) % 997;
+    return `<span class="avatar ${size} av-${h % 6}" aria-hidden="true">${esc(first)}</span>`;
+  }
+  // Progress ring for a 0..100 value. tone: '' (brand), 'good', 'warn', 'bad', 'none'.
+  function ring(value, {size = 56, stroke = 6, tone = '', label = ''} = {}) {
+    const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = value == null ? 0 : Math.max(0, Math.min(100, value));
+    const text = value == null ? '—' : bn(Math.round(value)) + '%';
+    return `<span class="ring ${tone}" style="width:${size}px;height:${size}px" role="img" aria-label="${esc(label || text)}">
+      <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" fill="none"/>
+      ${v > 0 ? `<circle class="ring-value" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}</svg>
+      <b aria-hidden="true">${text}</b></span>`;
+  }
+  // mastery -> status tone, the same cut-offs the server uses for the heatmap legend
+  const masteryTone = v => v == null ? 'none' : v >= 75 ? 'good' : v >= 50 ? 'warn' : 'bad';
+
   // Input is already sorted by urgency. Equal priorities share a rating.
+  // Same ranking as priorityStars, as a number 1..5 (5 = most urgent), for a segmented meter instead of stars.
+  function priorityLevel(rows, key) {
+    const ranks = new Map();
+    for (const row of rows) { const value = key(row); if (!ranks.has(value)) ranks.set(value, ranks.size); }
+    return row => 5 - Math.floor(ranks.get(key(row)) * 5 / Math.max(5, ranks.size));
+  }
   function priorityStars(rows, key, english = false) {
     const ranks = new Map();
     for (const row of rows) {
@@ -302,6 +356,6 @@ window.Portal = (() => {
     };
   }
 
-  return {priorityStars, $, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
+  return {priorityStars, priorityLevel, icon, avatar, ring, masteryTone, $, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
     skeleton, errorState, reveal, countUp, reduced};
 })();

@@ -3,7 +3,7 @@
    Every figure is computed by the API from real answers; nothing here is made up. */
 window.CollegeSupport = (ctx) => {
   'use strict';
-  const {esc, bn, api, toast, safe, when, day, toLocalInput, fromLocalInput} = Portal;
+  const {esc, bn, api, toast, safe, when, day, toLocalInput, fromLocalInput, icon, avatar, ring, masteryTone} = Portal;
   const S = window.Support;
   const {C, el, button} = ctx;
   const tone = s => ({strong: 'g', practice: 'y', intervention: 'r'}[s] || '');
@@ -153,12 +153,36 @@ window.CollegeSupport = (ctx) => {
 
   // ------------------------------------------------------------ academic dashboard + heatmap
   const filt = {};
+  // Class snapshot: average mastery (rings) per subject and where each student stands, all from the same /academic answers.
+  function classSnapshot(a) {
+    const subs = a.subjects.filter(s => s.evidence);
+    const total = subs.reduce((n, s) => n + s.evidence, 0);
+    const avg = total ? Math.round(subs.reduce((n, s) => n + s.mastery * s.evidence, 0) / total) : null;
+    // a student is "needs help" with any red topic, "practice" with any amber one, "on track" when every topic is green
+    const tally = {intervention: 0, practice: 0, strong: 0, insufficient: 0};
+    for (const r of a.heatmap.rows) {
+      const st = a.heatmap.topics.map(x => a.heatmap.cells[[r.user_id, x.subject, x.chapter, x.topic].join('|')]?.status).filter(Boolean);
+      tally[st.includes('intervention') ? 'intervention' : st.includes('practice') ? 'practice' : st.includes('strong') ? 'strong' : 'insufficient']++;
+    }
+    const n = a.heatmap.rows.length || 1;
+    const LBL = {intervention: 'সাহায্য দরকার', practice: 'অনুশীলন দরকার', strong: 'ঠিক পথে', insufficient: 'তথ্য কম'};
+    const p = el('section', {className: 'panel snapshot'});
+    p.innerHTML = `<div class="snap-main">${ring(avg, {size: 112, stroke: 10, tone: masteryTone(avg), label: 'গড় দক্ষতা ' + (avg == null ? '—' : avg + '%')})}
+        <div><h3 class="tight">ক্লাসের গড় দক্ষতা</h3><p class="tight muted">${bn(total)}টি উত্তর থেকে · ${bn(a.heatmap.rows.length)} জন শিক্ষার্থী</p></div></div>
+      <div class="snap-subjects">${subs.map(s => `<div class="snap-sub">${ring(s.mastery, {size: 64, stroke: 6, tone: masteryTone(s.mastery), label: S.subj(s.subject) + ' ' + s.mastery + '%'})}<span>${esc(S.subj(s.subject))}</span><small>${bn(s.evidence)}টি উত্তর</small></div>`).join('')}</div>
+      <div class="snap-dist"><h4>শিক্ষার্থীরা কোথায়</h4>
+        <div class="dist-bar" role="img" aria-label="${Object.keys(LBL).map(k => LBL[k] + ' ' + tally[k] + ' জন').join(', ')}">${Object.keys(LBL).map(k => tally[k] ? `<span class="d-${k}" style="width:${tally[k] / n * 100}%"></span>` : '').join('')}</div>
+        <ul class="dist-legend">${Object.keys(LBL).map(k => `<li><i class="d-${k}"></i>${LBL[k]}<b>${bn(tally[k])}</b></li>`).join('')}</ul></div>`;
+    return p;
+  }
   async function academic(box) {
     const qs = new URLSearchParams(Object.entries(filt).filter(([, v]) => v !== '' && v !== null && v !== undefined)).toString();
     const a = await api(C('/academic' + (qs ? '?' + qs : '')));
     const k = a.kpi;
-    box.append(el('div', {className: 'kpis'}, [[k.students, 'শিক্ষার্থী'], [k.attention, 'অন্তত একটি টপিকে সাহায্য দরকার বা খোলা অনুরোধ'], [k.pending_requests, 'খোলা অনুরোধ'],
-      [k.upcoming_consultations, 'আসন্ন পরামর্শ'], [k.completed_consultations, 'সম্পন্ন পরামর্শ'], [k.improved, 'পুনঃমূল্যায়নে উন্নতি']].map(([v, n]) => `<div class="card"><div class="stat">${bn(v)}<small>${n}</small></div></div>`).join('')));
+    box.append(el('div', {className: 'kpis kpi-grid'}, [[k.students, 'শিক্ষার্থী', 'users', ''], [k.attention, 'সাহায্য দরকার', 'flag', 'bad', 'অন্তত একটি টপিকে, বা খোলা অনুরোধ'], [k.pending_requests, 'খোলা অনুরোধ', 'inbox', ''],
+      [k.upcoming_consultations, 'আসন্ন পরামর্শ', 'calendar', ''], [k.completed_consultations, 'সম্পন্ন পরামর্শ', 'calendarCheck', ''], [k.improved, 'পুনঃমূল্যায়নে উন্নতি', 'trend', 'good']]
+      .map(([v, n, ic, t, note]) => `<div class="kpi-tile ${t && v ? 'kpi-' + t : ''}"><span class="kpi-ic">${icon(ic, 18)}</span><b class="stat">${bn(v)}</b><span class="kpi-label">${n}</span>${note ? `<small>${note}</small>` : ''}</div>`).join('')));
+    box.append(classSnapshot(a));
     // filters
     const fp = el('details', {className: 'panel expand'}, '<summary><strong>ফিল্টার</strong> <span class="muted">' + (qs ? 'চালু আছে' : 'সব') + '</span></summary>');
     const ff = el('form', {className: 'body'});
@@ -195,35 +219,58 @@ window.CollegeSupport = (ctx) => {
       return {...x, group};
     }).filter(x => x.group.length).sort((l,r) => r.priority_score - l.priority_score || r.group.length - l.group.length);
     if (priorities.length) {
-      const stars = Portal.priorityStars(priorities, x => x.priority_score);
-      const plan = el('div', {className:'panel'}, '<h3>আগে কাকে সাহায্য করবেন?</h3><p>শিক্ষার্থীদের দক্ষতার ঘাটতি ও আগের বোর্ড প্রশ্ন মিলিয়ে এই তালিকায় সবচেয়ে জরুরি টপিক পায় ৫ স্টার। নাম বেছে তালিকা বদলাতে পারেন।</p><p class="muted">বোর্ডের হিসাব অধ্যায়ভিত্তিক, নির্দিষ্ট টপিকের পূর্বাভাস নয়। <a href="/papers" target="_blank" rel="noopener">পুরোনো প্রশ্নপত্র দেখুন</a></p>');
-      for (const item of priorities) {
+      const level = Portal.priorityLevel(priorities, x => x.priority_score);
+      const LEVEL_BN = {5: 'সবচেয়ে জরুরি', 4: 'জরুরি', 3: 'মাঝারি', 2: 'কম জরুরি', 1: 'পরে দেখুন'};
+      const plan = el('section', {className:'panel prio-panel'}, `<div class="panel-head"><div><h3 class="tight">আগে কাকে সাহায্য করবেন?</h3>
+        <p class="tight muted">দক্ষতার ঘাটতি ও আগের বোর্ড প্রশ্ন মিলিয়ে টপিকগুলো জরুরি থেকে কম জরুরি ক্রমে সাজানো। নাম বেছে দল বদলাতে পারেন।</p></div>
+        <a class="panel-link" href="/papers" target="_blank" rel="noopener">${icon('file', 16)}পুরোনো প্রশ্নপত্র</a></div>`);
+      const list = el('div', {className:'prio-list'});
+      priorities.forEach((item, idx) => {
         const {topic,subject,chapter,group,board} = item;
-        const block = el('details', {}, `<summary>${stars(item)} <strong>${esc(topic)}</strong> · ${bn(group.length)} জন · ${group.length > 1 ? 'দলে বুঝিয়ে দিন' : 'একক পরামর্শ দিন'}</summary>`);
+        const lv = level(item);
+        const avg = Math.round(group.reduce((n, r) => n + r.cell.mastery, 0) / group.length);
+        const block = el('details', {className:'prio-item'}, `<summary><span class="prio-rank">${bn(idx + 1)}</span>
+          <span class="prio-main"><strong>${esc(topic)}</strong><small>${esc(S.subj(subject))} · ${esc(chapter)}</small></span>
+          <span class="prio-meta"><span class="prio-level lv-${lv}" role="img" aria-label="অগ্রাধিকার: ${LEVEL_BN[lv]} (৫-এর মধ্যে ${bn(lv)})"><i></i><i></i><i></i><i></i><i></i></span><span class="prio-lv-text">${LEVEL_BN[lv]}</span></span>
+          <span class="prio-count">${icon('users', 16)}${bn(group.length)} জন</span><span class="prio-avg">গড় দক্ষতা <b>${bn(avg)}%</b></span>${icon('chevron', 18).replace('class="i"', 'class="i prio-chev"')}</summary>`);
         const reason = board ? board.sentence_bn : 'বোর্ডে আসার হার জানা নেই: গোনা হয়েছে শুধু SSC ২০২৫ পদার্থবিজ্ঞান ও রসায়ন প্রশ্নপত্র থেকে। তাই শুধু দক্ষতার ঘাটতি ধরে সাজানো।';
-        block.append(el('p', {className:'tight'}, `<strong>${esc(S.subj(subject))} · ${esc(chapter)}</strong> — ${esc(reason)}`));
-        block.open = !plan.querySelector('details');
+        const body = el('div', {className:'prio-body'});
+        body.append(el('p', {className:'prio-reason'}, `${esc(reason)} <span class="muted">${group.length > 1 ? 'পরামর্শ: দলে বুঝিয়ে দিন।' : 'পরামর্শ: একক পরামর্শ দিন।'}</span>`));
+        block.open = idx === 0;
+        const grid = el('div', {className:'pick-grid'});
         const picks = group.map(r => {
-          const label = el('label', {className:'check'}, `<input type="checkbox" checked> ${esc(r.name)} · রোল ${esc(r.roll)} · দক্ষতা ${bn(r.cell.mastery)}% (${bn(r.cell.evidence)}টি উত্তর)`);
-          block.append(label);
+          const label = el('label', {className:'check pick'}, `<input type="checkbox" checked>${avatar(r.name, 'sm')}<span class="pick-text"><span class="pick-name">${esc(r.name)}</span><small>রোল ${esc(bn(r.roll))} · ${bn(r.cell.evidence)}টি উত্তর</small></span><span class="pick-pct ${masteryTone(r.cell.mastery)}">${bn(r.cell.mastery)}%</span>`);
+          label.title = `${r.name} · দক্ষতা ${r.cell.mastery}% (${r.cell.evidence}টি উত্তর)`;
+          grid.append(label);
           return label.querySelector('input');
         });
-        const actions = el('div', {className:'row'});
-        for (const [kind,title] of [['meet','পরামর্শ'],['practice','অনুশীলন'],['reassessment','পুনঃমূল্যায়ন']]) {
+        const tools = el('div', {className:'pick-tools'});
+        const count = el('span', {className:'muted'});
+        const sync = () => { count.textContent = `${bn(picks.filter(x => x.checked).length)} / ${bn(picks.length)} জন বাছাই করা`; };
+        picks.forEach(x => x.addEventListener('change', sync)); sync();
+        const all = el('button', {type:'button', className:'linkish', textContent:'সবাই'}); all.onclick = () => { picks.forEach(x => { x.checked = true; }); sync(); };
+        const none = el('button', {type:'button', className:'linkish', textContent:'কেউ না'}); none.onclick = () => { picks.forEach(x => { x.checked = false; }); sync(); };
+        tools.append(count, all, none);
+        body.append(tools, grid);
+        const actions = el('div', {className:'row prio-actions'});
+        for (const [kind,title,ic] of [['meet','পরামর্শ','chat'],['practice','অনুশীলন','pencil'],['reassessment','পুনঃমূল্যায়ন','repeat']]) {
           actions.append(button(title, () => {
             const selected = group.filter((_,i) => picks[i].checked);
             if (!selected.length) return toast('শিক্ষার্থী বাছুন।');
             const opts = {students:selected, topic, subject, kind, after:() => ctx.go('academic')};
             return kind === 'meet' ? scheduleForm(opts) : assignForm(opts);
-          }, 'small'));
+          }, kind === 'meet' ? 'small' : 'ghost small'));
+          actions.lastChild.insertAdjacentHTML('afterbegin', icon(ic, 16));
         }
-        block.append(actions);
-        plan.append(block);
-      }
+        body.append(actions);
+        block.append(body);
+        list.append(block);
+      });
+      plan.append(list);
       box.append(plan);
     }
     // heatmap
-    const hp = el('div', {className: 'panel'}, `<div class="row between"><h3 class="tight">শিক্ষার্থী × টপিক</h3><span class="muted" style="font-size:.875rem">ঘরে চাপ দিলে প্রমাণ দেখাবে</span></div>
+    const hp = el('div', {className: 'panel heat-panel'}, `<div class="panel-head"><div><h3 class="tight">শিক্ষার্থী × টপিক</h3><p class="tight muted">প্রতিটি ঘরে দক্ষতা %, ঘরে চাপ দিলে কোন উত্তর থেকে হিসাব তা দেখাবে।</p></div></div>
       <div class="legend"><span><i class="cell strong"></i>ভালো ${esc(a.legend.strong)}</span><span><i class="cell practice"></i>অনুশীলন ${esc(a.legend.practice)}</span><span><i class="cell intervention"></i>সাহায্য দরকার ${esc(a.legend.intervention)}</span><span><i class="cell insufficient"></i>তথ্য কম (${esc(a.legend.insufficient)})</span></div>`);
     if (!a.heatmap.topics.length) hp.append(el('p', {className: 'empty', textContent: 'এই ফিল্টারে কোনো জমা দেওয়া উত্তর নেই।'}));
     else {
@@ -273,19 +320,25 @@ window.CollegeSupport = (ctx) => {
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 2000);
       }, 'ghost small'), button('প্রিন্ট / PDF', () => window.print(), 'ghost small'));
+      hp.lastChild.insertAdjacentHTML('afterbegin', icon('printer', 16)); hp.lastChild.previousSibling.insertAdjacentHTML('afterbegin', icon('download', 16));
+      const bar = el('div', {className: 'row heat-actions'}); bar.append(hp.lastChild.previousSibling, hp.lastChild); hp.append(bar);
     }
     box.append(hp);
 
     const grid = el('div', {className: 'grid two'});
-    grid.append(el('div', {className: 'panel'}, '<h3>কঠিন টপিক</h3>' + (a.difficult_topics.length ? a.difficult_topics.map(t => `<div class="bar-row"><span><strong>${esc(t.topic)}</strong><br><span class="muted" style="font-size:.875rem">${esc(S.subj(t.subject))} · ${bn(t.students)} জন · সাহায্য দরকার ${bn(t.intervention)} জন</span></span>${S.meter(t.mastery, tone(t.mastery >= 75 ? 'strong' : t.mastery >= 50 ? 'practice' : 'intervention'))}<span>${S.pct(t.mastery)}</span></div>`).join('') : '<p class="muted">তথ্য নেই।</p>')));
-    grid.append(el('div', {className: 'panel'}, '<h3>বিষয় ও section তুলনা</h3>' + a.subjects.map(s => `<div class="bar-row"><span>${esc(S.subj(s.subject))}<br><span class="muted" style="font-size:.875rem">${bn(s.evidence)}টি উত্তর</span></span>${S.meter(s.mastery)}<span>${S.pct(s.mastery)}</span></div>`).join('') +
-      (a.sections.length > 1 ? '<h4 style="margin-top:14px">Section</h4>' + a.sections.map(s => `<div class="bar-row"><span>${esc(s.label)}<br><span class="muted" style="font-size:.875rem">${Object.entries(s.by_subject).map(([k, v]) => esc(S.subj(k)) + ' ' + bn(v) + '%').join(' · ')}</span></span>${S.meter(s.mastery)}<span>${S.pct(s.mastery)}</span></div>`).join('') : '')));
+    const hbar = (title, sub, v) => `<div class="hbar"><div class="hbar-text"><strong>${esc(title)}</strong><small>${sub}</small></div><div class="hbar-track" role="img" aria-label="${esc(title)}: ${v == null ? '—' : bn(v) + '%'}"><span class="${masteryTone(v)}" style="width:${Math.max(2, Math.min(100, v || 0))}%"></span><i style="left:50%"></i><i style="left:75%"></i></div><b class="hbar-val ${masteryTone(v)}">${S.pct(v)}</b></div>`;
+    grid.append(el('div', {className: 'panel'}, '<div class="panel-head"><div><h3 class="tight">কঠিন টপিক</h3><p class="tight muted">সবচেয়ে কম গড় দক্ষতা আগে। দাগ দুটি ৫০% ও ৭৫%।</p></div></div>' + (a.difficult_topics.length ? '<div class="hbars">' + a.difficult_topics.map(t => hbar(t.topic, `${esc(S.subj(t.subject))} · ${bn(t.students)} জন${t.intervention ? ' · সাহায্য দরকার ' + bn(t.intervention) + ' জন' : ''}`, t.mastery)).join('') + '</div>' : '<p class="muted">তথ্য নেই।</p>')));
+    grid.append(el('div', {className: 'panel'}, '<div class="panel-head"><div><h3 class="tight">বিষয় ও সেকশন তুলনা</h3><p class="tight muted">সব উত্তরের গড় দক্ষতা।</p></div></div><div class="hbars">' + a.subjects.map(s => hbar(S.subj(s.subject), `${bn(s.evidence)}টি উত্তর`, s.mastery)).join('') + '</div>' +
+      (a.sections.length > 1 ? '<h4 style="margin-top:16px">সেকশন</h4><div class="hbars">' + a.sections.map(s => hbar(s.label, Object.entries(s.by_subject).map(([k, v]) => esc(S.subj(k)) + ' ' + bn(v) + '%').join(' · '), s.mastery)).join('') + '</div>' : '')));
     box.append(grid);
-    const fw = el('div', {className: 'panel'}, '<h3>যে প্রশ্নে সবচেয়ে বেশি ভুল</h3>');
+    const fw = el('div', {className: 'panel wrong-panel'}, '<div class="panel-head"><div><h3 class="tight">যে প্রশ্নে সবচেয়ে বেশি ভুল</h3><p class="tight muted">অন্তত ৩টি উত্তর আছে এমন প্রশ্ন, ভুল বা উত্তর না দেওয়ার হার অনুযায়ী।</p></div></div>');
     if (!a.frequent_wrong.length) fw.append(el('p', {className: 'muted', textContent: 'অন্তত ৩টি উত্তর আছে এমন কোনো ভুল প্রশ্ন নেই।'}));
-    for (const w of a.frequent_wrong) fw.append(el('div', {className: 'ev-row'}, `<div class="row between"><span class="muted" style="font-size:.875rem">${esc(w.exam)} · প্রশ্ন ${bn(w.index + 1)}${w.part ? ' (' + esc(w.part) + ')' : ''} · ${esc(w.topic)}</span>${S.chip(w.rate >= 60 ? 'red' : 'gold', bn(w.rate) + '% ভুল বা উত্তর নেই')}</div><p class="tight">${esc(w.text)}</p><p class="tight muted" style="font-size:.875rem">${bn(w.responses)}টি উত্তর · ভুল ${bn(w.wrong)} · উত্তর দেয়নি ${bn(w.unanswered)}</p>`));
+    for (const w of a.frequent_wrong) fw.append(el('div', {className: 'ev-row wrong-row'}, `<div class="wrong-rate ${w.rate >= 60 ? 'bad' : 'warn'}"><b>${bn(w.rate)}%</b><small>ভুল / ফাঁকা</small></div>
+      <div class="wrong-text"><p class="wrong-meta">${esc(w.exam)} · প্রশ্ন ${bn(w.index + 1)}${w.part ? ' (' + esc(w.part) + ')' : ''} · ${esc(w.topic)}</p><p class="tight">${esc(w.text)}</p>
+      <div class="wrong-split" role="img" aria-label="${bn(w.responses)}টি উত্তর: ভুল ${bn(w.wrong)}, উত্তর দেয়নি ${bn(w.unanswered)}"><span class="bad" style="width:${w.responses ? w.wrong / w.responses * 100 : 0}%"></span><span class="none" style="width:${w.responses ? w.unanswered / w.responses * 100 : 0}%"></span></div>
+      <p class="tight wrong-meta">${bn(w.responses)}টি উত্তর · ভুল ${bn(w.wrong)} · উত্তর দেয়নি ${bn(w.unanswered)}</p></div>`));
     box.append(fw);
-    if (a.upcoming.length) box.append(el('div', {className: 'panel'}, '<h3>আসন্ন পরামর্শ সেশন</h3>' + a.upcoming.map(k => `<p class="tight">🗓 ${esc(when(k.starts_at))} · <strong>${esc(k.topic)}</strong> · ${esc(k.teacher)} · ${k.kind === 'group' ? 'গ্রুপ, ' + bn(k.size) + ' জন' : esc(k.students.map(s => s.name).join(', '))}</p>`).join('')));
+    if (a.upcoming.length) box.append(el('div', {className: 'panel'}, '<h3>আসন্ন পরামর্শ সেশন</h3>' + a.upcoming.map(k => `<p class="tight icon-line">${icon('calendar', 16)} ${esc(when(k.starts_at))} · <strong>${esc(k.topic)}</strong> · ${esc(k.teacher)} · ${k.kind === 'group' ? 'গ্রুপ, ' + bn(k.size) + ' জন' : esc(k.students.map(s => s.name).join(', '))}</p>`).join('')));
   }
 
   async function cell(uid, topic, subject, chapter) {
@@ -420,11 +473,11 @@ window.CollegeSupport = (ctx) => {
 
   function meetingCard(k, now) {
     const c = el('details', {className: 'card expand'}, `<summary><div class="row between"><span><strong>${esc(k.topic || S.subj(k.subject) || 'পরামর্শ')}</strong> · ${k.kind === 'group' ? `গ্রুপ (${bn(k.size)} জন)` : esc(k.students.map(s => s.name).join(', '))}</span>${k.status === 'scheduled' ? (k.starts_at < now ? S.chip('gold', 'সময় পেরিয়েছে') : S.chip('blue', 'নির্ধারিত')) : k.status === 'completed' ? S.chip('green', 'সম্পন্ন') : S.chip('grey', 'বাতিল')}</div>
-      <p class="tight muted">🗓 ${esc(when(k.starts_at))} · ${bn(k.duration_minutes)} মিনিট · ${k.mode === 'online' ? 'অনলাইন' : 'সামনাসামনি'} · ${esc(k.teacher)}${k.proactive ? ' · নিজে থেকে ডাকা' : ''}${k.rescheduled ? ' · সময় বদলেছে' : ''}</p></summary>`);
+      <p class="tight muted icon-line">${icon('calendar', 16)} ${esc(when(k.starts_at))} · ${bn(k.duration_minutes)} মিনিট · ${k.mode === 'online' ? 'অনলাইন' : 'সামনাসামনি'} · ${esc(k.teacher)}${k.proactive ? ' · নিজে থেকে ডাকা' : ''}${k.rescheduled ? ' · সময় বদলেছে' : ''}</p></summary>`);
     c.style.marginBottom = '10px';
-    const b = el('div', {className: 'body'}, `${k.location ? `<p class="tight">${/^https?:/.test(k.location) ? `<a href="${esc(k.location)}" target="_blank" rel="noopener">${esc(k.location)}</a>` : '📍 ' + esc(k.location)}</p>` : ''}
+    const b = el('div', {className: 'body'}, `${k.location ? `<p class="tight">${/^https?:/.test(k.location) ? `<a href="${esc(k.location)}" target="_blank" rel="noopener">${esc(k.location)}</a>` : icon('pin', 16) + ' ' + esc(k.location)}</p>` : ''}
       ${k.instructions ? `<p class="tight">নির্দেশনা: ${esc(k.instructions)}</p>` : ''}${k.private_note ? `<p class="tight note">Private: ${esc(k.private_note)}</p>` : ''}${k.outcome ? `<p class="tight">ফল: ${esc(k.outcome)}</p>` : ''}
-      ${k.kind === 'group' ? `<p class="tight muted">${k.students.map(s => esc(s.name) + (s.attended === true ? ' ✓' : s.attended === false ? ' ✗' : '')).join(', ')}</p>` : ''}
+      ${k.kind === 'group' ? `<p class="tight muted">${k.students.map(s => esc(s.name) + (s.attended === true ? ' (উপস্থিত)' : s.attended === false ? ' (অনুপস্থিত)' : '')).join(', ')}</p>` : ''}
       ${(k.improvement || []).map(x => `<p class="tight">${esc(x.name)}: আগে ${bn(x.before)}% → পরে ${bn(x.after)}% ${S.chip(x.change > 0 ? 'green' : 'gold', (x.change > 0 ? '+' : '') + bn(x.change) + '%')}</p>`).join('')}`);
     if (k.mine || ctx.isAdmin()) {
       const acts = el('div', {className: 'actions'});
@@ -487,10 +540,10 @@ window.CollegeSupport = (ctx) => {
       const t = x.top || {}, st = x.student;
       const li = el('li', {className: 'sa-item sa-' + x.level});
       const why = [...(t.reasons || []), ...x.student_reasons].slice(0, 3).map(q => q.text).join(' · ');
-      li.innerHTML = `<div class="row between"><p class="tight"><strong>${esc(st.name)}</strong> <span class="muted" style="font-size:.875rem">রোল ${esc(bn(st.roll || '—'))} · ${esc(st.classroom)}</span></p>
-        <span>${x.alert?.fresh ? S.chip('blue', 'নতুন সতর্কতা') + ' ' : ''}${S.chip(LEVEL_TONE[x.level], x.level_bn)}</span></div>
-        <p class="tight sa-head">${t.topic ? `${esc(t.topic)} <span class="muted">(${esc(S.subj(t.subject))})</span>${t.mastery != null ? ' · দক্ষতা ' + bn(t.mastery) + '%' : ''}` : 'পরীক্ষায় অনুপস্থিত'}</p>
-        <p class="tight muted sa-why">${esc(why)}</p>`;
+      li.innerHTML = `<div class="sa-top">${avatar(st.name)}<div class="sa-who"><p class="tight sa-name"><strong>${esc(st.name)}</strong></p><p class="tight sa-meta">রোল ${esc(bn(st.roll || '—'))} · ${esc(st.classroom)}</p></div>
+        <span class="sa-tags">${x.alert?.fresh ? S.chip('blue', 'নতুন সতর্কতা') + ' ' : ''}${S.chip(LEVEL_TONE[x.level], x.level_bn)}</span></div>
+        <div class="sa-topic">${t.mastery != null ? ring(t.mastery, {size: 48, stroke: 5, tone: masteryTone(t.mastery), label: 'দক্ষতা ' + t.mastery + '%'}) : ''}<div><p class="tight sa-head">${t.topic ? `${esc(t.topic)} <span class="muted">· ${esc(S.subj(t.subject))}</span>` : 'পরীক্ষায় অনুপস্থিত'}</p>
+        <p class="tight muted sa-why">${esc(why)}</p></div></div>`;
       if (t.topic) li.append(actions(st, t));
       else li.append(button('প্রোফাইল', () => profile(st.id), 'ghost small'));
       ol.append(li);

@@ -94,12 +94,17 @@ body.teacher .bottom-nav .nav-item svg { display: none; }
 }
 
 /* ---------------------------------------------------------------- 4. institution overview */
-.ux-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-.ux-kpi { background: var(--u-surface); border: 1px solid var(--u-line); border-radius: 16px; padding: 18px 20px; box-shadow: var(--u-sh-1); }
-.ux-kpi b { display: block; font-size: 30px; font-weight: 700; color: var(--u-ink); letter-spacing: 0; line-height: 1.2; }
-.ux-kpi span { display: block; font-size: 14.5px; color: var(--u-ink-2); font-weight: 600; margin-top: 4px; }
-.ux-kpi small { display: block; font-size: .875rem; color: var(--u-muted); margin-top: 2px; }
+.ux-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.ux-kpi { background: var(--u-surface); border: 1px solid var(--u-line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--u-sh-1); display: flex; flex-direction: column; gap: 2px; transition: border-color .18s, box-shadow .18s; }
+.ux-kpi:hover { border-color: var(--u-line-2); box-shadow: var(--u-sh-2); }
+.ux-kpi b { display: block; font-size: 30px; font-weight: 700; color: var(--u-ink); letter-spacing: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ux-kpi span:not(.kpi-ic) { display: block; font-size: 14.5px; color: var(--u-ink-2); font-weight: 600; margin-top: 3px; }
+.ux-kpi small { display: block; font-size: 13px; color: var(--u-muted); margin-top: 2px; line-height: 1.4; }
+.ux-kpi--alert { border-color: #f3c7c1; background: linear-gradient(180deg, #fff9f8, #fff); }
+.ux-kpi--alert .kpi-ic { background: #fde8e6; color: #b91c1c; }
 .ux-kpi--alert b { color: #b91c1c; }
+.ux-kpi--good { border-color: #bfe3cb; background: linear-gradient(180deg, #f5fcf7, #fff); }
+.ux-kpi--good .kpi-ic { background: #e3f6ea; color: #047857; }
 .ux-kpi--good b { color: #047857; }
 @media (max-width: 860px) { .ux-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -174,14 +179,16 @@ html.showcase .stage { padding-top: 0 !important; }
 .sh-detail-head { margin: 10px 0 12px; }
 .sh-detail-head h3 { font-size: var(--fs-section); }
 .sh-group h4 { font-size: var(--fs-body); margin: 14px 0 6px; }
-.sh-people { list-style: none; padding: 0; margin: 0; }
-.sh-people li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--u-line); }
-.sh-people li > label, .sh-people li > .sh-name { grid-column: 1; margin: 0; font-weight: 600; font-size: var(--fs-body); overflow-wrap: anywhere; }
-.sh-people li > small { grid-column: 1; color: var(--u-muted); font-size: var(--fs-meta); }
-.sh-people li > button { grid-column: 2; grid-row: 1 / span 2; }
-.sh-people label.check { display: flex; gap: 10px; align-items: center; }
-.sh-people label.check input { width: 22px; height: 22px; margin: 0; flex: none; }
-.sh-assign { position: sticky; bottom: 0; background: var(--u-surface); border-top: 1px solid var(--u-line); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 12px; z-index: 2; }
+.sh-people { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.sh-people li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--u-line); border-radius: 13px; background: var(--u-surface); transition: border-color .16s, background-color .16s; }
+.sh-people li:has(input:checked) { border-color: #a9a2f4; background: #f6f5ff; }
+.sh-people li > .sh-person { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; }
+.sh-people li > label.check { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; margin: 0; cursor: pointer; }
+.sh-people .sh-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.sh-people .sh-name { font-weight: 700; font-size: 15.5px; color: var(--u-ink); line-height: 1.3; overflow-wrap: anywhere; }
+.sh-people .sh-info small { color: var(--u-muted); font-size: 13px; line-height: 1.35; }
+.sh-people li > button { flex: none; }
+.sh-assign { position: sticky; bottom: 0; background: var(--u-surface); border-top: 1px solid var(--u-line); padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); margin-top: 14px; z-index: 2; }
 .sh-back { margin: 6px 0; }
 .section-heat .ux-heat { max-height: 70vh; border: 1px solid var(--u-line); border-radius: var(--u-r); }
 .section-heat .ux-heat table { font-size: var(--fs-row); }

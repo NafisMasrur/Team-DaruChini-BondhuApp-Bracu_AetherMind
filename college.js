@@ -1,9 +1,9 @@
 /* /college: institution authority and teacher portal. Teachers see only their assigned sections; the API enforces this. */
 (() => {
   'use strict';
-  const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput} = Portal;
+  const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput, icon, avatar, ring, masteryTone} = Portal;
   // seeded local demo accounts (demo organization "X School", demo data kept for Demo Day)
-  const DEMO = [{label: '🧑‍🏫 Demo Teacher', phone: '01700000002', pin: '2222'}, {label: '🏫 Demo Admin', phone: '01700000001', pin: '1111'}];
+  const DEMO = [{label: 'Demo Teacher', phone: '01700000002', pin: '2222'}, {label: 'Demo Admin', phone: '01700000001', pin: '1111'}];
   const VIEWS = [['overview', 'সারসংক্ষেপ'], ['inbox', 'সাহায্যের অনুরোধ'], ['academic', 'দুর্বলতা বিশ্লেষণ'], ['sections', 'ক্লাস ও সেকশন'], ['students', 'শিক্ষার্থী'], ['attendance', 'উপস্থিতি'],
     ['exams', 'পরীক্ষা'], ['marking', 'সৃজনশীল মূল্যায়ন'], ['reports', 'শেখার রিপোর্ট'], ['consultations', 'পরামর্শ ও পুনঃমূল্যায়ন'], ['settings', 'সেটিংস', true]];
   const NAV_ICON = {
@@ -50,7 +50,7 @@
   }
   function buildNav(pending) {
     $('sideNav').replaceChildren(...GROUPS.filter(g => !g[3] || isAdmin()).map(([k, n]) => {
-      const b = el('button', {type: 'button', className: 'nav-item'}, `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k] || ''}</svg><span>${esc(n)}</span>${k === 'students' && pending ? `<span class="count">${bn(pending)}</span>` : ''}${navCounts[k] ? `<span class="count">${bn(navCounts[k])}</span>` : ''}`);
+      const b = el('button', {type: 'button', className: 'nav-item'}, `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON[k] || ''}</svg><span>${esc(n)}</span>${k === 'students' && pending ? `<span class="count">${bn(pending)}</span>` : ''}${navCounts[k] ? `<span class="count">${bn(navCounts[k])}</span>` : ''}`);
       b.dataset.go = k; b.onclick = safe(() => go(k, {push: true}));
       if (k === groupOf(view)[0]) b.setAttribute('aria-current', 'page');
       return b;
@@ -296,13 +296,15 @@
         const ul = el('ul', {className: 'sh-people'});
         for (const r of B[k]) {
           const li = el('li');
+          const facts = r.cell ? (r.cell.mastery != null && k !== 'insufficient' ? `${bn(r.cell.evidence)}টি উত্তর` : `${bn(r.cell.evidence)}টি উত্তর`) : 'উত্তর নেই';
+          const pctBadge = r.cell && r.cell.mastery != null && k !== 'insufficient'
+            ? `<span class="pick-pct ${masteryTone(r.cell.mastery)}">${bn(r.cell.mastery)}%</span>` : '';
+          const infoHtml = `${avatar(r.name, 'sm')}<span class="sh-info"><span class="sh-name">${esc(r.name)}</span><small>রোল ${bn(r.roll || '—')} · ${facts}</small></span>${pctBadge}`;
           if (k === 'intervention') {
-            const l = el('label', {className: 'check'}, `<input type="checkbox" checked> <span>${esc(r.name)}</span>`);
+            const l = el('label', {className: 'check'}, `<input type="checkbox" checked>${infoHtml}`);
             picks.push([l.querySelector('input'), r]);
             li.append(l);
-          } else li.append(el('span', {className: 'sh-name', textContent: r.name}));
-          const facts = r.cell ? (r.cell.mastery != null && k !== 'insufficient' ? `দক্ষতা ${bn(r.cell.mastery)}% · ${bn(r.cell.evidence)}টি উত্তর` : `${bn(r.cell.evidence)}টি উত্তর`) : 'উত্তর নেই';
-          li.append(el('small', {textContent: `রোল ${bn(r.roll || '—')} · ${facts}`}));
+          } else li.append(el('div', {className: 'sh-person'}, infoHtml));
           const p = button('প্রোফাইল', () => EXT.profile(r.user_id), 'ghost small');
           p.setAttribute('aria-label', r.name + ': প্রোফাইল দেখুন');
           li.append(p);
@@ -336,8 +338,8 @@
         const cells = topics.map(t => [t, H.cells[[r.user_id, t.subject, t.chapter, t.topic].join('|')]]);
         const need = cells.filter(([, c]) => c?.status === 'intervention');
         const li = el('li');
-        li.append(el('span', {className: 'sh-name', textContent: r.name}),
-          el('small', {textContent: `রোল ${bn(r.roll || '—')} · ` + (need.length ? `${bn(need.length)}টি টপিকে সহায়তা দরকার: ${need.slice(0, 3).map(([t]) => t.topic).join(', ')}${need.length > 3 ? ' …' : ''}` : cells.some(([, c]) => c && c.status !== 'insufficient') ? 'কোনো টপিকে সহায়তা দরকার নেই' : 'সিদ্ধান্তের মতো উত্তর নেই')}));
+        const summary = `রোল ${bn(r.roll || '—')} · ` + (need.length ? `${bn(need.length)}টি টপিকে সহায়তা দরকার: ${need.slice(0, 3).map(([t]) => t.topic).join(', ')}${need.length > 3 ? ' …' : ''}` : cells.some(([, c]) => c && c.status !== 'insufficient') ? 'কোনো টপিকে সহায়তা দরকার নেই' : 'সিদ্ধান্তের মতো উত্তর নেই');
+        li.append(el('div', {className: 'sh-person'}, `${avatar(r.name, 'sm')}<span class="sh-info"><span class="sh-name">${esc(r.name)}</span><small>${esc(summary)}</small></span>`));
         const p = button('প্রোফাইল', () => EXT.profile(r.user_id), 'ghost small');
         p.setAttribute('aria-label', r.name + ': প্রোফাইল দেখুন');
         li.append(p);
@@ -362,21 +364,21 @@
     const expired = o.access_until * 1000 < Date.now(), soon = !expired && o.access_until * 1000 - Date.now() < 2 * 86400e3;
     const pct = (x, n) => n ? Math.round(x / n * 100) : null;
     const attPct = pct(a.present + a.late, a.marked);
-    const kpi = (value, label, note, tone = '') => `<div class="ux-kpi ${tone}"><b>${value}</b><span>${esc(label)}</span>${note ? `<small>${note}</small>` : ''}</div>`;
+    const kpi = (value, label, note, tone = '', ic = 'users') => `<div class="ux-kpi ${tone}"><span class="kpi-ic">${icon(ic, 18)}</span><b>${value}</b><span>${esc(label)}</span>${note ? `<small>${note}</small>` : ''}</div>`;
     box.innerHTML = `<p class="greeting"><strong>${esc(o.name)}</strong> · ${esc(KIND[o.kind] || o.kind)} · ${expired ? '<span class="badge expired">Trial শেষ হয়েছে</span>' : 'Trial শেষ ' + esc(day(o.access_until)) + (soon ? ' <span class="badge pending">শীঘ্রই শেষ</span>' : '')}</p>
       ${expired ? '<p class="empty" style="margin-bottom:14px">Trial শেষ হয়েছে: নতুন পরীক্ষা, attendance ও নতুন enrollment বন্ধ। পুরোনো report দেখা যাবে।</p>' : ''}
       <div class="ux-kpis">
-        ${kpi(bn(o.students), 'ভর্তি শিক্ষার্থী', `${bn(o.sections)}টি সেকশন${o.pending ? ` · ${bn(o.pending)} জন অনুমোদনের অপেক্ষায়` : ''}`)}
-        ${kpi(attPct == null ? '—' : bn(attPct) + '%', 'আজকের উপস্থিতি', a.marked ? `${bn(a.marked)} জনের হাজিরা নেওয়া হয়েছে` : 'আজ এখনো হাজিরা নেওয়া হয়নি')}
-        ${kpi(bn(o.upcoming.length), 'চলমান ও আসন্ন পরীক্ষা', '')}
-        ${kpi(acad ? bn(k.attention) : '—', 'সহায়তা দরকার এমন শিক্ষার্থী', 'পরীক্ষার উত্তর থেকে শনাক্ত', 'ux-kpi--alert')}
-        ${kpi(acad ? bn(k.pending_requests) : '—', 'খোলা সাহায্যের অনুরোধ', 'শিক্ষকের উত্তরের অপেক্ষায়')}
-        ${kpi(acad ? bn(k.completed_consultations) : '—', 'সম্পন্ন ফলো-আপ', acad ? `${bn(k.improved)} জনের দক্ষতা বেড়েছে` : '', 'ux-kpi--good')}
+        ${kpi(bn(o.students), 'ভর্তি শিক্ষার্থী', `${bn(o.sections)}টি সেকশন${o.pending ? ` · ${bn(o.pending)} জন অনুমোদনের অপেক্ষায়` : ''}`, '', 'users')}
+        ${kpi(attPct == null ? '—' : bn(attPct) + '%', 'আজকের উপস্থিতি', a.marked ? `${bn(a.marked)} জনের হাজিরা নেওয়া হয়েছে` : 'আজ এখনো হাজিরা নেওয়া হয়নি', '', 'calendarCheck')}
+        ${kpi(bn(o.upcoming.length), 'চলমান ও আসন্ন পরীক্ষা', o.upcoming.length ? esc(o.upcoming[0].title.replace(/ \(ডেমো\)$/, '')) : 'কোনো পরীক্ষা নির্ধারিত নেই', '', 'file')}
+        ${kpi(acad ? bn(k.attention) : '—', 'সহায়তা দরকার এমন শিক্ষার্থী', 'পরীক্ষার উত্তর থেকে শনাক্ত', k.attention ? 'ux-kpi--alert' : '', 'flag')}
+        ${kpi(acad ? bn(k.pending_requests) : '—', 'খোলা সাহায্যের অনুরোধ', 'শিক্ষকের উত্তরের অপেক্ষায়', '', 'inbox')}
+        ${kpi(acad ? bn(k.completed_consultations) : '—', 'সম্পন্ন ফলো-আপ', acad ? `${bn(k.improved)} জনের দক্ষতা বেড়েছে` : '', k.completed_consultations ? 'ux-kpi--good' : '', 'trend')}
       </div>`;
     box.append(await EXT.smartAlerts());
     if (acad) box.append(sectionHeatmap(acad, sections));
     else box.append(el('p', {className:'empty', textContent:'সেকশনের রিপোর্ট লোড হয়নি। আবার চেষ্টা করুন।'}));
-    const next = el('div', {className: 'panel'}, '<h3>আসন্ন পরীক্ষা</h3>' + (o.upcoming.length ? o.upcoming.map(e => `<p class="tight">${badge(e.phase)} <strong>${esc(e.title)}</strong> · ${esc(e.classroom)} · ${esc(when(e.opens_at))}</p>`).join('') : '<p>কোনো পরীক্ষা নির্ধারিত নেই।</p>'));
+    const next = el('div', {className: 'panel'}, '<h3>আসন্ন পরীক্ষা</h3>' + (o.upcoming.length ? '<ul class="event-list">' + o.upcoming.map(e => `<li><span class="event-ic">${icon('file', 18)}</span><span class="event-main"><strong>${esc(e.title)}</strong><small>${esc(e.classroom)} · ${esc(when(e.opens_at))}</small></span>${badge(e.phase)}</li>`).join('') + '</ul>' : '<p class="empty">কোনো পরীক্ষা নির্ধারিত নেই।</p>'));
     const quick = el('div', {className: 'row'});
     if (o.pending) quick.append(button('Pending enrollment দেখুন', () => go('students')));
     quick.append(button('Attendance নিন', () => go('attendance'), 'ghost'), button('Learning reports', () => go('reports'), 'ghost'));
@@ -389,8 +391,8 @@
     const list = acad?.upcoming || [];
     const p = el('section', {className: 'panel'});
     p.innerHTML = `<div class="row between"><h3 class="tight">পরামর্শ ও ফলো-আপ</h3>${list.length ? `<span class="badge">${bn(list.length)}টি পরামর্শ নির্ধারিত</span>` : ''}</div>` +
-      (list.length ? list.map(k => `<p class="tight"><span class="badge pending">পরামর্শ নির্ধারিত</span> <strong>${esc((k.students || []).map(s => s.name).join(', '))}</strong>
-        · ${esc(k.topic || 'পরামর্শ')} · ${esc(k.teacher)} · ${esc(when(k.starts_at))}${k.location ? ' · ' + esc(k.location) : ''}</p>`).join('')
+      (list.length ? '<ul class="event-list">' + list.map(k => `<li><span class="event-ic">${icon('chat', 18)}</span><span class="event-main"><strong>${esc((k.students || []).map(s => s.name).join(', '))}</strong>
+        <small>${esc(k.topic || 'পরামর্শ')} · ${esc(k.teacher)} · ${esc(when(k.starts_at))}${k.location ? ' · ' + esc(k.location) : ''}</small></span><span class="badge pending">পরামর্শ নির্ধারিত</span></li>`).join('') + '</ul>'
         : '<p class="empty">এখনো কোনো পরামর্শ নির্ধারিত হয়নি। শিক্ষক পরামর্শ নির্ধারণ করলে এখানে সাথে সাথে দেখা যাবে।</p>');
     if (list.length) p.append(button('সব পরামর্শ দেখুন', () => go('consultations'), 'ghost small'));
     return p;
@@ -453,7 +455,7 @@
     let status = isAdmin() ? 'pending' : 'active';
     const tabs = el('div', {className: 'subtabs'});
     const filters = el('div', {className: 'filters'});
-    const search = el('input', {type: 'search', placeholder: 'নাম বা roll খুঁজুন'});
+    const search = el('input', {type: 'search', placeholder: 'নাম বা রোল খুঁজুন'}); search.setAttribute('aria-label', 'নাম বা রোল খুঁজুন');
     const secSel = sectionOptions(el('select'));
     filters.append(search, secSel);
     const table = el('div', {className: 'table-wrap'});
@@ -461,7 +463,20 @@
     if (isAdmin()) panel.append(tabs);
     panel.append(filters, table);
     box.append(panel);
-    let rows = [];
+    let rows = [], acad = null;
+    // teachers see the roster as cards with each learner's mastery from the same answers as the academic page
+    const cards = !isAdmin();
+    if (cards) acad = await api(C('/academic')).catch(() => null);
+    const standing = uid => {
+      if (!acad) return null;
+      const row = acad.heatmap.rows.find(r => r.user_id === uid);
+      if (!row) return null;
+      const cells = acad.heatmap.topics.map(x => acad.heatmap.cells[[uid, x.subject, x.chapter, x.topic].join('|')]).filter(Boolean);
+      const weak = cells.filter(c => c.status === 'intervention').length;
+      const st = weak ? 'help' : cells.some(c => c.status === 'practice') ? 'practice' : cells.some(c => c.status === 'strong') ? 'ok' : 'none';
+      return {mastery: row.mastery, weak, st, topics: cells.length};
+    };
+    const ST = {help: ['সাহায্য দরকার', 'bad'], practice: ['অনুশীলন দরকার', 'warn'], ok: ['ঠিক পথে', 'good'], none: ['তথ্য কম', 'none']};
     const drawTabs = () => { tabs.replaceChildren(...[['pending', 'অনুমোদনের অপেক্ষায়'], ['active', 'Enrolled'], ['rejected', 'Rejected']].map(([k, n]) => { const b = button(n, async () => { status = k; await refresh(); }); b.setAttribute('aria-selected', k === status); return b; })); };
     async function refresh() {
       drawTabs();
@@ -473,6 +488,24 @@
       const shown = rows.filter(r => !q || (r.name + ' ' + r.roll).toLowerCase().includes(q));
       if (status !== 'pending') shown.sort((a, b) => a.classroom.localeCompare(b.classroom) || a.roll.localeCompare(b.roll, undefined, {numeric: true}));
       if (!shown.length) { table.innerHTML = `<p class="empty">${status === 'pending' ? 'কোনো request অপেক্ষায় নেই।' : 'কেউ নেই।'}</p>`; return; }
+      if (cards) {
+        const grid = el('ul', {className: 'student-grid'});
+        for (const r of shown) {
+          const s = standing(r.user_id), [stText, stTone] = ST[s?.st || 'none'];
+          const li = el('li');
+          const b = el('button', {type: 'button', className: 'student-card'}, `${avatar(r.name, 'lg')}
+            <span class="sc-main"><span class="sc-name">${esc(r.name)}</span><span class="sc-meta" title="${esc(r.classroom)}">রোল ${esc(bn(r.roll))} · ${esc(r.classroom.replace(/^Class (\S+)/, (m, n) => 'ক্লাস ' + bn(n)))}</span>
+            <span class="sc-bar" aria-hidden="true"><span class="${masteryTone(s?.mastery)}" style="width:${s?.mastery == null ? 0 : Math.max(3, s.mastery)}%"></span></span>
+            <span class="sc-foot"><span class="pill ${stTone}">${stText}</span>${s?.weak ? `<span class="sc-weak">${bn(s.weak)}টি দুর্বল টপিক</span>` : ''}</span></span>
+            ${ring(s?.mastery ?? null, {size: 52, stroke: 5, tone: masteryTone(s?.mastery), label: 'দক্ষতা ' + (s?.mastery == null ? 'নেই' : s.mastery + '%')})}`);
+          b.setAttribute('aria-label', `${r.name}, রোল ${r.roll}, ${stText}${s?.mastery != null ? ', দক্ষতা ' + s.mastery + '%' : ''}। প্রোফাইল খুলুন`);
+          b.onclick = safe(() => EXT.profile(r.user_id));
+          li.append(b); grid.append(li);
+        }
+        const count = el('p', {className: 'tight muted sc-count', textContent: `মোট ${bn(shown.length)} জন${q ? ' (খোঁজ অনুযায়ী)' : ''} · কার্ডে চাপ দিলে প্রোফাইল খুলবে`});
+        table.replaceChildren(count, grid);
+        return;
+      }
       const t = el('table', {}, `<thead><tr><th>নাম</th><th>Roll</th><th>Section</th><th>মোবাইল</th><th>${status === 'pending' ? 'Request' : 'Status'}</th>${isAdmin() ? '<th>Action</th>' : ''}</tr></thead>`);
       const tb = el('tbody');
       for (const r of shown) {
