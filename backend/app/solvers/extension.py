@@ -8,13 +8,32 @@ def digits(text):
 
 def circuit(text):
     t = digits(text).lower()
-    parallel = bool(re.search('parallel|সমান্তরাল', t))
-    series = bool(re.search('series|শ্রেণি|শ্রেণী', t))
-    if parallel == series or not re.search('equivalent resistance|total resistance|combined resistance|তুল্য[ ]?রোধ|মোট রোধ', t):
+    parallel = bool(re.search(r"parallel|সমান্তরাল|সমান্তর|somantoral", t))
+    series = bool(re.search(r"series|শ্রেণি|শ্রেণী|সিরিজ", t))
+    if parallel == series:
         return
-    values = re.findall(r'(?<![-.\d])(\d+(?:\.\d+)?)\s*(?:ohms?\b|ω|ওহম|ওম)', t)
-    if len(values) >= 2 and len(values)==len(re.findall(r'\d+(?:\.\d+)?',t)) and all(float(x)>0 for x in values):
-        return dict(values=values,parallel=parallel)
+    if not re.search(r"(?:equivalent|effective|net|total|combined|overall|resultant)\s+resistance|"
+                     r"(?:what(?:'s| is)?|how much|find|calculate|determine)\s+(?:the\s+)?resistance\b|"
+                     r"resistance\s+(?:do|will|koto)|তুল্য\s*রোধ|মোট রোধ|কার্যকর রোধ|রোধ কত|tullo\s*rodh", t):
+        return
+    # Do not treat an arbitrary preceding number (battery voltage, count,
+    # question index, etc.) as ohms. Share units only inside a numeric list.
+    values = []
+    pending = []
+    end = 0
+    for m in re.finditer(r"(\d+(?:\.\d+)?)(?:\s*(k|কিলো)?\s*(ohms?\b|ω|ওহম|ওম))?", t):
+        if m.start() and t[m.start()-1] in "-./":
+            return
+        if pending and not re.fullmatch(r"\s*(?:,|and|ও|এবং|আর|&)\s*", t[end:m.start()]):
+            return
+        pending.append(m[1])
+        end = m.end()
+        if m[3]:
+            factor = 1000 if m[2] else 1
+            values.extend(str(sp.Rational(x)*factor) for x in pending)
+            pending.clear()
+    if not pending and len(values) >= 2 and all(sp.Rational(x) > 0 for x in values):
+        return dict(values=values, parallel=parallel)
 
 def resistance(p):
     nums=[sp.Rational(str(v)) for v in p['values']]
@@ -2216,14 +2235,23 @@ def _rec_ap_inverse_n(text):
     target = re.search(r"সমষ্টি\s*(\d+(?:\.\d+)?)|sum\s*(?:is|=|to)?\s*(\d+(?:\.\d+)?)|(?:make|give|add up to)\s*(\d+(?:\.\d+)?)", t)
     if not target: return
     nums = _b3_nums(t.split("...")[0])
-    if len(nums) < 2: return
+    if len(nums) < 2 or not all(abs((y-x)-(nums[1]-nums[0])) < 1e-9 for x, y in zip(nums, nums[1:])):
+        return
     return dict(a=nums[0], d=nums[1]-nums[0], target=float(target.group(1) or target.group(2) or target.group(3)))
 
 def _solve_ap_inverse_n(p):
     n = sp.Symbol("n", positive=True)
     eq = sp.Eq(n/2 * (2*p["a"] + (n-1)*p["d"]), p["target"])
-    sols = [int(s) for s in sp.solve(eq, n) if s.is_real and float(s) > 0 and abs(float(s)-round(float(s))) < 1e-9]
-    if not sols: raise ValueError()
+    roots = sp.solve(eq, n)
+    sols = [round(float(s)) for s in roots if s.is_real and float(s) > 0 and abs(float(s)-round(float(s))) < 1e-9]
+    if not sols:
+        step = Step(f"সমষ্টির সূত্রে n(2×{p['a']} + (n−1)×{p['d']})/2 = {p['target']}।",
+                    f"Set n(2×{p['a']} + (n−1)×{p['d']})/2 = {p['target']}.")
+        return Result("ap_inverse_n", "No positive integer number of terms gives that sum.",
+                      "কোনো ধনাত্মক পূর্ণসংখ্যক পদ নিলে ওই সমষ্টি হয় না।",
+                      [step, Step("সমীকরণের কোনো ধনাত্মক পূর্ণসংখ্যা মূল নেই।",
+                                  "The equation has no positive integer root.")],
+                      "পদসংখ্যা ধনাত্মক পূর্ণসংখ্যা হতে হবে।", "The term count must be a positive integer.")
     steps = [Step(f"Sₙ = n/2[2a+(n−1)d], a={_bnd(_fmt(p['a']))}, d={_bnd(_fmt(p['d']))} বসিয়ে n এর দ্বিঘাত সমীকরণ পাই।",
                   f"S_n = n/2[2a+(n-1)d] with a={p['a']}, d={p['d']} gives a quadratic in n."),
              Step(f"ধনাত্মক পূর্ণসংখ্যা মূল: n = {', '.join(map(str,sols))}। (দুটি মূল থাকলে দুটিই উত্তর।)",
@@ -2377,6 +2405,9 @@ def _rec_solids_applied(text):
             return dict(kind="melt", count=int(m.group(1) or m.group(2)),
                         edge=float(edge.group(1) or edge.group(2)))
     if re.search(r"বেলন|cylinder", t) and re.search(r"বক্রতল|curved surface", t) and re.search(r"আয়তন|volume", t):
+        # Given dimensions with two requested outputs are the forward problem.
+        if re.search(r"(?:radius|diameter|height|ব্যাসার্ধ|ব্যাস|উচ্চতা)\s*(?:is|of|=)?\s*\d", t):
+            return
         nums = _b3_nums(t)
         if len(nums) >= 2:
             return dict(kind="cyl_inv", csa=nums[0], vol=nums[1])

@@ -36,7 +36,7 @@ window.ConnectedHub = cfg => {
       quiet(api('/student/teachers')), quiet(api('/student/teacher-exams')), quiet(api('/student/teacher-homework')),
       quiet(api('/student/teacher-consultations')), quiet(api('/student/learning-passport'))]);
     return {inst, per, teachers: (teachers?.connections || []).filter(c => c.status === 'active'),
-            pending: (teachers?.connections || []).filter(c => c.status === 'pending'),
+            pending: (teachers?.connections || []).filter(c => ['pending_teacher', 'pending_student'].includes(c.status)),
             texams: texams?.exams || [], thw: thw?.homework || [], tcons: tcons?.consultations || [], pass};
   }
 
@@ -79,7 +79,7 @@ window.ConnectedHub = cfg => {
       relCard('আমার কোচিং', '📚', coaching.map(i => `<li><strong>${esc(i.name)}</strong><span>${esc(i.classroom)}</span></li>`),
         'কোনো কোচিং যুক্ত নেই।'),
       relCard('আমার প্রাইভেট শিক্ষক', '🧑‍🏫', d.teachers.map(c => `<li><strong>${esc(c.teacher_name)}</strong><span>${esc((c.subjects || []).map(s => SUBJECT[s] || s).join(', '))}</span></li>`),
-        'কোনো প্রাইভেট শিক্ষক যুক্ত নেই। শিক্ষকের গোপন কোড দিয়ে যুক্ত হও।'));
+        '“আমার শিক্ষকবৃন্দ” থেকে শিক্ষকের @আইডি দিয়ে অনুরোধ পাঠাও।'));
     wrap.append(rel);
 
     const exams = allExams(d).slice(0, 5), cons = allConsults(d).slice(0, 4);

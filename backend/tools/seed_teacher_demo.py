@@ -36,7 +36,6 @@ from app.teacher_models import (  # noqa: E402
     TeacherHelpMessage,
     TeacherHelpRequest,
     TeacherHomework,
-    TeacherInviteCode,
     TeacherProfile,
     TeacherQuestion,
     TeacherSitting,
@@ -283,28 +282,24 @@ def run():
             )
         )
 
-    # 4. Private Batches & Secret-Code-Based Private Connections
-    def ensure_batch(teacher_id: int, name: str, subject: str, code_str: str) -> TeacherBatch:
+    # 4. Private batches and approved connections
+    def ensure_batch(teacher_id: int, name: str, subject: str) -> TeacherBatch:
         b = db.scalar(select(TeacherBatch).where(TeacherBatch.teacher_id == teacher_id, TeacherBatch.name == name))
         if not b:
             b = TeacherBatch(teacher_id=teacher_id, name=name, subject=subject, level="SSC", schedule="শনি-সোম-বুধ বিকাল ৫টা", created_at=now, is_demo=True)
             db.add(b)
             db.flush()
-            db.add(TeacherInviteCode(teacher_id=teacher_id, batch_id=b.id, code=code_str, kind="batch", subjects=[subject], max_uses=50, expires_at=now + 60 * 86400, created_at=now, is_demo=True))
         return b
 
-    b_phy = ensure_batch(t_phy_u.id, "SSC Physics 2027", "physics", "BAT-PHY2027")
-    b_math1 = ensure_batch(t_math_u.id, "Class 10 Mathematics", "math", "BAT-MTH2027")
-    b_math2 = ensure_batch(t_math_u.id, "Higher Math Booster", "higher_math", "BAT-HM2027")
-    b_chem = ensure_batch(t_chem_u.id, "SSC Chemistry Batch", "chemistry", "BAT-CHM2027")
-
-    if not db.scalar(select(TeacherInviteCode).where(TeacherInviteCode.teacher_id == t_phy_u.id, TeacherInviteCode.kind == "teacher")):
-        db.add(TeacherInviteCode(teacher_id=t_phy_u.id, code="TCH-AHMED-99", kind="teacher", subjects=["physics"], max_uses=20, expires_at=now + 30 * 86400, created_at=now, is_demo=True))
+    b_phy = ensure_batch(t_phy_u.id, "SSC Physics 2027", "physics")
+    b_math1 = ensure_batch(t_math_u.id, "Class 10 Mathematics", "math")
+    b_math2 = ensure_batch(t_math_u.id, "Higher Math Booster", "higher_math")
+    b_chem = ensure_batch(t_chem_u.id, "SSC Chemistry Batch", "chemistry")
 
     def connect(teacher_id: int, stu: User, subjects: list[str], st: str = "active", batch: TeacherBatch | None = None):
         c = db.scalar(select(TeacherStudentConnection).where(TeacherStudentConnection.teacher_id == teacher_id, TeacherStudentConnection.student_id == stu.id))
         if not c:
-            c = TeacherStudentConnection(teacher_id=teacher_id, student_id=stu.id, subjects=subjects, status=st, initiated_by="code", created_at=now - 5 * 86400, decided_at=now - 4 * 86400 if st == "active" else None, is_demo=True)
+            c = TeacherStudentConnection(teacher_id=teacher_id, student_id=stu.id, subjects=subjects, status=st, initiated_by="teacher" if st == "pending_student" else "student", created_at=now - 5 * 86400, decided_at=now - 4 * 86400 if st == "active" else None, is_demo=True)
             db.add(c)
             db.flush()
         if batch and st == "active":

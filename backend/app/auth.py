@@ -51,3 +51,15 @@ def current_user(
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account not found")
     return user
+
+
+def optional_user(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
+) -> User | None:
+    if creds is None:
+        return None
+    try:
+        data = jwt.decode(creds.credentials, settings.jwt_secret, algorithms=["HS256"])
+        return db.get(User, int(data["sub"]))
+    except Exception:
+        return None

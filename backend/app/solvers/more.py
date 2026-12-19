@@ -95,10 +95,20 @@ register(Solver("prove_identity", 3, "অভেদ প্রমাণ (বীজ
 # ================================================================ arithmetic expression
 
 def _rec_arith(text: str):
+    if "|" in text or "∣" in text:
+        return None
+    if has(text, "বর্গমিটার", "বর্গ সেমি", "বর্গসেমি", "বর্গ মিটার", "বর্গ একক", "ক্ষেত্রফল", "ত্রিভুজ", "চতুর্ভুজ",
+           "সামান্তরিক", "আয়তক্ষেত্র", "বর্গক্ষেত্র", "বাক্স", "বৃত্ত", "আপেক্ষিক পারমাণবিক", "পারমাণবিক ভর",
+           "আণবিক ভর", "পরমাণু", "অণু", "মোল", "মোলার", "ধারা", "অনুপাত", "সমীকরণ", "অমূলদ", "irrational",
+           "simultaneous", "fraction", "velocity", "acceleration", "mass", "force", "pressure", "temperature",
+           "triangle", "area", "perimeter", "volume", "surface", "quantity", "symbol", "unit", "atomic"):
+        return None
     spans = math_spans(text, variables="")
     if not spans:
         return None
     s = max(spans, key=len)
+    if len(text) > 90 and len(s) < len(text) * 0.25:
+        return None
     if re.search(r"[a-z]", s.replace("sqrt", "")) or not re.search(r"[*/^+\-]", s) or "=" in s:
         return None
     if len(re.findall(r"\d+(?:\.\d+)?", s)) < 2:
@@ -165,6 +175,8 @@ register(Solver("prove_irrational", 1, "অমূলদ সংখ্যা প�
 
 def _rec_sqrt_approx(text: str):
     if not has(text, "decimal place", "দশমিক", "approximate", "আসন্ন", "square root", "বর্গমূল"):
+        return None
+    if re.search(r"\d\s*[+-]\s*\d*\s*i(?![a-z])|\b\d*\s*i(?![a-z])", to_ascii_digits(text).lower()):
         return None
     t = to_ascii_digits(text)
     m = re.search(r"(?:√|sqrt|square root of|বর্গমূল)\s*\(?(\d+(?:\.\d+)?)\)?", t) or re.search(r"(\d+(?:\.\d+)?)\s*(?:এর|er)\s*বর্গমূল", t)
@@ -320,6 +332,8 @@ register(Solver("venn_count", 2, "ভেনচিত্রে গণনা", "Co
 # ================================================================ Ch 2: functions, Cartesian product, relations
 
 def _rec_function(text: str):
+    if re.search(r"[<≤>≥|]", text):
+        return None
     t = clean(text)
     m = re.search(r"f\s*\(\s*x\s*\)\s*=\s*([0-9x+\-*/^(). ]+?)(?:,|;|হলে|hole|then|find|$|\n|\s{2})", t)
     if not m:
@@ -1097,12 +1111,19 @@ register(Solver("ratio_numbers", 11, "অনুপাত ও ল.সা.গু/�
 
 
 def _rec_profit_ratio(text: str):
+    if not has(text, "ratio", "অনুপাত", "anupat"):
+        return None
     if not has(text, "loss", "profit", "লাভ", "ক্ষতি", "lab", "khoti"):
         return None
     m = re.search(r"(\d+(?:\.\d+)?)\s*%", to_ascii_digits(text))
     if not m:
         return None
-    return {"percent": float(m.group(1)), "loss": has(text, "loss", "ক্ষতি", "khoti")}
+    low = text.lower()
+    sp_first = bool(re.search(
+        r"(?:বিক্রয়মূল্য|বিক্রয়|selling\s*(?:price|cost)?)\s*(?:ও|এবং|and|to|:)\s*(?:ক্রয়মূল্য|ক্রয়|buying|cost)",
+        low,
+    ))
+    return {"percent": float(m.group(1)), "loss": has(text, "loss", "ক্ষতি", "khoti"), "sp_first": sp_first}
 
 
 def _solve_profit_ratio(p: dict) -> Result:
@@ -1110,6 +1131,12 @@ def _solve_profit_ratio(p: dict) -> Result:
     sp_ = 100 - r if p["loss"] else 100 + r
     g = math.gcd(int(round(100 * 10)), int(round(sp_ * 10)))
     a, b = int(round(100 * 10)) // g, int(round(sp_ * 10)) // g
+    if p.get("sp_first"):
+        steps = [Step(bn(f"ক্রয়মূল্য ১০০ টাকা ধরি। {'ক্ষতি' if p['loss'] else 'লাভ'} {_f(r)}%, তাই বিক্রয়মূল্য {_f(sp_)} টাকা।"),
+                      f"Take cost price as 100. With {_f(r)}% {'loss' if p['loss'] else 'profit'}, selling price = {_f(sp_)}."),
+                 Step(bn(f"বিক্রয়মূল্য : ক্রয়মূল্য = {_f(sp_)} : 100 = {b} : {a}"), f"Selling price : cost price = {_f(sp_)} : 100 = {b} : {a}")]
+        ans = f"{b} : {a}"
+        return Result("profit_loss_ratio", ans, bn(ans), steps, "ক্রয়মূল্য ১০০ ধরে নাও।", "Take the cost price as 100.", (b, a))
     steps = [Step(bn(f"ক্রয়মূল্য ১০০ টাকা ধরি। {'ক্ষতি' if p['loss'] else 'লাভ'} {_f(r)}%, তাই বিক্রয়মূল্য {_f(sp_)} টাকা।"),
                   f"Take cost price as 100. With {_f(r)}% {'loss' if p['loss'] else 'profit'}, selling price = {_f(sp_)}."),
              Step(bn(f"ক্রয়মূল্য : বিক্রয়মূল্য = 100 : {_f(sp_)} = {a} : {b}"), f"Cost price : selling price = 100 : {_f(sp_)} = {a} : {b}")]
@@ -1308,6 +1335,8 @@ def _rec_mensuration_more(text: str):
     d = _deg_numbers(text)
     ns = numbers(re.sub(r"\d+(?:\.\d+)?\s*(?:°|degree|ডিগ্রি)", "", t))
     if has(text, "arc", "চাপ", "sector", "বৃত্তকলা") and d and ns:
+        if has(text, "°c", "তাপমাত্রা", "গ্যাস", "স্থির চাপ", "atm", "ml", "লিটার", "pascal", "প্যাসকেল", "pressure", "kelvin", "কেলভিন", "চার্লস", "বয়েল"):
+            return None
         return {"kind": "arc", "r": ns[0], "angle": d[0], "sector": has(text, "sector", "বৃত্তকলা", "area", "ক্ষেত্রফল")}
     if has(text, "hexagon", "ষড়ভুজ") and ns:
         return {"kind": "hexagon", "side": ns[0]}
@@ -1319,6 +1348,8 @@ def _rec_mensuration_more(text: str):
     if has(text, "diagonal", "কর্ণ") and has(text, "cuboid", "rectangular solid", "আয়তাকার ঘনবস্তু", "আয়তাকার ঘনবস্তু", "box") and len(ns) >= 3:
         return {"kind": "cuboid_diag", "dims": ns[:3]}
     if has(text, "curved surface", "বক্রতল") and has(text, "cylinder", "বেলন") and len(ns) >= 2:
+        if has(text, "volume", "আয়তন", "আয়তন", "diameter", "total surface") or re.search(r"height.*radius|উচ্চতা.*ব্যাসার্ধ", t):
+            return None
         return {"kind": "cyl_curved", "r": ns[0], "h": ns[1]}
     if has(text, "triangle", "ত্রিভুজ") and d and len(ns) >= 2 and has(text, "included", "অন্তর্ভুক্ত", "between"):
         return {"kind": "two_sides_angle", "a": ns[0], "b": ns[1], "angle": d[0]}

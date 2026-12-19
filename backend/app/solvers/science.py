@@ -238,7 +238,16 @@ def _symbols(topic: Topic):
     return {v.name: sp.Symbol(v.name) for v in topic.vars}
 
 
+_MCQ_SPLIT = re.compile(r"\s+(?:(?:\([aA]\)|[aA]\.)\s+(?=.*(?:\([bB]\)|[bB]\.))|(?:\(ক\)|ক[.)])\s+(?=.*(?:\(খ\)|খ[.)])))")
+
+
+def _strip_mcq_options(text: str) -> str:
+    m = _MCQ_SPLIT.search(text)
+    return text[:m.start()].strip() if m and m.start() >= 20 else text
+
+
 def assign(topic: Topic, text: str) -> tuple[dict, list[str]]:
+    text = _strip_mcq_options(text)
     low = normalize(text).lower()
     qs = quantities(text)
     known: dict[str, float] = {}
@@ -281,10 +290,31 @@ def assign(topic: Topic, text: str) -> tuple[dict, list[str]]:
             near = [x for x in near if x[0] < 30]
             if near:
                 known[min(near)[1]] = val
+    if topic.id == "phy_motion":
+        speeds = [q for q in qs if q.dim == "vel"]
+        # Explicit "from ... to ..." or "... থেকে ..." overrides proximity
+        # to the word বেগ, which by itself is also a final-speed label.
+        if len(speeds) == 2:
+            first, last = speeds
+            between = low[first.pos:last.pos]
+            if "থেকে" in between or re.search(r"\b(?:to|theke)\b", between):
+                known.update(u=first.value, v=last.value)
+        elif len(speeds) == 1 and not speeds[0].combined:
+            # In "from 36 to 72 km/h" the shared unit applies to both
+            # readings. Keep offsets in the original question unchanged.
+            last = speeds[0]
+            shared = re.search(r"(?<![\w./])(-?\d+(?:\.\d+)?)\s+(?:to|থেকে|theke)\s*$",
+                               low[:last.pos])
+            if shared:
+                unit = re.sub(r"^[+-]?\d+(?:\.\d+)?", "", last.raw)
+                first = quantities(shared[1] + unit)
+                if len(first) == 1 and first[0].dim == "vel":
+                    known.update(u=first[0].value, v=last.value)
     return known, notes
 
 
 def asked(topic: Topic, text: str, known: dict) -> str | None:
+    text = _strip_mcq_options(text)
     low = normalize(text).lower()
     marks = [m.start() for a in ASK for m in re.finditer(re.escape(a), low)]
     if not marks:
@@ -452,16 +482,25 @@ def register_topic(topic: Topic):
             text = p.get("text", "")
             known = {k: float(v) for k, v in p["known"].items()}
             result = solve_topic(topic, text, p["target"], known)
-            if topic.id == "phy_motion" and p["target"] in ("a", "s") and re.search(
-                r"(?:acceleration|ত্বরণ)\s+(?:and|ও|এবং)\s+(?:the\s+)?(?:distance|দূরত্ব)|"
-                r"(?:distance|দূরত্ব)\s+(?:and|ও|এবং)\s+(?:the\s+)?(?:acceleration|ত্বরণ)", text, re.I
-            ):
-                other = "s" if p["target"] == "a" else "a"
-                if other not in known and chain(topic, known, other):
-                    second = solve_topic(topic, text, other, known)
-                    result.steps.extend(step for step in second.steps if step not in result.steps)
-                    result.answer_en += ", " + second.answer_en
-                    result.answer_bn += ", " + second.answer_bn
+            if topic.id == "phy_motion":
+                _motion_pats = [
+                    ("v", r"(?:final\s+velocity|শেষ\s*বেগ|বেগ|velocity)"),
+                    ("s", r"(?:distance|দূরত্ব|displacement|সরণ)"),
+                    ("a", r"(?:acceleration|ত্বরণ|retardation|মন্দন)"),
+                    ("t", r"(?:time|সময়)"),
+                ]
+                for v1, p1 in _motion_pats:
+                    for v2, p2 in _motion_pats:
+                        if v1 == v2 or p["target"] not in (v1, v2):
+                            continue
+                        if re.search(rf"{p1}\s+(?:and|ও|এবং)\s+(?:the\s+)?{p2}", text, re.I):
+                            other = v2 if p["target"] == v1 else v1
+                            if other not in known and chain(topic, known, other):
+                                second = solve_topic(topic, text, other, known)
+                                result.steps.extend(step for step in second.steps if step not in result.steps)
+                                result.answer_en += ", " + second.answer_en
+                                result.answer_bn += ", " + second.answer_bn
+                                return result
             return result
         raise ValueError("bad params")
 

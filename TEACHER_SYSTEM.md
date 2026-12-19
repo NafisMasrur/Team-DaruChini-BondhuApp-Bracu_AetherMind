@@ -5,13 +5,15 @@
 Bondhu operates as one connected educational ecosystem linking **Students**, **Independent Teachers**, **Institutional Teachers**, and **Institution Administrators** under a single `users` identity table with context-based authorization.
 
 ### 1. Core Identity & Workspaces
-- **Student ID:** `User.student_code` (`BND-STU-XXXXXX`), generated automatically without exposing a searchable student directory.
-- **Teacher Profile (`teacher_profiles`):** `teacher_code` (`BND-TCH-XXXXXX`), subjects, qualifications, experience, levels, medium, bio, verification state (`unverified | pending | verified`), and entitlement plan (`free | basic | pro`).
+- Each account has one unique, editable `@username` in `account_handles`. Student and teacher portals use the same handle. Account IDs keep existing connections intact across edits. Older permanent IDs remain available for compatibility.
+- A teacher profile records subjects, qualifications, experience, levels, medium, bio, verification status and plan.
 - **Workspace Switcher:** Teachers switch between `আমার প্রাইভেট শিক্ষার্থী / My Private Students` and any authorized institutional workspace (`CampusStaff` + `SectionTeacher`). Private tuition data never leaks into institutions, and institutional data never leaks into private tuition.
 
 ### 2. Secure Bidirectional Connections (`teacher_auth.py`)
-- **Method A (Teacher Invites Student):** Teacher enters `BND-STU-XXXXXX` → Student reviews requested subjects & permissions → Accepts/Rejects.
-- **Method B & C (Secret Teacher/Batch Code):** Teacher generates cryptographically random `TCH-` or `BAT-` codes (`teacher_invite_codes`) with expiration, max uses, and revocation → Student enters code in "আমার শিক্ষকবৃন্দ" → Teacher approves/rejects.
+- In **আমার শিক্ষকবৃন্দ** or the teacher's **আমার শিক্ষার্থী** page, copy or edit the account ID. Use 3–24 characters with at least one Bangla or English letter. Digits, underscores and dots are allowed. Leading, trailing and consecutive dots are invalid.
+- Enter the complete ID to preview the recipient. Only a teacher can look up a student. The app checks the recipient again when sending the request.
+- A teacher can invite a student to a subject or batch. A student can request a teacher with guardian consent. The recipient can approve or decline. A teacher can select a batch at approval or add a connected student later.
+- Private tuition no longer issues or accepts teacher and batch codes. School section enrollment and institutional signup codes are separate.
 - **Privacy & Sharing Controls:** Students control `subject_perf`, `personal_mock`, `personal_practice`, and `institutional_results` per teacher connection; sensitive actions are recorded in `audit_logs`.
 
 ### 3. Coursework & Evaluation (`teacher_work.py`)

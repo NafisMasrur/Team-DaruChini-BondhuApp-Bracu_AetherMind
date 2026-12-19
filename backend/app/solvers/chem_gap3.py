@@ -518,9 +518,37 @@ register(Solver("chem_group_family", 4, "মৌলের গ্রুপ ও প
 
 
 # ---------------------------------------------------------------- ppm / % solution
+def _find_ppm_molarity(text: str):
+    """Detect '<M> M <Formula>' for molarity-to-ppm conversion (ppm = M × MolarMass × 1000)."""
+    from .chemistry import COMMON, FORMULA_RE, molar_mass
+    t = _t(text)
+    mm = re.search(r"(\d+(?:\.\d+)?)\s*M(?![a-z])", t)
+    if not mm:
+        return None
+    M_val = float(mm.group(1))
+    # Try chemical formulas in original text (skip single-letter M)
+    for m in FORMULA_RE.finditer(t):
+        f = m.group(1)
+        if f in ("M", "L", "V", "P", "T"):
+            continue
+        try:
+            mw = molar_mass(f)
+            if mw > 0:
+                return M_val, f, mw
+        except Exception:
+            continue
+    low = t.lower()
+    for name, f in COMMON.items():
+        if name in low:
+            return M_val, f, molar_mass(f)
+    return None
+
+
 def _rec_ppm(text):
     if not has(text, "ppm", "শতকরা দ্রবণ", "% solution", "percent solution"):
         return None
+    if "ppm" in text.lower() and _find_ppm_molarity(text):
+        return {"text": text, "ns": _nums(_t(text)), "from_molarity": True}
     ns = _nums(_t(text))
     if len(ns) < 2:
         return None
@@ -529,6 +557,19 @@ def _rec_ppm(text):
 
 def _solve_ppm(p):
     t = _t(p["text"]).lower()
+    if p.get("from_molarity"):
+        found = _find_ppm_molarity(p["text"])
+        if found:
+            M_val, formula, mw = found
+            ppm = M_val * mw * 1000.0
+            steps = [
+                Step(f"{formula} এর আণবিক ভর M = {fmt(mw)} g/mol", f"Molar mass of {formula}, M = {fmt(mw)} g/mol"),
+                Step(f"ppm = মোলারিটি (S) × আণবিক ভর (M) × 1000 = {fmt(M_val)} × {fmt(mw)} × 1000 = {fmt(ppm)} ppm",
+                     f"ppm = Molarity × Molar mass × 1000 = {fmt(M_val)} × {fmt(mw)} × 1000 = {fmt(ppm)} ppm"),
+            ]
+            return _res("chem_ppm_percent", f"{fmt(ppm)} ppm", f"{fmt(ppm)} ppm", steps,
+                        "মোলারিটি থেকে ppm বের করার সূত্র: ppm = S × M × 1000।",
+                        "From molarity: ppm = S × MolarMass × 1000.", ppm)
     a, b = p["ns"][0], p["ns"][1]
     um = re.search(r"(\d+(?:\.\d+)?)\s*(mg|মিলিগ্রাম|g|গ্রাম)\b", t)
     uv = re.search(r"(\d+(?:\.\d+)?)\s*(ml|মিলিলিটার|l|লিটার|kg|কেজি)\b", t)

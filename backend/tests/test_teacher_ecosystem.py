@@ -81,29 +81,30 @@ def test_bidirectional_connections_batches_privacy_and_entitlements(client):
     assert patch.status_code == 200
     assert patch.json()["sharing_prefs"]["personal_mock"] is True
 
-    # Method C: Private batch + secret code -> Student joins -> Teacher approves
+    # Student requests the teacher by username. The teacher chooses a batch on approval.
     bat = client.post("/teacher/batches", headers=_h(t_tok), json={"name": "SSC Math 2027", "subject": "math", "level": "SSC"}).json()
-    bat_code = bat["invite_code"]
-
+    assert "invite_code" not in bat
     s2 = client.post("/auth/register", json={"phone": "01833000003", "pin": "1234", "name": "Student Two"}).json()
     s2_tok = s2["token"]
-    join = client.post("/student/teachers/join-code", headers=_h(s2_tok), json={"code": bat_code})
+    join = client.post("/student/teachers/request", headers=_h(s2_tok), json={
+        "teacher_handle": t["teacher"]["teacher_handle"], "guardian_consent": True})
     assert join.status_code == 200
     c2_id = join.json()["connection_id"]
     assert join.json()["status"] == "pending_teacher"
 
-    app_r = client.post(f"/teacher/connections/{c2_id}/decide", headers=_h(t_tok), json={"accept": True})
+    app_r = client.post(f"/teacher/connections/{c2_id}/decide", headers=_h(t_tok),
+                        json={"accept": True, "batch_id": bat["id"]})
     assert app_r.status_code == 200
 
     # Verify batch membership
     batches = client.get("/teacher/batches", headers=_h(t_tok)).json()["batches"]
     assert batches[0]["student_count"] == 1
 
-    # Revoke code and confirm it fails
-    codes = client.get("/teacher/invite-codes", headers=_h(t_tok)).json()["codes"]
-    client.delete(f"/teacher/invite-codes/{codes[0]['id']}", headers=_h(t_tok))
-    s3 = client.post("/auth/register", json={"phone": "01833000004", "pin": "1234", "name": "Student Three"}).json()
-    assert client.post("/student/teachers/join-code", headers=_h(s3["token"]), json={"code": bat_code}).status_code == 404
+    # A private code cannot be issued or used to bypass approval.
+    assert client.post("/teacher/invite-codes", headers=_h(t_tok), json={}).status_code == 404
+    assert client.post("/student/teachers/join-code", headers=_h(s2_tok), json={"code": "BAT-OLD"}).status_code == 404
+    client.delete(f"/student/teachers/connections/{c2_id}", headers=_h(s2_tok))
+    assert client.get("/teacher/batches", headers=_h(t_tok)).json()["batches"][0]["student_count"] == 0
 
 
 def test_full_intervention_lifecycle_exam_weakness_inbox_consultation_reassessment(client):

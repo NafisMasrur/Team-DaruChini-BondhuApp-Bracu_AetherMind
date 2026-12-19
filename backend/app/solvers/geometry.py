@@ -51,7 +51,7 @@ def _rec_trig_ratio(text: str):
     t = clean(text).lower().replace("θ", "a")
     if re.search(r"\d\s*(sin|cos|tan|cot|sec|cosec)\s*\^?\s*2?\s*a", t) or re.search(r"(sin|cos|tan|cot|sec|cosec)\s*\^\s*2", t):
         return None
-    if has(text, "θ =", "θ=", "find θ", "solve", "সমাধান", "θ কত", "θ এর মান"):
+    if has(text, "find θ", "find theta", "find the angle", "solve", "সমাধান", "θ কত", "θ এর মান"):
         return None
     m = re.search(r"(?<![0-9])(sin|cos|tan|cot|sec|cosec)\s*a\s*=\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?|sqrt\s*\(?\d+\)?(?:\s*/\s*\d+)?)", t)
     if m and not re.search(r"=\s*0\s*$", t):
@@ -262,7 +262,7 @@ register(Solver("polygon_angles", 6, "বহুভুজের কোণ", "Poly
 # ================================================================ Ch 16: mensuration
 
 SHAPES = {
-    "cylinder": ["cylinder", "বেলন", "সিলিন্ডার", "belon"],
+    "cylinder": ["cylinder", "cylindrical", "বেলন", "সিলিন্ডার", "belon"],
     "cone": ["cone", "কোণক", "শঙ্কু", "konok"],
     "sphere": ["sphere", "গোলক", "golok", "ball"],
     "cuboid": ["cuboid", "আয়তাকার ঘনবস্তু", "আয়তাকার ঘনবস্তু", "box", "বাক্স", "ayatakar ghonobostu"],
@@ -278,7 +278,7 @@ SHAPES = {
 }
 LABELS = {
     "radius": ["radius", "ব্যাসার্ধ", "bashardho", "r ="], "diameter": ["diameter", "ব্যাস", "bash"],
-    "height": ["height", "উচ্চতা", "uchchota", "h ="], "length": ["length", "দৈর্ঘ্য", "doirgho", "long"],
+    "height": ["height", "high", "tall", "উচ্চতা", "uchchota", "h ="], "length": ["length", "দৈর্ঘ্য", "doirgho", "long"],
     "width": ["width", "breadth", "প্রস্থ", "prostho", "wide"], "side": ["side", "বাহু", "bahu"],
     "base": ["base", "ভূমি", "vumi"], "slant": ["slant", "হেলানো", "তির্যক"],
     "diag1": ["diagonal", "কর্ণ", "korno"],
@@ -303,12 +303,104 @@ def _labelled_numbers(text: str) -> dict:
     return out
 
 
+_DIMENSIONS = {
+    "cylinder": ("radius", "diameter", "height"),
+    "cone": ("radius", "diameter", "height", "slant"),
+    "sphere": ("radius", "diameter"), "circle": ("radius", "diameter"),
+    "cube": ("side",), "square": ("side",), "equilateral": ("side",),
+    "rectangle": ("length", "width"), "cuboid": ("length", "width", "height"),
+}
+_UNIT_NAMES = {
+    "mm": r"mm|millimet(?:er|re)s?|মিলিমিটার|মি\.?মি\.?",
+    "cm": r"cm|centimet(?:er|re)s?|সেন্টিমিটার|সে\.?\s*মি\.?",
+    "km": r"km|kilomet(?:er|re)s?|কিলোমিটার|কি\.?\s*মি\.?",
+    "m": r"m|met(?:er|re)s?|মিটার|মি\.?",
+}
+_MM = {"mm": 1, "cm": 10, "m": 1000, "km": 1000000}
+_UNIT_BN = {"mm": "মিমি", "cm": "সেমি", "km": "কিমি", "m": "মি"}
+_MEASURE = re.compile(
+    r"(?<![\d.])(-?\d+(?:\.\d+)?)\s*(?:" +
+    "|".join(f"(?P<{k}>{v})" for k, v in _UNIT_NAMES.items()) + r")?(?![a-z\d])"
+)
+
+
+def _read_dimensions(t: str, shape: str) -> dict | None:
+    """Pair dimensions with values in their stated order, including '... respectively'.
+
+    Distance to a label alone swaps height and radius in longer sentences like
+    'height of a right circular cylinder is 10 cm and radius of the base is 7 cm'.
+    Only use this path when all measurements have a corresponding dimension.
+    """
+    if shape not in _DIMENSIONS:
+        return None
+    t = to_ascii_digits(t).lower().replace("−", "-")
+    t = re.sub(r"slant height|তির্যক উচ্চতা", "slant", t)
+    t = re.sub(r"\b([rh])\s*=", r"\1 =", t)
+    t = re.sub(r"ব্যাসার্ধ", "radius", t)
+    tokens = list(_MEASURE.finditer(t))
+    if not tokens or len(tokens) > 3:
+        return None
+    labels = []
+    for key in _DIMENSIONS[shape]:
+        for word in LABELS[key]:
+            for m in re.finditer(r"(?<![a-z])" + re.escape(word) + r"(?![a-z])", t):
+                labels.append((m.start(), key))
+    ordered = list(dict.fromkeys(label for _, label in sorted(labels)))
+    if len(ordered) != len(tokens) or {"radius", "diameter"} <= set(ordered):
+        return None
+    units = {m.lastgroup for m in tokens if m.lastgroup}
+    if len(units) > 1 and any(not m.lastgroup for m in tokens):
+        return None
+    unit = min(units, key=_MM.get) if units else None
+    values = {}
+    for label, token in zip(ordered, tokens):
+        v = sp.Rational(token[1])
+        if token.lastgroup:
+            v *= sp.Rational(_MM[token.lastgroup], _MM[unit])
+        values[label] = v
+    return {"values": values, "unit": unit}
+
+
+def _measure_targets(text: str, shape: str) -> list[str]:
+    """Identify requested quantities, keeping surface area distinct from base area."""
+    targets = []
+    if shape in ("cylinder", "cone", "sphere", "cube", "cuboid"):
+        if has(text, "volume", "আয়তন", "আয়তন", "ayoton", "capacity", "ধারণক্ষমতা"):
+            targets.append("volume")
+        curved = r"(?:curved|lateral)\s+(?:surface(?: area)?|area)|বক্রতল(?:ের)?(?: ক্ষেত্রফল)?|পার্শ্বতল(?:ের)?(?: ক্ষেত্রফল)?"
+        if re.search(curved, text):
+            targets.append("curved")
+            text = re.sub(curved, "", text)
+        if has(text, "surface", "তলের ক্ষেত্রফল", "পৃষ্ঠ", "talar", "সমগ্রতল"):
+            targets.append("surface")
+    elif shape in ("circle", "rectangle", "square", "equilateral", "triangle"):
+        if has(text, "area", "ক্ষেত্রফল", "khetrofol"):
+            targets.append("area")
+        if has(text, "perimeter", "circumference", "পরিসীমা", "পরিধি", "porishima", "poridhi"):
+            targets.append("perimeter")
+    if shape in ("rectangle", "square", "cube", "cuboid") and has(text, "diagonal", "কর্ণ", "korno"):
+        targets.append("diagonal")
+    return targets
+
+
 def _rec_mensuration(text: str):
     low = text.lower()
     shape = next((s for s, words in SHAPES.items() if any(w in low for w in words)), None)
     if shape is None or (shape == "triangle" and _rec_pyth(text)):
         return None
-    if has(text, "স্ক্রু গজ", "ভার্নিয়ার", "স্লাইড ক্যালিপার্স", "অর্ধবৃত্তস্থ", "বৃত্তস্থ", "জ্যা", "chord", "∠", "°"):
+    if has(text, "স্ক্রু গজ", "ভার্নিয়ার", "স্লাইড ক্যালিপার্স", "অর্ধবৃত্তস্থ", "বৃত্তস্থ", "জ্যা", "chord", "∠", "°",
+           "পরাবৃত্ত", "উপবৃত্ত", "অধিবৃত্ত", "parabola", "ellipse", "hyperbola", "parabritto", "porabritto",
+           "upobritto", "odhibritto", "upokendro", "niyamok", "utkendrikota",
+           "উপকেন্দ্র", "উৎকেন্দ্রিকতা", "নিয়ামক", "শীর্ষবিন্দু", "focus", "directrix", "eccentricity", "arc", "বৃত্তচাপ", "subtended", "revolving", "ঘোরালে"):
+        return None
+    if re.search(r"\b[xy]\s*(?:square|squared)\b", low):
+        return None
+    if shape == "sphere" and has(text, "velocity", "speed", "acceleration", "momentum", "force", "kinetic", "potential",
+                                 "throw", "thrown", "bounce", "wall", "m/s", "km/h", "newton", "বেগ", "ত্বরণ", "ভরবেগ", "নিক্ষেপ") and not has(
+        text, "radius", "diameter", "volume", "surface", "area", "ব্যাসার্ধ", "ব্যাস", "আয়তন", "ক্ষেত্রফল"
+    ):
+        return None
+    if re.search(r"x\s*(?:\^2|²)\s*[+-]\s*y\s*(?:\^2|²)|y\s*(?:\^2|²)\s*=|x\s*(?:\^2|²)\s*=", low):
         return None
     if shape == "triangle" and has(text, "right", "সমকোণী") and has(text, "angle", "কোণ", "°"):
         return None
@@ -322,32 +414,68 @@ def _rec_mensuration(text: str):
         want = "perimeter"
     else:
         want = "area"
-    vals = _labelled_numbers(text)
+    targets = _measure_targets(low, shape)
+    if targets:
+        want = targets[0]
+    read = _read_dimensions(low, shape)
+    vals = read["values"] if read else _labelled_numbers(text)
     if not vals:
         return None
     nums3 = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", to_ascii_digits(text))]
     if shape == "triangle" and len(nums3) == 3 and not {"base", "height"} <= set(vals):
-        return {"shape": "triangle3", "want": want, "sides": nums3}
-    return {"shape": shape, "want": want, "values": vals}
+        perimeter = re.search(r"(?:perimeter|পরিসীমা)\s*(?:is|=|হল|হলে)?\s*(\d+(?:\.\d+)?)", to_ascii_digits(low))
+        if perimeter and "area" in targets:
+            total = float(perimeter[1])
+            nums3.remove(total)
+            nums3.append(total - sum(nums3))
+            return {"shape": "triangle3", "want": "area", "sides": nums3, "perimeter": total}
+        return {"shape": "triangle3", "want": want, "sides": nums3, "targets": targets}
+    return {"shape": shape, "want": want, "values": vals, "targets": targets,
+            "unit": read["unit"] if read else None}
+
+
+_WHAT = {"area": ("ক্ষেত্রফল", "Area"), "perimeter": ("পরিসীমা/পরিধি", "Perimeter"),
+         "volume": ("আয়তন", "Volume"), "surface": ("সমগ্রতলের ক্ষেত্রফল", "Total surface area"),
+         "curved": ("বক্রতলের ক্ষেত্রফল", "Curved surface area"), "diagonal": ("কর্ণ", "Diagonal")}
 
 
 def _solve_mensuration(p: dict) -> Result:
     shape, want = p["shape"], p["want"]
+    targets = p.get("targets", [])
+    if len(targets) > 1:
+        # Compute every part from the same dimensions. Never return a partial
+        # answer as though all requested quantities had been found.
+        parts = [_solve_mensuration(dict(p, want=target, targets=[])) for target in targets]
+        steps = []
+        for part in parts:
+            steps.extend(step for step in part.steps if step not in steps)
+        en = ", ".join(f"{_WHAT[k][1]} = {v.answer_en}" for k, v in zip(targets, parts))
+        bangla = ", ".join(f"{_WHAT[k][0]} = {v.answer_bn}" for k, v in zip(targets, parts))
+        return Result("mensuration", en, bangla, steps,
+                      "একই মাপ থেকে প্রতিটি রাশি আলাদাভাবে বের করো।",
+                      "Use the same measurements in each formula.")
     pi = sp.pi
     steps: list[Step] = []
     if shape == "triangle3":
         a, b, c = [sp.nsimplify(v) for v in p["sides"]]
+        if min(a, b, c) <= 0 or 2*max(a, b, c) >= a+b+c:
+            raise ValueError("invalid triangle")
         s = (a + b + c) / 2
         area = sp.sqrt(s * (s - a) * (s - b) * (s - c))
         steps = [Step(bn(f"অর্ধপরিসীমা s = ({show(a)} + {show(b)} + {show(c)})/2 = {show(s)}"), f"Semi-perimeter s = ({show(a)} + {show(b)} + {show(c)})/2 = {show(s)}"),
                  Step("হেরনের সূত্র: ক্ষেত্রফল = √{s(s − a)(s − b)(s − c)}", "Heron's formula: area = √(s(s − a)(s − b)(s − c))"),
                  Step(bn(f"= √({show(s)} × {show(s-a)} × {show(s-b)} × {show(s-c)}) = {num(area)}"), f"= √({show(s)} × {show(s-a)} × {show(s-b)} × {show(s-c)}) = {num(area)}")]
+        if "perimeter" in p:
+            steps.insert(0, Step(bn(f"তৃতীয় বাহু = {num(p['perimeter'])} − {num(a)} − {num(b)} = {num(c)}"),
+                                 f"Third side = {num(p['perimeter'])} − {num(a)} − {num(b)} = {num(c)}"))
         if want == "perimeter":
             v = a + b + c
             steps = [Step(bn(f"পরিসীমা = {show(a)} + {show(b)} + {show(c)} = {show(v)}"), f"Perimeter = {show(a)} + {show(b)} + {show(c)} = {show(v)}")]
             return Result("mensuration", num(v), bn(num(v)), steps, "তিন বাহু যোগ করো।", "Add the three sides.", float(v))
         return Result("mensuration", num(area), bn(num(area)), steps, "তিন বাহু জানা থাকলে হেরনের সূত্র।", "Three sides known: use Heron's formula.", float(area))
     v = {k: sp.nsimplify(x) for k, x in p["values"].items() if not k.startswith("_")}
+    if any(x <= 0 for x in v.values()):
+        raise ValueError("nonpositive dimension")
     u = p["values"].get("_unlabelled")
     if "diameter" in v and "radius" not in v:
         v["radius"] = v["diameter"] / 2
@@ -361,12 +489,16 @@ def _solve_mensuration(p: dict) -> Result:
         "sphere": {"volume": ("(4/3)πr³", "(4/3)πr³", lambda: sp.Rational(4, 3) * pi * r**3), "surface": ("4πr²", "4πr²", lambda: 4 * pi * r**2),
                    "area": ("4πr²", "4πr²", lambda: 4 * pi * r**2)},
         "cylinder": {"volume": ("πr²h", "πr²h", lambda: pi * r**2 * h), "surface": ("2πr(r + h)", "2πr(r + h)", lambda: 2 * pi * r * (r + h)),
+                     "curved": ("2πrh", "2πrh", lambda: 2*pi*r*h),
                      "area": ("2πr(r + h)", "2πr(r + h)", lambda: 2 * pi * r * (r + h))},
         "cone": {"volume": ("(1/3)πr²h", "(1/3)πr²h", lambda: pi * r**2 * h / 3),
+                 "curved": ("πrl", "πrl", lambda: pi*r*(v.get("slant") or sp.sqrt(r**2+h**2))),
                  "surface": ("πr(r + l), l = √(r² + h²)", "πr(r + l), l = √(r² + h²)", lambda: pi * r * (r + (v.get("slant") or sp.sqrt(r**2 + h**2))))},
         "cuboid": {"volume": ("দৈর্ঘ্য × প্রস্থ × উচ্চতা", "length × width × height", lambda: v["length"] * v["width"] * v["height"]),
+                   "diagonal": ("√(a²+b²+c²)", "√(a²+b²+c²)", lambda: sp.sqrt(v["length"]**2+v["width"]**2+v["height"]**2)),
                    "surface": ("2(ab + bc + ca)", "2(ab + bc + ca)", lambda: 2 * (v["length"] * v["width"] + v["width"] * v["height"] + v["height"] * v["length"]))},
-        "cube": {"volume": ("a³", "a³", lambda: v["side"]**3), "surface": ("6a²", "6a²", lambda: 6 * v["side"]**2)},
+        "cube": {"volume": ("a³", "a³", lambda: v["side"]**3), "surface": ("6a²", "6a²", lambda: 6 * v["side"]**2),
+                 "diagonal": ("a√3", "a√3", lambda: sp.sqrt(3)*v["side"])},
         "rectangle": {"area": ("দৈর্ঘ্য × প্রস্থ", "length × width", lambda: v["length"] * v["width"]),
                       "perimeter": ("২(দৈর্ঘ্য + প্রস্থ)", "2(length + width)", lambda: 2 * (v["length"] + v["width"])),
                       "diagonal": ("√(দৈর্ঘ্য² + প্রস্থ²)", "√(length² + width²)", lambda: sp.sqrt(v["length"]**2 + v["width"]**2))},
@@ -387,14 +519,15 @@ def _solve_mensuration(p: dict) -> Result:
         val = sp.nsimplify(fn())
     except (KeyError, TypeError, IndexError):
         raise ValueError("missing measurements")
-    what = {"area": ("ক্ষেত্রফল", "Area"), "perimeter": ("পরিসীমা/পরিধি", "Perimeter"), "volume": ("আয়তন", "Volume"),
-            "surface": ("সমগ্রতলের ক্ষেত্রফল", "Total surface area"), "diagonal": ("কর্ণ", "Diagonal")}[want]
-    given = ", ".join(f"{k} = {show(x)}" for k, x in v.items())
+    what = _WHAT[want]
+    unit = p.get("unit")
+    given = ", ".join(f"{k} = {show(x)}" + (f" {unit}" if unit else "") for k, x in v.items())
     steps += [Step(bn(f"দেওয়া আছে: {given}"), f"Given: {given}"), Step(f"{what[0]} = {f_bn}", f"{what[1]} = {f_en}"),
               Step(bn(f"= {num(val)}" + (" (π ≈ ৩.১৪১৬)" if val.has(sp.pi) else "")), f"= {num(val)}" + (" (π ≈ 3.1416)" if val.has(sp.pi) else ""))]
-    unit = {"area": "²", "surface": "²", "volume": "³", "perimeter": "", "diagonal": ""}[want]
-    ans = f"{num(val)} (unit{unit})"
-    return Result("mensuration", ans, bn(f"{num(val)} (একক{unit})"), steps, f"{what[0]} এর সূত্রটা কী? মাপগুলো একই এককে আছে কি না দেখো।",
+    power = {"area": "²", "surface": "²", "curved": "²", "volume": "³", "perimeter": "", "diagonal": ""}[want]
+    ans = f"{num(val)} " + (unit + power if unit else f"(unit{power})")
+    ans_bn = bn(f"{num(val)} " + (_UNIT_BN[unit] + power if unit else f"(একক{power})"))
+    return Result("mensuration", ans, ans_bn, steps, f"{what[0]} এর সূত্রটা কী? মাপগুলো একই এককে আছে কি না দেখো।",
                   f"What's the formula for the {what[1].lower()}? Check all lengths are in the same unit.", float(val))
 
 

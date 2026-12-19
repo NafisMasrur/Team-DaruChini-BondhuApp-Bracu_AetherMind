@@ -24,6 +24,7 @@ The lean story (Demo Day, 6 minutes):
 """
 import argparse
 import json
+import os
 import random
 import shutil
 import sqlite3
@@ -56,7 +57,7 @@ def snapshot_path(db: Path) -> Path:
 
 def copy_db(src: Path, dst: Path) -> None:
     """Copy one SQLite db into another with the backup API, so a running server simply sees the new data."""
-    s, d = sqlite3.connect(src), sqlite3.connect(dst)
+    s, d = sqlite3.connect(src, timeout=15.0), sqlite3.connect(dst, timeout=15.0)
     try:
         s.backup(d)
     finally:
@@ -76,7 +77,7 @@ def ensure_snapshot(db: Path) -> Path:
     snap = snapshot_path(db)
     if not snap.exists():
         if is_lean(db):
-            sys.exit(f'{db.name} is already lean and there is no {snap.name}: restore a backup first.')
+            raise RuntimeError(f'{db.name} is already lean and there is no {snap.name}: restore a backup first.')
         shutil.copyfile(db, snap)
         print(f'saved the full demo as {snap.name}')
     return snap
@@ -196,7 +197,7 @@ def make_lean(c: sqlite3.Connection, now: float) -> dict:
     live = c.execute('select id, questions, opens_at from campus_exams where campus_id=? and section_id=? and title=?',
                      (CAMPUS, STORY_SECTION, LIVE_EXAM_TITLE)).fetchone()
     if not live:
-        sys.exit('live exam not found: run tools.seed_support_demo on the full demo first')
+        raise RuntimeError('live exam not found: run tools.seed_support_demo on the full demo first')
     live_id, qs = live[0], json.loads(live[1])
     c.execute('update campus_exams set opens_at=?, closes_at=? where id=?', (bd_day_at(-3, 9, 0, now), bd_day_at(45, 23, 59, now), live_id))
     for eid, opens in c.execute('select id, opens_at from campus_exams where campus_id=? and id<>? and closes_at>? and opens_at<=?',
@@ -260,7 +261,7 @@ USER_TABLES = (('ai_daily_use', 'user_id'), ('ai_use', 'user_id'), ('attempts', 
                ('doubts', 'user_id'), ('mastery', 'user_id'), ('photo_misreads', 'user_id'), ('plans', 'user_id'),
                ('audit_logs', 'actor_id'), ('notifications', 'user_id'), ('campus_sittings', 'user_id'),
                ('campus_consultation_students', 'user_id'), ('campus_recovery_credits', 'user_id'),
-               ('campus_shared_practice', 'user_id'), ('teacher_profiles', 'user_id'))
+               ('campus_shared_practice', 'user_id'), ('teacher_profiles', 'user_id'), ('account_handles', 'user_id'))
 # private-tutor world (teacher portal): not part of the school story
 TUTOR_TABLES = ('teacher_assignments', 'teacher_attendance', 'teacher_batch_members', 'teacher_batches', 'teacher_consultation_students',
                 'teacher_consultations', 'teacher_cq_answers', 'teacher_exam_assignments', 'teacher_exams', 'teacher_help_messages',
@@ -345,6 +346,69 @@ def check(db: Path) -> None:
     c.close()
 
 
+def preserve_textbook_data(live_db: Path, work_db: Path) -> int:
+    """Keep all ingested SSC + HSC textbook passages (nctb_chunks) from live_db when resetting from an older snapshot."""
+    c = sqlite3.connect(work_db)
+    try:
+        c.execute('attach database ? as live_src', (str(live_db),))
+        for table in ('nctb_chunks', 'topics', 'questions'):
+            live_has = c.execute("select 1 from live_src.sqlite_master where type='table' and name=?", (table,)).fetchone()
+            work_has = c.execute("select 1 from main.sqlite_master where type='table' and name=?", (table,)).fetchone()
+            if not (live_has and work_has):
+                continue
+            live_n = c.execute(f'select count(*) from live_src.{table}').fetchone()[0]
+            work_n = c.execute(f'select count(*) from main.{table}').fetchone()[0]
+            if live_n > work_n:
+                work_cols = [r[1] for r in c.execute(f'pragma main.table_info({table})')]
+                live_cols = {r[1] for r in c.execute(f'pragma live_src.table_info({table})')}
+                cols = [col for col in work_cols if col in live_cols]
+                col_list = ','.join(cols)
+                c.execute(f'delete from main.{table}')
+                c.execute(f'insert into main.{table} ({col_list}) select {col_list} from live_src.{table}')
+        c.commit()
+        chunks = c.execute('select count(*) from main.nctb_chunks').fetchone()[0] if has_table(c, 'nctb_chunks') else 0
+        c.execute('detach database live_src')
+        return chunks
+    finally:
+        c.close()
+
+
+def reset_lean(db: Path = DEFAULT_DB) -> dict:
+    """Reset db to the clean lean Demo Day state while preserving all SSC/HSC textbook chunks."""
+    db = Path(db).resolve()
+    if not db.exists():
+        raise FileNotFoundError(f'no database at {db}')
+    snap = ensure_snapshot(db)
+    work = db.with_name(f'{db.name}.lean-tmp-{os.getpid()}')
+    shutil.copyfile(snap, work)
+    try:
+        ensure_alert_table(work)
+        chunks = preserve_textbook_data(db, work)
+        now = time.time()
+        c = sqlite3.connect(work)
+        try:
+            meta = make_lean(c, now)
+            meta |= make_story_only(c)
+            meta['textbook_chunks'] = chunks
+            meta['live_exam_title'] = LIVE_EXAM_TITLE
+            meta['tasnim_sittings'] = 0
+            meta['open_exams'] = c.execute(
+                'select count(*) from campus_exams where campus_id=? and opens_at<=? and closes_at>?',
+                (CAMPUS, now, now),
+            ).fetchone()[0]
+            c.executemany(
+                'insert or replace into demo_lean_meta values (?,?)',
+                [(k, str(meta[k])) for k in ('users_removed', 'users', 'textbook_chunks')],
+            )
+            c.commit()
+        finally:
+            c.close()
+        copy_db(work, db)
+    finally:
+        work.unlink(missing_ok=True)
+    return meta
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--db', type=Path, default=DEFAULT_DB)
@@ -359,22 +423,16 @@ def main() -> None:
         return check(db)
     snap = ensure_snapshot(db)
     if a.full:
-        copy_db(snap, db)
+        work = db.with_name(f'{db.name}.full-tmp-{os.getpid()}')
+        shutil.copyfile(snap, work)
+        try:
+            preserve_textbook_data(db, work)
+            copy_db(work, db)
+        finally:
+            work.unlink(missing_ok=True)
         print(f'full demo restored from {snap.name}')
         return check(db)
-    work = db.with_name(db.name + '.lean-tmp')
-    shutil.copyfile(snap, work)
-    ensure_alert_table(work)
-    c = sqlite3.connect(work)
-    try:
-        meta = make_lean(c, time.time())
-        meta |= make_story_only(c)
-        c.executemany('insert or replace into demo_lean_meta values (?,?)', [(k, str(meta[k])) for k in ('users_removed', 'users')])
-        c.commit()
-    finally:
-        c.close()
-    copy_db(work, db)
-    work.unlink()
+    meta = reset_lean(db)
     print('lean demo ready:', meta)
     check(db)
 

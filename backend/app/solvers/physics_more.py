@@ -1014,8 +1014,8 @@ def from_base(s: str, base: int) -> Fraction:
 def _rec_number_system(text: str):
     t = normalize(text).translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789"))
     named = re.search(r"(?<![a-z])(binary|octal|hexadecimal|hex|base\s*(?:2|8|16))(?![a-z])|বাইনারি|দ্বিমিক|দ্বি-আংকিক|অক্টাল|হেক্সাডেসিমাল", t.lower())
-    if not named and \
-            not re.search(r"\(\s*[0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?\s*\)\s*_?\s*(2|8|16)\b", t):
+    explicit_paren = re.search(r"\(\s*[0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?\s*\)(?:_|\s*base\s*|(?!\s))(2|8|16)\b", t)
+    if not named and not explicit_paren:
         return None
     low = t.lower()
     # binary arithmetic: "1011 + 110", "add 1011 and 1101 in binary"
@@ -1027,9 +1027,11 @@ def _rec_number_system(text: str):
         op = {"add": "+", "sum": "+", "যোগ": "+", "subtract": "-", "বিয়োগ": "-", "বিয়োগ": "-", "multiply": "*", "গুণ": "*"}[ar2.group(1)]
         return {"op": op, "a": ar2.group(2), "b": ar2.group(3)}
     # conversion
-    m = re.search(r"\(\s*([0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?)\s*\)\s*_?\s*(2|8|10|16)\b", t) or re.search(r"\b([0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?)\s*(?:base|_)\s*(2|8|10|16)\b", t)
+    m = re.search(r"\(\s*([0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?)\s*\)(?:_|\s*base\s*|(?!\s))(2|8|10|16)\b", t) or re.search(r"\b([0-9A-Fa-f]+(?:\.[0-9A-Fa-f]+)?)\s*(?:base|_)\s*(2|8|10|16)\b", t)
     if m:
         num, src = m.group(1), int(m.group(2))
+        if not named and len(num) == 1 and num.lower() in "abcd":
+            return None
         rest = low[m.end():]
     else:
         m = re.search(r"\b(\d+(?:\.\d+)?|[0-9a-f]*[a-f][0-9a-f]*)\b", low)
@@ -1201,7 +1203,9 @@ def _vars(n, acc):
 
 def _rec_logic(text: str):
     low = text.lower()
-    if not has(text, "gate", "গেট", "truth table", "সত্যক সারণি", "সত্যক সারণী", "সত্য সারণি", "সত্যসারণি", "boolean", "বুলিয়ান", "বুলিয়ান", "logic", "লজিক"):
+    if not re.search(r"\b(?:gate|gates|truth\s+table|boolean|logic)\b", low) and not has(
+        text, "গেট", "সত্যক সারণি", "সত্যক সারণী", "সত্য সারণি", "সত্যসারণি", "বুলিয়ান", "লজিক"
+    ):
         return None
     t = normalize(text)
     for w, g in GATES_BN.items():
@@ -1915,7 +1919,7 @@ def _rec_sound_temp(text):
     vels = [q.value for q in quantities(text) if q.dim == "vel"]
     temps = [q.value for q in quantities(text) if q.dim == "temp"]
     if len(temps) < 2:
-        temps = [float(m.group(1)) for m in re.finditer(r"([-+]?\d+(?:\.\d+)?)\s*(?:°\s*c|ডিগ্রি|degree)", t)]
+        temps = [float(m.group(1)) for m in re.finditer(r"([-+]?\d+(?:\.\d+)?)\s*(?:°?\s*c\b|ডিগ্রি|degree)", t)]
     if vels and len(temps) >= 2:
         return {"v1": vels[0], "t1": temps[0], "t2": temps[1]}
     if len(temps) >= 1 and has(t, "0 °c", "0°c", "শূন্য"):

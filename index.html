@@ -126,6 +126,7 @@
               <div style="min-width:0;">
                 <strong id="sbUserName" style="font-size:.875rem;display:block;line-height:1.35;">আরাদ আহমেদ</strong>
                 <span id="sbUserSub" style="font-size:.875rem;color:#64748B;">SSC বিজ্ঞান, প্রাইভেট স্পেস</span>
+                <button type="button" class="sb-handle-pill hidden" id="sbUserHandleBtn" title="তোমার বন্ধু ইউনিক আইডি কাস্টমাইজ করো"><span id="sbUserHandle"></span> ✎</button>
               </div>
             </div>
             <span class="streak-pill" style="padding:2px 8px;font-size:.875rem;">🔥 <span id="sbStreakVal">12</span></span>
@@ -650,7 +651,7 @@
                 <p data-html-en="Lite ৳99 · 30 requests">লাইট ৳৯৯ · ৩০টি অনুরোধ</p>
                 <p data-html-en="Premium ৳199 · 100 requests">প্রিমিয়াম ৳১৯৯ · ১০০টি অনুরোধ</p>
                 <p data-html-en="Plus ৳349 · 200 requests">প্লাস ৳৩৪৯ · ২০০টি অনুরোধ</p>
-                <small data-html-en="Only requests using Gemini count. Local solutions stay free. Payments are off.">শুধু Gemini ব্যবহৃত হলে প্রতি অনুরোধ একবার গণনা হয়। লোকাল সমাধান ফ্রি। পেমেন্ট এখনো চালু হয়নি।</small>
+                <small data-html-en="Only AI-assisted requests count. Local engine solutions stay free. Payments are off.">শুধু AI সাহায্য ব্যবহৃত হলে প্রতি অনুরোধ একবার গণনা হয়। লোকাল সমাধান ফ্রি। পেমেন্ট এখনো চালু হয়নি।</small>
                 <p><a href="/#plans">প্রতিষ্ঠান ও শিক্ষকের মূল্য দেখো →</a></p>
               </div>
             </div>
@@ -726,6 +727,28 @@
             </div>
 
             <div id="morePanelSettings" class="hidden">
+              <div class="main-id-card" id="mainUserIdCard" style="max-width:540px;">
+                <div class="main-id-head">
+                  <div>
+                    <span style="font-size:.82rem;font-weight:700;color:#475569;">আমার বন্ধু ইউনিক আইডি (User ID)</span>
+                    <strong class="main-id-val" id="mainHandleDisplay" dir="ltr">লোড হচ্ছে...</strong>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-ghost" id="btnCopyMainHandle" style="padding:6px 12px;font-size:.85rem;">কপি</button>
+                    <button type="button" class="btn-ghost" id="btnEditMainHandle" style="padding:6px 12px;font-size:.85rem;">✎ কাস্টমাইজ করুন</button>
+                  </div>
+                </div>
+                <form id="mainHandleForm" class="hidden" style="margin-top:12px;">
+                  <label style="display:block;font-size:.85rem;font-weight:700;color:#1e293b;margin-bottom:4px;">নতুন ইউনিক আইডি</label>
+                  <input class="input-clean" id="mainHandleInput" type="text" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="@tasnim.10" required />
+                  <small class="handle-status" id="mainHandleStatus" aria-live="polite"></small>
+                  <small style="display:block;color:#64748b;margin-top:4px;font-size:.8rem;">৩–২৪ অক্ষর। বাংলা বা ইংরেজি বর্ণের সঙ্গে সংখ্যা, ডট (.) ও আন্ডারস্কোর (_) ব্যবহার করা যাবে।</small>
+                  <div style="display:flex;gap:8px;margin-top:10px;">
+                    <button type="submit" class="btn-primary" id="btnSaveMainHandle" style="padding:7px 16px;font-size:.875rem;">সংরক্ষণ করুন</button>
+                    <button type="button" class="btn-ghost" id="btnCancelMainHandle" style="padding:7px 14px;font-size:.875rem;">বাতিল</button>
+                  </div>
+                </form>
+              </div>
               <div class="card-modern" style="max-width:540px;">
                 <strong style="font-size:14.5px;display:block;margin-bottom:6px;">Shared-Device Profile (Family Phone / Computer)</strong>
                 <select class="input-clean" id="selSharedProfile">
@@ -915,15 +938,19 @@
 
   <div class="modal-bg hidden" id="snapModal" role="dialog" aria-modal="true" aria-labelledby="snapModalTitle">
     <div class="bkash-card">
-      <div class="project-modal-header">
+      <div class="bkash-top" style="background:linear-gradient(135deg,#1e3a8a,#4338ca);">
         <div>
-          <strong id="snapModalTitle" style="font-size:15px;">📷 Snap a Textbook or Test-Paper Question</strong>
-          <div style="font-size:.875rem;color:#fde68a;">Bangla &amp; English Photo OCR (Round 1 Static Demo)</div>
+          <strong id="snapModalTitle" style="font-size:15px;color:#fff;">📷 Snap or Upload a Question Photo</strong>
+          <div style="font-size:.8125rem;color:#e0e7ff;margin-top:2px;">Bondhu Smart Photo Reader · Bangla &amp; English</div>
         </div>
-        <button id="btnCloseSnap" type="button" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:700;">✕</button>
+        <button id="btnCloseSnap" type="button" aria-label="Close photo dialog" title="Close (Esc)" style="background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.35);color:#fff;width:34px;height:34px;border-radius:10px;cursor:pointer;font-weight:700;font-size:16px;flex-shrink:0;">✕</button>
       </div>
       <div class="bkash-content">
-        <div style="font-size:.875rem;font-weight:700;color:#334E6F;margin-bottom:8px;">Choose a sample page photo or upload your own photo:</div>
+        <label class="btn-ghost" style="width:100%;cursor:pointer;border:2px dashed #6366f1;background:#eef2ff;color:#312e81;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;" for="inpSnapFile">
+          📁 Upload Photo from Computer / Phone (JPG, PNG, WEBP)
+        </label>
+        <input id="inpSnapFile" type="file" accept="image/*" class="hidden" />
+        <div style="font-size:.8125rem;font-weight:700;color:#475569;margin-bottom:8px;">Or try a sample textbook question:</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
           <button type="button" class="style-radio-card" id="btnSnapSampleTrig">
             <strong>📄 Dhaka Board SSC 2025, Math Test Paper (Ch. 10)</strong>
@@ -938,11 +965,7 @@
             <span>“৫ কেজি ভরের বস্তুর ওপর ৩৫ N বল প্রয়োগ করলে ৫ N ঘর্ষণ বল ক্রিয়া করে। ত্বরণ কত?”</span>
           </button>
         </div>
-
-        <label class="btn-ghost" style="width:100%;cursor:pointer;border-style:dashed;" for="inpSnapFile">
-          📁 Upload Real Photo from Phone / Computer (Simulated OCR)
-        </label>
-        <input id="inpSnapFile" type="file" accept="image/*" class="hidden" />
+        <button id="btnCancelSnap" type="button" class="btn-ghost" style="width:100%;justify-content:center;">✕ বন্ধ করো / Close</button>
       </div>
     </div>
   </div>

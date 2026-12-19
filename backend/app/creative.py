@@ -18,14 +18,19 @@ DEF = re.compile(r"\b([A-Z](?:_?\d)?)\s*=\s*([^,;।\n]+?)(?=(?:\s+(?:এবং|
 
 def split(text: str):
     """Return (stem, [(label, question), ...]) or None if this isn't a creative question."""
-    found, want = [], 0
+    groups = {BN_PARTS: [], EN_PARTS: []}
     for m in MARK.finditer(text):
+        # a:b = 2:3, b:c = 4:5 is a ratio problem, not two question labels.
+        if m[0].endswith(":") and re.match(r"[a-zA-Z]\b", text[m.end():]):
+            continue
         lab = m.group(1)
         seq = BN_PARTS if lab in BN_PARTS else EN_PARTS
-        if lab.lower() == seq[min(want, 3)] and want < 4:
-            found.append((m.start(), m.end(), lab.lower()))
-            want += 1
-    if len(found) < 2 or found[0][2] not in ("ক", "a"):
+        labels = groups[seq]
+        if len(labels) < 4 and lab.lower() == seq[len(labels)]:
+            labels.append((m.start(), m.end(), lab.lower()))
+    # A variable such as the b in (a + b)² cannot start a new Bangla part.
+    found = max(groups.values(), key=len)
+    if len(found) < 2:
         return None
     stem = text[:found[0][0]].strip()
     parts = []

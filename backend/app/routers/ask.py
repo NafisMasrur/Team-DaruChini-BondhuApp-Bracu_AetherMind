@@ -1,8 +1,10 @@
 """Ask Bondhu: math is solved by SymPy, facts come from NCTB passages, and anything else gets an honest fallback."""
 import os
+import re
 from pathlib import Path
 
-from .. import ai_guard, ai_layer, creative, theory, meter
+from .. import ai_guard, ai_layer, creative, theory, meter, practice_answers
+from ..ai_config import ai_config
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -12,21 +14,32 @@ from ..config import settings
 from ..db import get_db
 from ..models import Doubt, NctbChunk, Question, User
 from ..schemas import AskIn, ExplainIn, RecomputeIn
-from ..textutil import detect_language, reply_lang
+from ..textutil import detect_language, normalize_pdf_math, reply_lang, to_ascii_digits
 from ..sim import sim_for
 
 router = APIRouter(prefix="/ask", tags=["ask"])
 
 SUBJECT_WORDS = {
     "math": ["sin", "cos", "tan", "angle", "height", "equation", "area", "কোণ", "উচ্চতা", "সমীকরণ", "ক্ষেত্রফল",
-             "ছায়া", "chaya", "kon", "x="],
+             "ছায়া", "chaya", "kon", "x=", "inequality", "interval", "modulus", "অসমতা", "ব্যবধি", "পরমমান", "≤", "≥", "∈",
+             "matrix", "matrices", "determinant", "parabola", "ellipse", "hyperbola", "conic", "conics", "derivative", "integral",
+             "binomial", "polynomial", "permutation", "combination", "statics", "ম্যাট্রিক্স", "নির্ণায়ক", "পরাবৃত্ত", "উপবৃত্ত",
+             "অধিবৃত্ত", "কনিক", "অন্তরীকরণ", "যোগজীকরণ", "জটিল সংখ্যা", "বহুপদী", "দ্বিপদী", "বিন্যাস", "সমাবেশ", "স্থিতিবিদ্যা"],
     "physics": ["speed", "velocity", "force", "newton", "acceleration", "দ্রুতি", "বেগ", "বল", "ত্বরণ", "নিউটন",
                 "druti", "beg", "toron", "momentum", "ভরবেগ", "energy", "শক্তি", "pressure", "চাপ", "heat", "তাপ", "wave", "তরঙ্গ", "sound", "শব্দ",
                 "light", "আলো", "mirror", "দর্পণ", "lens", "লেন্স", "current", "প্রবাহ", "voltage", "বিভব", "resistance", "রোধ", "magnet", "চুম্বক",
-                "radioactiv", "তেজস্ক্রিয়", "charge", "আধান", "physics", "পদার্থবিজ্ঞান"],
+                "radioactiv", "তেজস্ক্রিয়", "charge", "আধান", "physics", "পদার্থবিজ্ঞান",
+                "thermodynamics", "entropy", "carnot", "planck", "clausius", "kelvin", "gauss", "kirchhoff", "lenz", "coulomb",
+                "relativity", "quantum", "photoelectric", "diffraction", "interference", "capacitor", "transistor", "diode",
+                "semiconductor", "pendulum", "projectile", "vector", "তাপগতিবিদ্যা", "এনট্রপি", "প্ল্যাঙ্ক", "প্লাঙ্ক", "ক্লসিয়াস",
+                "কেলভিন", "কার্নো", "গাউস", "কার্শফ", "কির্শফ", "লেঞ্জ", "কুলম্ব", "ফটোতড়িৎ", "আপেক্ষিকতা", "ধারক", "ট্রানজিস্টর",
+                "ব্যতিচার", "অপবর্তন", "প্রাস", "ভেক্টর"],
     "chemistry": ["mole", "avogadro", "molar", "মোল", "অ্যাভোগেড্রো", "atom", "পরমাণু", "element", "মৌল", "compound", "যৌগ", "reaction",
-                  "বিক্রিয়া", "বিক্রিয়া", "acid", "এসিড", "base", "ক্ষারক", "ক্ষার", "bond", "বন্ধন", "periodic", "পর্যায় সারণি", "electron", "ইলেকট্রন",
-                  "oxidation", "জারণ", "salt", "লবণ", "metal", "ধাতু", "chemistry", "রসায়ন", "রসায়ন", "isotope", "আইসোটোপ", "ph "],
+                  "বিক্রিয়া", "বিক্রিয়া", "acid", "এসিড", "base", "ক্ষারক", "ক্ষার", "bond", "বন্ধন", "periodic", "পর্যায় সারণি", "electron", "ইলেকট্রন",
+                  "oxidation", "জারণ", "salt", "লবণ", "metal", "ধাতু", "chemistry", "রসায়ন", "রসায়ন", "isotope", "আইসোটোপ", "ph ",
+                  "hybridization", "isomer", "markovnikov", "hund", "pauli", "aufbau", "chatelier", "hess", "buffer", "titration",
+                  "electrolysis", "boyle", "charles", "alkane", "alkene", "alkyne", "benzene", "organic", "সংকরায়ণ", "সমানুতা",
+                  "হুন্ড", "পাউলি", "আউফবাউ", "মার্কনিকভ", "বাফার", "তড়িৎ রসায়ন", "জৈব রসায়ন", "বয়েল", "চার্লস"],
     "biology": ["photosynthesis", "respiration", "cell", "chlorophyll", "সালোকসংশ্লেষণ", "শ্বসন", "কোষ", "salok",
                 "shoshon"],
 }
@@ -76,11 +89,64 @@ EXPLAIN_OPTIONS = {
 }
 
 
+def _calculation_prompt(text: str, lang: str) -> str | None:
+    """An unsolved calculation needs clarification, never a nearby book example."""
+    if not re.search(r"\d", text):
+        return None
+    low = text.lower()
+    if not re.search(r"\b(?:find|calculate|compute|determine|evaluate|solve|how many|how much|work out)\b|"
+                     r"নির্ণ[য়য়]+|বের কর|সমাধান|কত|koto|nirnoy|[?？]", low):
+        return None
+    if re.search(r"ohms?\b|ω|ওহম|তুল্যরোধ|resistance", low):
+        return ("প্রতিটি রোধের মান ও একক লিখে বলো কোনগুলো শ্রেণিতে আর কোনগুলো সমান্তরালে যুক্ত।"
+                if lang == "bn" else "Give each resistance with its unit and say which resistors are in series or parallel.")
+    if re.search(r"accelerat|ত্বরণ|মন্দন|toron|tworon", low):
+        return ("আদিবেগ, শেষবেগ ও সময় এককসহ লিখো। শুরুতে স্থির থাকলে আদিবেগ ০ লিখো।"
+                if lang == "bn" else "Give the initial velocity, final velocity and elapsed time with units. If it starts at rest, say so.")
+    if re.search(r"cylinder|বেলন|সিলিন্ডার|cone\b|কোণক|শঙ্কু", low):
+        return ("ব্যাসার্ধ বা ব্যাস এবং উচ্চতা এককসহ লিখো। বক্রতল, সমগ্রতল নাকি আয়তন বের করতে হবে সেটাও বলো।"
+                if lang == "bn" else "Give the radius or diameter and the height with units. Specify curved area, total area or volume.")
+    if re.search(r"\d\s*(?:mm|cm|km|m|kg|g|ml|mol|v|a|j|n|s|hz|w)\b|\d\s*(?:সেমি|মিটার|কেজি|গ্রাম|সেকেন্ড)|"
+                 r"\d\s*[+×÷=*/^]|\b(?:calculate|compute|solve|evaluate)\b|নির্ণ[য়য়]+", low):
+        return ("প্রশ্নটির সব মান ও একক লিখে কোন রাশি বের করতে হবে বলো। একাধিক অংশ থাকলে আলাদা করে পাঠাও।"
+                if lang == "bn" else "Include the values and units, and name the quantity to find. Try one part at a time.")
+    return None
+
+
+def _looks_like_math_or_calc(text: str) -> bool:
+    """True when text looks like a numerical/math problem rather than a plain theory definition."""
+    t = to_ascii_digits(text)
+    if re.search(r"[=<>≤≥|√^/*+]", t):
+        return True
+    if len(re.findall(r"\d+(?:\.\d+)?", t)) >= 2:
+        return True
+    if re.search(r"\b(?:solve|calculate|compute|evaluate|factorise|factorize|simplify|man\s+koto|ber\s+kor|somadhan|koto\s+hobe)\b|সমাধান|নির্ণ[য়য়]|মান\s+কত", t, re.I):
+        return True
+    return False
+
+
+def _ai_understood_response(db: Session, user: User, text: str, lang_in: str, lang: str, subject: str | None, ai: dict) -> dict:
+    if not ai["allowed"]:
+        verdict = "support" if ai["category"] == "unsafe" else "refuse"
+        return {**ai_guard.refusal_body(verdict, "classifier", lang), "language_detected": lang_in}
+    answer = ("তোমার প্রশ্নটা আমি এভাবে বুঝেছি। ঠিক থাকলে 'ঠিক আছে, সমাধান করো' চাপো, ইঞ্জিন সমাধান করে যাচাই করবে।"
+              if lang == "bn" else "Here is how I understood your question. If it's right, tap 'Looks right, solve it' "
+              "and the engine will solve and check it.")
+    body = {"kind": "fallback", "language_detected": lang_in, "reply_language": lang, "subject": subject,
+            "answer": answer, "source": None, "can_report": True, "ai_understood": ai, "examples": []}
+    return _save(db, user, text, lang_in, body, None)
+
+
 def answer_question(db: Session, user: User, text: str, force_lang: str | None = None, subject_hint: str | None = None) -> dict:
+    text = normalize_pdf_math(text)
     lang_in = detect_language(text)
     lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
     subject = detect_subject(text) or subject_hint
-    note = theory.concept(text, lang)
+    practice = practice_answers.lookup(text, lang)
+    if practice:
+        return _save(db, user, text, lang_in, {"language_detected": lang_in, **practice}, None)
+    clarification = _calculation_prompt(text, lang)
+    note = None if clarification else theory.concept(text, lang)
     if note:
         return _save(db, user, text, lang_in, {
             **note, "kind": "passage", "language_detected": lang_in, "reply_language": lang,
@@ -162,9 +228,17 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
             **fig, "language_detected": lang_in, "reply_language": lang, "subject": subject or "math",
         }, None)
 
-    # 2. Facts: answer only from a matching NCTB passage.
-    hits = (search.search(db, text, subject=subject, language=lang, k=1) or search.search(db, text, subject=subject, k=1)
-            or search.search(db, text, language=lang, k=1) or search.search(db, text, k=1))
+    # 1c. For math/calculation questions that Bondhu's rigid rules missed, let Gemini think & classify into a
+    #     Bondhu solver BEFORE generic textbook passage search can swallow the problem.
+    ai_tried = False
+    if ai_config.enabled and (clarification or _looks_like_math_or_calc(text)):
+        ai_tried = True
+        ai = ai_layer.understand_question(text, user.id, [user.name or ""])
+        if ai:
+            return _ai_understood_response(db, user, text, lang_in, lang, subject, ai)
+
+    # 2. Facts: answer directly from Bondhu's local SSC & HSC textbook database (zero external AI).
+    hits = [] if clarification else _best_passage(db, text, subject, lang)
     if hits and hits[0][1] >= settings.search_min_score:
         chunk, score = hits[0]
         friendly = llm.rewrite_friendly(chunk.text, lang, text)
@@ -176,26 +250,25 @@ def answer_question(db: Session, user: User, text: str, force_lang: str | None =
             "ai_written": friendly is not None, "from_book_scan": chunk.source_type == "ocr",
             "match_score": score, "source": _source(chunk), "explain_options": EXPLAIN_OPTIONS[lang],
             "check_question": _check_question(db, SUBJECT_TOPIC.get(chunk.subject), lang),
-            "importance": importance.chapter(chunk.subject, chunk.chapter_no),
+            "importance": None if chunk.klass == "11-12" else importance.chapter(chunk.subject, chunk.chapter_no),
         }
         return _save(db, user, text, lang_in, body, chunk)
 
     # 2b. Gemini helper (chatbot only, AI_LAYER=1 with a key): read a messy question into one clean problem the
     #     engine can solve. Nothing is solved here: the student sees "তোমার প্রশ্নটি আমি এভাবে বুঝেছি" and confirms.
-    ai = ai_layer.understand_question(text, user.id, [user.name or ""])
-    if ai and not ai["allowed"]:
-        verdict = "support" if ai["category"] == "unsafe" else "refuse"
-        return {**ai_guard.refusal_body(verdict, "classifier", lang), "language_detected": lang_in}
-    if ai:
-        answer = ("তোমার প্রশ্নটা আমি এভাবে বুঝেছি। ঠিক থাকলে 'ঠিক আছে, সমাধান করো' চাপো, ইঞ্জিন সমাধান করে যাচাই করবে।"
-                  if lang == "bn" else "Here is how I understood your question. If it's right, tap 'Looks right, solve it' "
-                  "and the engine will solve and check it.")
-        body = {"kind": "fallback", "language_detected": lang_in, "reply_language": lang, "subject": subject,
-                "answer": answer, "source": None, "can_report": True, "ai_understood": ai, "examples": []}
-        return _save(db, user, text, lang_in, body, None)
+    if not ai_tried:
+        ai = ai_layer.understand_question(text, user.id, [user.name or ""])
+        if ai:
+            return _ai_understood_response(db, user, text, lang_in, lang, subject, ai)
 
     # 3. Honest fallback: no guessed answer, no fake source. If the message holds math that a small rewrite would
     #    solve, offer that rewrite first as a button ("did you mean ...?"), then the usual examples.
+    if clarification:
+        return _save(db, user, text, lang_in, {
+            "kind": "fallback", "language_detected": lang_in, "reply_language": lang,
+            "subject": subject, "answer": clarification, "source": None, "can_report": True,
+            "examples": [], "guesses": [],
+        }, None)
     guess = solvers.guesses(text)
     if guess:
         answer = ("এই প্রশ্নটা আমি পুরোপুরি ধরতে পারিনি। তুমি কি নিচের প্রথম বোতামের মতো কিছু বোঝাতে চেয়েছ? চাপলেই সমাধান দেখাব। "
@@ -394,22 +467,59 @@ def _switch_language(db: Session, user: User, target: str) -> dict:
     return res
 
 
-def _window(passage: str, question: str, size: int = 420) -> str:
-    """The part of a book page around the asked term, starting at a sentence boundary."""
+def _best_passage(db: Session, text: str, subject: str | None, lang: str) -> list[tuple[NctbChunk, float]]:
+    """Search Bondhu's local textbook database across tiers without letting a weak same-language hit
+    block a strong cross-language HSC textbook match (e.g. English 'Planck's statement' -> Bangla HSC Physics 2)."""
+    min_score = settings.search_min_score
+    best: list[tuple[NctbChunk, float]] = []
+    # 1. Within the detected subject: check preferred language first, then cross-language (e.g. Bangla HSC books)
+    if subject:
+        for lg in (lang, None):
+            hits = search.search(db, text, subject=subject, language=lg, k=2)
+            if not hits:
+                continue
+            score = hits[0][1]
+            if not best or score > best[0][1] + (0.12 if lg is None and best[0][0].language == lang else 0.0):
+                best = hits
+            if score >= 0.72 and lg == lang:
+                return best
+            if score >= 0.78:
+                return best
+        if best and best[0][1] >= min_score:
+            return best
+    # 2. Full library search (no subject filter). If a subject was already detected, require a strong
+    #    cross-subject match (>= 0.65) so weak noise from another subject never fakes an answer.
+    cross_floor = 0.65 if subject else min_score
+    for lg in (lang, None):
+        hits = search.search(db, text, subject=None, language=lg, k=2)
+        if not hits:
+            continue
+        score = hits[0][1]
+        if score >= cross_floor and (not best or score > best[0][1] + (0.12 if lg is None and best[0][0].language == lang else 0.0)):
+            best = hits
+        if score >= 0.78:
+            return best
+    return best if (best and best[0][1] >= min_score) else []
+
+
+def _window(passage: str, question: str, size: int = 520) -> str:
+    """The part of a book page around the asked term (including bilingual synonyms), starting at a sentence boundary."""
     import re
-    from ..search import _terms
-    terms = sorted(_terms(question), key=len, reverse=True)
+    from ..search import expand_terms_for_highlight
+    terms = expand_terms_for_highlight(question)
+    low = passage.lower()
     pos = -1
     for t in terms:
-        pos = passage.find(t)
-        if pos == -1 and len(t) >= 5:
-            pos = passage.find(t[:5])
+        tl = t.lower()
+        pos = low.find(tl)
+        if pos == -1 and len(tl) >= 5:
+            pos = low.find(tl[:5])
         if pos != -1:
             break
     if pos <= 0:
         return passage[:size].rstrip() + ("…" if len(passage) > size else "")
     starts = [m.end() for m in re.finditer(r"[।.?!:]\s", passage[:pos])]
-    start = starts[-1] if starts and pos - starts[-1] < 200 else max(0, pos - 40)
+    start = starts[-1] if starts and pos - starts[-1] < 220 else max(0, pos - 50)
     piece = passage[start:start + size].strip()
     return ("…" if start > 0 else "") + piece + ("…" if start + size < len(passage) else "")
 
@@ -455,6 +565,16 @@ def _guard(text: str, force_lang: str | None) -> dict | None:
     if pre["verdict"] in ("refuse", "danger", "support", "app_help", "greeting"):
         lang_in = detect_language(text)
         lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
+        if pre["verdict"] == "danger":
+            # A distractor can name a dangerous subject in an otherwise benign
+            # history question. Serve only the exact public reference, never
+            # send the distractors to a model or release them to other routes.
+            reference = practice_answers.lookup(text, lang)
+            if reference and (reference.get("source") or {}).get("source_type") == "practice_set":
+                stem, choices = practice_answers._options(text)
+                safe_text = "\n".join([stem, reference["answer"], *reference["steps"]])
+                if choices and ai_guard.prefilter(safe_text)["verdict"] in ("allow", "study"):
+                    return {"language_detected": lang_in, **reference}
         if pre["verdict"] == "greeting":    # "Hi" / "ধন্যবাদ" / "bye": greet back and invite a study question
             lang_in = ai_guard.greeting_lang(text, lang_in)
             lang = force_lang if force_lang in ("bn", "en") else reply_lang(lang_in)
@@ -516,15 +636,37 @@ def ask_creative(body: AskIn, user: User = Depends(current_user), db: Session = 
 
 def _creative(db: Session, user: User, text: str, force_lang: str | None) -> dict:
     lang = force_lang if force_lang in ("bn", "en") else reply_lang(detect_language(text))
+    practice = practice_answers.lookup(text, lang)
+    if practice:
+        lang_in = detect_language(text)
+        return _save(db, user, text, lang_in, {"language_detected": lang_in, **practice}, None)
     hint = detect_subject(text)
     return creative.answer(text, lambda t: answer_question(db, user, t, lang, subject_hint=hint))
 
 
 @router.post("/photo", dependencies=[Depends(meter.personal)])
 async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_db)):
-    if image.content_type not in ("image/jpeg", "image/png", "image/webp"):
+    if image.content_type not in PHOTO_TYPES:
         raise HTTPException(415, "Send a JPG, PNG or WEBP photo")
-    got = _read_photo(await image.read(), image.content_type)
+    data = await image.read()
+    if len(data) > 6 * 1024 * 1024:
+        raise HTTPException(413, "Photo is too large (max 6 MB)")
+    if ai_config.enabled:
+        ai_photo = ai_layer.understand_photo(data, image.content_type, user.id)
+        if ai_photo:
+            if not ai_photo["allowed"]:
+                verdict = "support" if ai_photo["category"] == "unsafe" else "refuse"
+                lang = user.language if user.language in ("bn", "en") else "bn"
+                return {"read_text": "", "ocr_engine": "gemini", **ai_guard.refusal_body(verdict, "classifier", lang)}
+            txt = ai_photo["text"]
+            guarded = _guard(txt, None) if txt else None
+            if guarded:
+                return {"read_text": txt, "ocr_engine": "gemini", **guarded}
+            return {
+                "read_text": txt, "raw_text": ai_photo["raw_text"], "ocr_engine": "gemini",
+                "ai_identified": ai_photo["ai_identified"], **answer_question(db, user, txt),
+            }
+    got = _read_photo(data, image.content_type)
     guarded = _guard(got["text"] or "", None) if got["text"] else None
     if guarded:
         return {"read_text": got["text"], "ocr_engine": got["engine"], **guarded}
@@ -539,10 +681,36 @@ async def ask_photo(image: UploadFile = File(...), user: User = Depends(current_
 
 @router.post("/photo/read", dependencies=[Depends(meter.personal)])
 async def read_photo(image: UploadFile = File(...), user: User = Depends(current_user)):
-    """Only read the photo; the app shows the text so the student can fix it, then sends it to POST /ask."""
+    """Read the photo (via Gemini Vision + Bondhu solver identification when AI_LAYER is on, else local OCR);
+    the app shows what was understood so the student can check/confirm, then sends it to POST /ask."""
     if image.content_type not in PHOTO_TYPES:
         raise HTTPException(415, "Send a JPG, PNG or WEBP photo")
     data = await image.read()
+    if len(data) > 6 * 1024 * 1024:
+        raise HTTPException(413, "Photo is too large (max 6 MB)")
+    if ai_config.enabled:
+        ai_photo = ai_layer.understand_photo(data, image.content_type, user.id)
+        if ai_photo:
+            if not ai_photo["allowed"]:
+                verdict = "support" if ai_photo["category"] == "unsafe" else "refuse"
+                lang = user.language if user.language in ("bn", "en") else "bn"
+                return {
+                    "read_text": "", "ocr_engine": "gemini", "note": "refused", "check": False,
+                    "problems": [], "understood": None,
+                    "refusal": ai_guard.refusal_body(verdict, "classifier", lang),
+                }
+            got_meta = {"engine": "gemini", "note": None, "check": not ai_photo["solvable_by_engine"], "text": ai_photo["text"]}
+            _keep_last_photo(data, image.content_type, got_meta)
+            return {
+                "read_text": ai_photo["text"],
+                "raw_text": ai_photo["raw_text"],
+                "ocr_engine": "gemini",
+                "note": None,
+                "check": not ai_photo["solvable_by_engine"],
+                "problems": ai_photo["problems"],
+                "understood": ai_photo["understood"],
+                "ai_identified": ai_photo["ai_identified"],
+            }
     got = _read_photo(data, image.content_type)
     _keep_last_photo(data, image.content_type, got)
     problems = got.get("problems") or ([got["text"]] if got.get("text") else [])

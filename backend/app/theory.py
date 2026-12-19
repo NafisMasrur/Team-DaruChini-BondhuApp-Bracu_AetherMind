@@ -115,7 +115,7 @@ MATH_NOTES = [
 
 
 def concept(text, lang):
-    q = unicodedata.normalize("NFC", text.lower()).strip(" ?.।!\n")
+    q = unicodedata.normalize("NFC", text.lower()).strip(" ()[]{}?.।!\n")
     q = re.sub(r"^(?:what is|define|explain|describe|state|what do you mean by) (?:an? |the )?", "", q)
     q = re.sub(r"^(?:the )?formula (?:for|of) (?:an? |the )?", "", q)
     q = re.sub(r"(?:এর|র)?\s*সূত্র(?:টি)?\s*(?:কী|কি)?$", "", q).strip()
@@ -144,16 +144,30 @@ def concept(text, lang):
 
 
 def extract(passage, question):
-    """Prefer complete, relevant sentences over page headers and broken OCR."""
-    from .search import _terms
-    terms = {w.lower() for w in _terms(question) if len(w) >= 2}
-    lines = re.split(r"(?<=[।!?])\s*|(?<=\.)\s+", passage.strip())
+    """Prefer complete, relevant sentences over page headers and broken OCR (supports cross-language terms)."""
+    from .search import expand_terms_for_highlight
+    terms = {w.lower() for w in expand_terms_for_highlight(question) if len(w) >= 2}
+    lines = re.split(r'(?<=[।!?]["”’\'»)])\s+|(?<=[।!?])\s+|(?<=\.["”’\'»)])\s+|(?<=\.)\s+', passage.strip())
     def score(line):
-        return sum(len(w) for w in terms if w in line.lower())
-    good = [i for i, line in enumerate(lines) if 16 <= len(line) <= 350 and
-            line.endswith(("।", ".", "!", "?")) and not line.endswith("?") and "�" not in line]
+        low = line.lower()
+        return sum(len(w) for w in terms if w in low)
+    good = [
+        idx for idx, line in enumerate(lines)
+        if 16 <= len(line) <= 500
+        and line.rstrip('”"\'’»)]').endswith(("।", ".", "!"))
+        and "\ufffd" not in line
+    ]
     if good:
-        i = max(good, key=lambda j: score(lines[j]))
-        if score(lines[i]):
-            return " ".join(lines[j] for j in (i, i+1) if j in good and
-                            (j == i or score(lines[j]) or re.match(r"তাই|কারণ|অর্থাৎ|এজন্য|Thus|Hence|Therefore|For example", lines[j])))
+        idx = max(good, key=lambda j: score(lines[j]))
+        if score(lines[idx]):
+            picked = [idx]
+            for j in (idx + 1, idx + 2):
+                if j in good and not re.match(r"^\s*(?:\([কখগঘঙচa-d]\)|[কখগঘঙচ]\.|[১-৯\d]+[।.)])", lines[j]) and (
+                    score(lines[j])
+                    or lines[j].lstrip().startswith(("“", '"', "‘"))
+                    or re.match(r"তাই|কারণ|অর্থাৎ|এজন্য|সুতরাং|একে|এটি|কোনো|এমন|অন্য কথায়|Thus|Hence|Therefore|For example", lines[j])
+                ):
+                    picked.append(j)
+                else:
+                    break
+            return " ".join(lines[j] for j in picked)

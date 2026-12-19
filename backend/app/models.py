@@ -26,6 +26,13 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class AccountHandle(Base):
+    """One editable public name for both roles. Relationships stay on user IDs."""
+    __tablename__ = "account_handles"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    username: Mapped[str] = mapped_column(String(24), unique=True)
+
+
 class Topic(Base):
     __tablename__ = "topics"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)  # e.g. "math.trig.height"

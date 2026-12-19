@@ -4,7 +4,6 @@ cd /d "%~dp0backend" || exit /b 1
 set "DATABASE_URL=sqlite:///./bondhu.db"
 set "LLM_PROVIDER=none"
 if /I "%~1"=="ollama" set "LLM_PROVIDER=ollama"
-set "GEMINI_API_KEY="
 set "PY=.venv\Scripts\python.exe"
 if not exist "%PY%" (
     python -m venv .venv || goto failed

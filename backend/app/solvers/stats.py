@@ -84,6 +84,9 @@ def _wants(text: str) -> list[str]:
             hit = any(k in hay for k in KEYS[w])
         if hit:
             out.append(w)
+    if "mean_deviation" in out and re.search(r"মধ্যমা\s*(?:হতে|থেকে)|মধ্যক\s*(?:হতে|থেকে)|(?:from|about)\s*(?:the\s*)?median", low):
+        out = [("mean_deviation_median" if x == "mean_deviation" else x) for x in out]
+        out = [x for x in out if x != "median"]
     return out
 
 
@@ -115,6 +118,9 @@ def _num_run_before(s: str) -> list[float]:
         if not re.fullmatch(r"-?\d+(?:\.\d+)?", tok):
             break
         out.append(float(tok))
+    if "mean_deviation" in out and re.search(r"মধ্যমা\s*(?:হতে|থেকে)|মধ্যক\s*(?:হতে|থেকে)|(?:from|about)\s*(?:the\s*)?median", low):
+        out = [("mean_deviation_median" if x == "mean_deviation" else x) for x in out]
+        out = [x for x in out if x != "median"]
     return out[::-1]
 
 
@@ -132,6 +138,8 @@ def _given_total(t: str):
 
 
 def _rec_stats(text: str):
+    if re.search(r"average\s+(?:acceleration|velocity|speed|force|power)|গড়\s*(?:ত্বরণ|বেগ|দ্রুতি)", text, re.I):
+        return None
     want = _wants(text)
     tablewant = has(text.replace("শ্রেণী", "শ্রেণি"), *TABLE_WORDS)
     if not want and not tablewant and not has(text, *DATA_WORDS):
@@ -200,14 +208,22 @@ def _spread(values: list[float], weights: list[int], want: list[str], steps: lis
     """Range, mean deviation, variance, SD for raw data (weights 1) or a frequency table (x = value or midpoint)."""
     n = sum(weights)
     mean = sum(x * f for x, f in zip(values, weights)) / n
-    if any(w in want for w in ("mean_deviation", "variance", "sd")):
+    if any(w in want for w in ("mean_deviation", "mean_deviation_median", "variance", "sd")):
         steps.append(Step("(ভেদাঙ্ক, পরিমিত ব্যবধান ও গড় ব্যবধান SSC সাধারণ গণিতের বইয়ের বাইরে; প্রচলিত সংজ্ঞায় করা হলো, n দিয়ে ভাগ।)",
                           "(Variance, standard deviation and mean deviation are beyond the SSC General Math book; usual definitions, dividing by n.)"))
     if "range" in want and not mids_note:
-        r = max(values) - min(values) + 1
-        steps.append(Step(bn(f"বইয়ের সংজ্ঞা: পরিসর = (সর্বোচ্চ − সর্বনিম্ন) + 1 = ({_fmt(max(values))} − {_fmt(min(values))}) + 1 = {_fmt(r)}"),
-                          f"The book's definition: range = (highest − lowest) + 1 = ({_fmt(max(values))} − {_fmt(min(values))}) + 1 = {_fmt(r)}"))
+        r_diff = max(values) - min(values)
+        r = r_diff + 1
+        steps.append(Step(bn(f"বইয়ের সংজ্ঞা (SSC): পরিসর = (সর্বোচ্চ − সর্বনিম্ন) + 1 = ({_fmt(max(values))} − {_fmt(min(values))}) + 1 = {_fmt(r)} (HSC/সাধারণ পরিসর = সর্বোচ্চ − সর্বনিম্ন = {_fmt(r_diff)})"),
+                          f"SSC book definition: range = (highest − lowest) + 1 = ({_fmt(max(values))} − {_fmt(min(values))}) + 1 = {_fmt(r)} (HSC/standard range = highest − lowest = {_fmt(r_diff)})"))
         out_en.append(f"range {_fmt(r)}"); out_bn.append(f"পরিসর {_fmt(r)}"); vals["range"] = r
+    if "mean_deviation_median" in want:
+        expanded = sorted(v for v, f in zip(values, weights) for _ in range(int(f)))
+        med = _median_sorted(expanded)
+        md_med = sum(f * abs(x - med) for x, f in zip(values, weights)) / n
+        steps.append(Step(bn(f"মধ্যমা Me = {_fmt(med)}; মধ্যমা হতে গড় ব্যবধান = Σf|x − Me| ÷ n = {_fmt(md_med * n)} ÷ {n} = {_fmt(md_med)}"),
+                          f"Median Me = {_fmt(med)}; Mean deviation from median = Σf|x − Me| ÷ n = {_fmt(md_med * n)} ÷ {n} = {_fmt(md_med)}"))
+        out_en.append(f"mean deviation from median {_fmt(md_med)}"); out_bn.append(f"মধ্যমা হতে গড় ব্যবধান {_fmt(md_med)}"); vals["mean_deviation"] = md_med
     if "mean_deviation" in want:
         md = sum(f * abs(x - mean) for x, f in zip(values, weights)) / n
         steps.append(Step(bn(f"গড় ব্যবধান = Σf|x − x̄| ÷ n = {_fmt(md * n)} ÷ {n} = {_fmt(md)} (x̄ = {_fmt(mean)})"),
@@ -324,6 +340,9 @@ def _cum(f: list) -> list:
     for fi in f:
         c += fi
         out.append(c)
+    if "mean_deviation" in out and re.search(r"মধ্যমা\s*(?:হতে|থেকে)|মধ্যক\s*(?:হতে|থেকে)|(?:from|about)\s*(?:the\s*)?median", low):
+        out = [("mean_deviation_median" if x == "mean_deviation" else x) for x in out]
+        out = [x for x in out if x != "median"]
     return out
 
 

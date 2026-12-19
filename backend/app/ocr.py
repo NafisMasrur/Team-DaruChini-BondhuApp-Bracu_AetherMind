@@ -59,12 +59,13 @@ def _tesseract_langs(exe: str) -> set[str]:
 
 def engines() -> dict:
     """What can read photos on this computer, for /ask/photo/status and the app's hint."""
+    from .ai_config import ai_config
     mode = os.getenv("OCR_ENGINE", "auto").lower()
     exe = _tesseract() if mode in ("auto", "tesseract") else None
     langs = _tesseract_langs(exe) if exe else set()
     return {"tesseract": bool(exe), "tesseract_bangla": "ben" in langs,
             "windows": os.name == "nt" and mode in ("auto", "windows"),
-            "gemini": llm.enabled() and mode in ("auto", "gemini"), "mode": mode}
+            "gemini": (llm.enabled() or ai_config.enabled) and mode in ("auto", "gemini"), "mode": mode}
 
 
 # ------------------------------------------------------------------ text clean-up

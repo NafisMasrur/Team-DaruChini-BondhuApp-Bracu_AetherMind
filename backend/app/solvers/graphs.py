@@ -129,8 +129,10 @@ def _rec_chart(text):
             return {"kind": ["bar"], "labels": [a for a, _ in pairs], "values": [b for _, b in pairs]}
         return None
     kinds = [k for k, words in (("histogram", ["histogram", "আয়তলেখ", "আয়তলেখ", "ayotlekh"]), ("polygon", ["frequency polygon", "গণসংখ্যা বহুভুজ", "polygon", "বহুভুজ"]),
-                                ("ogive", ["ogive", "অজিভ", "cumulative frequency curve", "ক্রমযোজিত"]), ("pie", ["pie", "পাই চিত্র", "পাইচিত্র"]),
+                                ("ogive", ["ogive", "অজিভ", "cumulative frequency curve", "ক্রমযোজিত"]),
                                 ("table", ["frequency table", "গণসংখ্যা নিবেশন", "গণসংখ্যা সারণি", "frequency distribution"])) if has(text, *words)]
+    if re.search(r"\bpie\b", text, re.I) or has(text, "পাই চিত্র", "পাইচিত্র"):
+        kinds.append("pie")
     if not kinds or kinds == ["table"]:
         return None  # a table on its own (tally, frequency, cumulative) is the statistics solver's job
     t = to_ascii_digits(text)

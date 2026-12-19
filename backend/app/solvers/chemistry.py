@@ -116,6 +116,10 @@ def mass_steps(f: str):
 
 def formulas_in(text: str) -> list[str]:
     t = normalize(text).translate(SUB)
+    for pat, repl in ((r"\bnacl\b", "NaCl"), (r"\bhcl\b", "HCl"), (r"\bnaoh\b", "NaOH"),
+                      (r"\bna2co3\b", "Na2CO3"), (r"\bcaco3\b", "CaCO3"), (r"\bh2so4\b", "H2SO4"),
+                      (r"\bhno3\b", "HNO3"), (r"\bh2o\b", "H2O"), (r"\bco2\b", "CO2"), (r"\bnh3\b", "NH3")):
+        t = re.sub(pat, repl, t, flags=re.I)
     low = t.lower()
     found = []
     for name, f in sorted(COMMON.items(), key=lambda x: -len(x[0])):
@@ -123,6 +127,10 @@ def formulas_in(text: str) -> list[str]:
             found.append((low.index(name), f))
     for m in FORMULA_RE.finditer(t):
         tok = m.group(1)
+        if m.end() + 1 < len(t) and t[m.end()] in ",;" and t[m.end() + 1].isupper():
+            continue
+        if m.start() >= 2 and t[m.start() - 1] in ",;" and t[m.start() - 2].isalpha():
+            continue
         if re.fullmatch(r"\d+", tok) or tok in ("I", "A", "In", "At", "As", "S", "B", "C", "N", "P", "K", "V", "U", "Be", "No", "So", "Co"):
             # single capital letters are units or words; allow them only with a digit or another element
             if not re.search(r"\d", tok):
@@ -314,7 +322,14 @@ def _rec_molarity(text):
         return {"mode": "dilution", "M": ms, "vol": am.get("vol", []), "add": has(text, "water must be added", "water should be added", "how much water", "কত পানি", "কী পরিমাণ পানি", "পানি যোগ")}
     want = "M" if any(w in a for w in ("molarity", "মোলারিটি", "concentration", "ঘনমাত্রা")) or ("M" not in am and "mass" in am and "vol" in am) else \
            "mass" if "mass" not in am else "vol"
-    return {"mode": "basic", "formula": fs[0] if fs else None, "mass": am.get("mass"), "vol": (am.get("vol") or [None])[0], "M": (ms or [None])[0], "want": want}
+    mass_v, vol_v, M_v = am.get("mass"), (am.get("vol") or [None])[0], (ms or [None])[0]
+    if want == "M" and (mass_v is None or vol_v is None or vol_v <= 0):
+        return None
+    if want == "mass" and (M_v is None or vol_v is None):
+        return None
+    if want == "vol" and (mass_v is None or M_v is None or M_v <= 0):
+        return None
+    return {"mode": "basic", "formula": fs[0] if fs else None, "mass": mass_v, "vol": vol_v, "M": M_v, "want": want}
 
 
 def _solve_molarity(p):

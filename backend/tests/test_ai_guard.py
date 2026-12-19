@@ -269,6 +269,14 @@ def test_understanding_that_adds_a_number_is_thrown_away(client, auth, gemini):
     assert r["kind"] == "fallback" and "ai_understood" not in r
 
 
+def test_restatement_preserves_each_measurement():
+    assert ai_layer.preserves_givens(CLEAN, MESSY)
+    assert not ai_layer.preserves_givens("A 5 kg body", "A 5 kg body and a 5 kg cart")
+    assert not ai_layer.preserves_givens("Mass 5 kg and length 2 m", "Mass 2 kg and length 5 m")
+    assert not ai_layer.preserves_givens("Velocity 5 m/s", "Velocity −5 m/s")
+    assert not ai_layer.preserves_givens("Radius 3 m", "Radius 3 cm")
+
+
 def test_classifier_refusal_is_free(client, auth, gemini):
     uid = _uid(client, auth)
     gemini.replies = [{"allowed": False, "category": "off_topic", "problem": ""}]

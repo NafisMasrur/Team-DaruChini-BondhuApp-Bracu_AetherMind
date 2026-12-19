@@ -59,7 +59,10 @@
       return;
     }
     if (ticket !== renderTicket) return;
-    section.replaceChildren(...out.childNodes);
+    // Tuition handlers refresh this container after requests and decisions.
+    // Keep it mounted so those updates reach the visible page.
+    if (name === 'teachers') section.replaceChildren(out);
+    else section.replaceChildren(...out.childNodes);
     section.className = 'view-enter';
     Portal.reveal(section);
   }
@@ -68,6 +71,13 @@
   // ------------------------------------------------------------ data
   const studentRows = () => (mine?.institutions || []).filter(i => i.role === 'student');
   const activeRows = () => studentRows().filter(i => i.status === 'active');
+  function syncPortalBanner() {
+    Portal.portalBanner('student', {
+      name: mine?.user?.name || 'শিক্ষার্থী',
+      handle: mine?.user?.handle || '',
+      context: current ? `${current.name}${current.classroom ? ' · ' + current.classroom : ''}` : 'ব্যক্তিগত পোর্টাল',
+    });
+  }
   async function load() {
     mine = await api('/campus/mine');
     $('app').hidden = false;
@@ -78,10 +88,12 @@
     sw.replaceChildren(...act.map(i => new Option(`${i.name} · ${KIND[i.kind] || ''}`, i.id)));
     if (current) sw.value = current.id;
     $('switcherBox').hidden = act.length < 2 || view === 'sitting';
+    syncPortalBanner();
   }
   $('switcher').onchange = safe(async () => {
     current = activeRows().find(i => i.id === Number($('switcher').value));
     localStorage.setItem('bondhu_student_campus', current.id);
+    syncPortalBanner();
     document.querySelector('main').animate?.([{opacity: .4}, {opacity: 1}], {duration: 220});
     await go(view === 'sitting' ? 'exams' : view);
   });
@@ -531,10 +543,11 @@
   async function renderProfile(box) {
     mine = await api('/campus/mine');
     const u = mine.user, h = mine.help;
-    box.innerHTML = `<div class="panel"><h2>${esc(u.name || 'শিক্ষার্থী')}</h2><p class="tight">মোবাইল: ${esc(bn(u.phone))}</p></div>
+    box.innerHTML = `<div class="panel"><h2>${esc(u.name || 'শিক্ষার্থী')}</h2><p class="tight">মোবাইল: ${esc(bn(u.phone))}</p><div data-student-id></div></div>
       <div class="panel"><h3>ব্যক্তিগত প্ল্যান</h3><p>অনলাইন AI · ${h.ai?.period === 'trial' ? 'একবারের ট্রায়াল' : 'এই মাস'} · অবশিষ্ট ${bn(h.ai?.remaining ?? 0)} / ${bn(h.ai?.limit ?? 0)}। <a href="/#plans">মূল্য দেখো</a></p><p>${h.paid ? 'Bondhu personal plan active।' : 'Free account। নিজের exam result, ভুলের report, attendance ও শিক্ষকের consultation সবসময় ফ্রি।'}</p>
       ${h.paid ? '' : `<p>নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা: <strong>${bn(h.remaining)} / ${bn(h.free_total)} বাকি</strong> (${h.reset === 'lifetime' ? 'account-এর মোট, reset হয় না' : h.reset === 'monthly' ? 'প্রতি মাসে reset' : 'প্রতিদিন reset'})।</p><a class="btn ghost" href="/">Plan দেখো</a>`}</div>
       <div class="panel"><h3>Enrollment status</h3>${studentRows().length ? studentRows().map(i => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(i.name)}</strong><br><span class="muted">${esc(i.classroom)} · Roll ${esc(bn(i.roll))}</span></span>${badge(i.status)}</div>`).join('') : '<p>এখনো কোনো প্রতিষ্ঠানে যোগ দাওনি।</p>'}</div>`;
+    Portal.identity(box.querySelector('[data-student-id]'), u.handle, 'তোমার বন্ধু শিক্ষার্থী ইউনিক আইডি', value => { u.handle = value; syncPortalBanner(); });
     const out = document.createElement('button'); out.className = 'danger'; out.textContent = 'Sign out'; out.onclick = Portal.signOut;
     box.append(out);
   }
@@ -559,7 +572,7 @@
     }
     Support.bell(n => SUP.onNotification(n));
     const mock = location.hash === '#mock';
-    await go(mock ? 'exams' : 'home');
+    await go(mock ? 'exams' : location.hash === '#teachers' ? 'teachers' : 'home');
     if (mock) {
       history.replaceState(null, '', location.pathname + location.search);
       $('v-exams').querySelector('button').click();
@@ -571,7 +584,7 @@
       try {
         const res = await api('/api/demo/token', 'POST', {user_id: Number(uid)});
         Portal.setToken(res.token, true);
-        history.replaceState(null, '', location.pathname);
+        history.replaceState(null, '', location.pathname + location.hash);
       } catch (e) { toast(e.message, true); }
     }
     if (Portal.token()) safe(boot)(); else Portal.authForm(boot, 'শিক্ষার্থী হিসেবে লগইন', DEMO);

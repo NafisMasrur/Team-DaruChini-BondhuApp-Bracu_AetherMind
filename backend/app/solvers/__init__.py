@@ -18,6 +18,7 @@ from . import reaction_engine  # noqa: F401  (reaction prediction, formula write
 from . import chem_gap2  # noqa: F401  (batch 2 chem)
 from . import math_batch2  # noqa: F401  (batch 2 math)
 from . import hsc_solvers  # noqa: F401  (HSC Physics, Chemistry, Higher Math 1st & 2nd paper)
+from . import hsc_math2  # noqa: F401  (HSC LP, Conics, Circles, Binomial, Inverse Trig, Resultants, Calculus)
 from .expression import is_pure_math, tolerant
 from .chemistry import CHAPTERS_CHEM
 from .physics import CHAPTERS_PHY
@@ -38,8 +39,10 @@ NEW_FIRST = ["chem_reaction_predict", "chem_formula_writer", "chem_trend", "chem
              "phy_cells", "phy_plane_mirror", "phy_gravitation", "phy_spring_energy", "phy_charge_equilibrium",
              "phy_error_propagation", "phy_sound_temp", "phy_youngs_modulus", "phy_crown_density", "phy_density_heating",
              "phy_transformer_dc", "phy_decay_daughter", "chem_nuclear_decay", "hsc_phy_vector", "hsc_phy_projectile", "hsc_phy_shm", "hsc_phy_thermo", "hsc_phy_relativity",
-             "hsc_chem_kp_kc", "hsc_chem_gas",
-             "hsc_math_matrix", "hsc_math_line", "hsc_math_complex", "hsc_math_perm_comb",
+             "hsc_chem_kp_kc", "hsc_chem_gas", "hsc_chem_decomp",
+             "hsc_math_lp", "hsc_math_conics", "hsc_math_circle", "hsc_math_inv_trig", "hsc_math_resultant",
+             "hsc_math_binomial_term",
+             "hsc_math_matrix", "hsc_math_line", "hsc_math_complex", "hsc_math_perm_comb", "hsc_math_inequality",
              "chem_hybrid", "phy_logic_gate", "phy_number_system", "phy_dimension", "phy_vt_graph", "phy_half_life", "phy_hydraulic", "phy_mixing",
              "phy_expansion_av", "phy_network_mixed", "phy_network", "chem_electrolysis", "hsc_chem_faraday", "chem_redox", "chem_dot_cross",
              "word_train", "word_meeting", "word_boat", "word_work", "word_interest", "word_profit", "word_mixture",
@@ -67,7 +70,7 @@ MATH_BATCH3 = ["border_path", "cone_inverse", "three_digit_number", "consecutive
                "salary_increment", "series_general_term", "ap_inverse_n", "gp_term_ratio",
                "parallel_cut_bisector", "wheel_revolutions", "solids_applied",
                "triangle_feasibility"]
-ORDER = CHEM_GAP3 + PHY_BATCH3 + MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + CHEM_GAP2 + ["chem_change_type"] + PHY_BATCH2 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
+ORDER = CHEM_GAP3 + PHY_BATCH3 + MATH_BATCH3 + MATH_BATCH2 + MATH_BATCH1 + CHEM_GAP2 + ["chem_change_type"] + PHY_BATCH2 + NEW_FIRST + ["phy_network","poly_derivative","poly_integral","hsc_math_calculus","stats_chart", "graph_equation"] + SCIENCE_ORDER + ["word_ages", "word_digits", "prove_irrational", "prove_identity", "set_builder", "relation_domain_range", "cartesian_product", "sets",
          "venn_count", "recurring_arithmetic", "recurring_decimal", "sqrt_approx", "probability", "stats_word", "statistics", "series_more", "series",
          "proportional", "ratio_numbers", "profit_loss_ratio", "ratio", "log_from_given", "scientific_form",
          "log_expression", "logarithm", "remainder_theorem", "cube_identity", "difference_of_squares", "expand", "broken_tree", "angle_depression", "height_distance", "trig_ratios_from_one", "trig_equation",
@@ -129,6 +132,8 @@ def _solve_rules(text: str, strict: bool = False) -> Result | None:
 
 def solve(text: str, strict: bool = False) -> Result | None:
     """strict: only the book's problem types on the text as written (photo reading uses this to judge a reading)."""
+    from ..textutil import normalize_pdf_math
+    text = normalize_pdf_math(text)
     # Try every type that recognizes the text; the first one that solves cleanly wins.
     res = _solve_rules(text, strict=True) if strict else _lenient(text)
     if res:
@@ -194,7 +199,8 @@ def guesses(text: str, limit: int = 3) -> list[str]:
         else:
             add(s_)
     nums = re.findall(r"-?\d+(?:\.\d+)?", clean(text))
-    if len(nums) >= 3 and not re.search(r"[a-z]\s*[=+\-*/^]|[=+*/^]\s*[a-z]", loose.lower()):
+    non_stats = re.search(r"[<≤>≥∈{}|°=]|কোণ|বল|বেগ|লব্ধি|রোধ|তড়িৎ|sin|cos|tan|lim|integrate|diff|km/h|m/s|atm|mol", text, re.I)
+    if len(nums) >= 3 and not non_stats and not re.search(r"[a-z]\s*[=+\-*/^]|[=+*/^]\s*[a-z]", loose.lower()):
         add("mean, median and mode of " + ", ".join(nums))
     return found
 

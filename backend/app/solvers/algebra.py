@@ -12,13 +12,16 @@ x, y = sp.symbols("x y")
 # ================================================================ Ch 5: equations in one variable
 
 def _rec_equation(text: str):
+    if re.search(r"[<≤>≥|]", text):
+        return None
     t = clean(text)
     eqs = re.findall(r"[0-9a-z+\-*/^(). ]+=[0-9a-z+\-*/^(). ]+", t.lower())
     words = r"(?!(?:sqrt|sin|cos|tan|log)\b)[a-z]{2,}"
     eqs = [re.sub(rf"^\s*(?:{words}\s+)+", "", re.sub(rf"(?:\s+{words})+\s*$", "", e)) for e in eqs]
     eqs = [e for e in eqs if "x" in e and "y" not in e]
     if len(eqs) == 1 and not has(text, "log"):
-        return {"equation": eqs[0].strip()}
+        want_disc = has(text, "discriminant", "নিশ্চায়ক", "নিরূপক")
+        return {"equation": eqs[0].strip(), "want_disc": want_disc}
     return None
 
 
@@ -57,10 +60,26 @@ def _solve_equation(p: dict) -> Result:
         hint = ("সব পদ এক পক্ষে এনে উৎপাদকে ভাঙা যায় কি না দেখো।", "Bring everything to one side and try to factorise.")
     else:
         hint = ("সমীকরণটা সরল করে x বের করো।", "Simplify, then solve for x.")
+    if deg == 2 and p.get("want_disc"):
+        a, b, c = sp.Poly(numer, x).all_coeffs()
+        disc = sp.simplify(b**2 - 4*a*c)
+        nature_bn = "মূলদ্বয় বাস্তব ও অসমান" if disc > 0 else ("মূলদ্বয় বাস্তব ও সমান" if disc == 0 else "মূলদ্বয় জটিল (অবাস্তব ও অনুবন্ধী)")
+        nature_en = "two distinct real roots" if disc > 0 else ("two equal real roots" if disc == 0 else "two complex conjugate roots")
+        steps.append(Step(bn(f"a = {show(a)}, b = {show(b)}, c = {show(c)}"), f"a = {show(a)}, b = {show(b)}, c = {show(c)}"))
+        steps.append(Step(bn(f"নিশ্চায়ক (Discriminant) D = b² − 4ac = ({show(b)})² − 4({show(a)})({show(c)}) = {show(disc)} ({nature_bn})"),
+                          f"Discriminant D = b² − 4ac = {show(disc)} ({nature_en})"))
+        return Result("equation_one_var", f"D = {show(disc)} ({nature_en})", bn(f"নিশ্চায়ক D = {show(disc)} ({nature_bn})"),
+                      steps, "দ্বিঘাত সমীকরণ ax² + bx + c = 0 এর নিশ্চায়ক D = b² − 4ac।",
+                      "For ax² + bx + c = 0, the discriminant is D = b² − 4ac.", disc)
     sols = [s for s in sp.solve(sp.Eq(numer, 0), x) if denom == 1 or sp.simplify(denom.subs(x, s)) != 0]
     real = [s for s in sols if s.is_real]
     if not real:
-        ans_en, ans_bn = "No real solution", "বাস্তব সমাধান নেই"
+        if sols:
+            c_en = ", ".join(f"x = {show(s).replace('I', 'i')}" for s in sols)
+            ans_en = f"No real solution (complex roots: {c_en})"
+            ans_bn = f"বাস্তব সমাধান নেই (জটিল মূল: {bn(c_en)})"
+        else:
+            ans_en, ans_bn = "No real solution", "বাস্তব সমাধান নেই"
     else:
         ans_en = ", ".join(f"x = {num(s)}" for s in real)
         ans_bn = bn(ans_en)
@@ -477,8 +496,20 @@ def _rec_recurring(text: str):
         rec = m.group(3).replace("̇", "")
         return {"integer": m.group(1), "non_recurring": m.group(2), "recurring": rec}
     m = re.search(r"(\d+)\.(\d*)\((\d+)\)", t)  # 0.1(23)
-    if m and has(text, "recurring", "আবৃত্ত", "fraction", "ভগ্নাংশ", "abritto"):
+    if m and has(text, "recurring", "আবৃত্ত", "fraction", "ভগ্নাংশ", "abritto", "মূলদ", "rational"):
         return {"integer": m.group(1), "non_recurring": m.group(2), "recurring": m.group(3)}
+    # Ellipsis recurring notation: 0.66666..., 0.56666..., 9.727272...
+    m = re.search(r"(\d+)\.(\d{3,})\s*(?:\.\.\.|…)", t)
+    if m:
+        dec = m.group(2)
+        for period in range(1, min(5, len(dec) // 2 + 1)):
+            rep = dec[-period:]
+            if dec.endswith(rep * 2):
+                # Strip all trailing copies of rep to find non-recurring prefix
+                pos = len(dec)
+                while pos >= period and dec[pos - period:pos] == rep:
+                    pos -= period
+                return {"integer": m.group(1), "non_recurring": dec[:pos], "recurring": rep}
     return None
 
 

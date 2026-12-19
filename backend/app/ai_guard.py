@@ -44,10 +44,34 @@ STUDY_WORDS = [
     "chart", "graph", "bar chart", "bar graph", "histogram", "pie chart", "লেখচিত্র", "স্তম্ভলেখ", "স্তম্ভচিত্র", "আয়তলেখ",
     "পাই চিত্র", "data", "উপাত্ত", "frequency", "গণসংখ্যা", "lekhchitro",
     # physics / chemistry (more come from ask.SUBJECT_WORDS)
-    "physics", "পদার্থ", "chemistry", "রসায়ন", "রসায়ন", "biology", "জীববিজ্ঞান", "mass", "ভর", "weight", "ওজন",
+    "physics", "পদার্থ", "chemistry", "রসায়ন", "রসায়ন", "biology", "জীববিজ্ঞান", "mass", "ভর", "weight", "ওজন",
     "density", "ঘনত্ব", "work", "কাজ", "power", "ক্ষমতা", "gas", "গ্যাস", "mole", "মোল", "reaction", "বিক্রিয়া",
-    "বিক্রিয়া", "chapter", "অধ্যায়", "অধ্যায়", "board", "বোর্ড", "ssc", "exam", "পরীক্ষা", "porikkha", "syllabus",
+    "বিক্রিয়া", "chapter", "অধ্যায়", "অধ্যায়", "board", "বোর্ড", "ssc", "hsc", "exam", "পরীক্ষা", "porikkha", "syllabus",
     "সিলেবাস", "define", "সংজ্ঞা", "explain", "ব্যাখ্যা", "why", "কেন", "keno", "how", "কীভাবে", "কিভাবে", "what is", "কী",
+    # HSC & SSC scientific laws, statements, principles, theorems, and core terms (100% local)
+    "statement", "theorem", "principle", "postulate", "hypothesis", "derivation", "definition", "law", "laws",
+    "planck", "kelvin", "clausius", "carnot", "gauss", "kirchhoff", "faraday", "lenz", "coulomb", "ampere",
+    "maxwell", "einstein", "bohr", "rutherford", "heisenberg", "broglie", "pauli", "hund", "aufbau", "markovnikov",
+    "hess", "chatelier", "boyle", "charles", "avogadro", "pascal", "archimedes", "bernoulli", "hooke", "young",
+    "snell", "fermat", "huygens", "compton", "doppler", "biot", "savart", "lorentz", "wheatstone", "ohm", "joule",
+    "stefan", "boltzmann", "wien", "raoult", "graham", "arrhenius", "bronsted", "lewis", "lami", "dalton",
+    "thermodynamics", "entropy", "enthalpy", "isothermal", "adiabatic", "reversible", "irreversible", "heat engine",
+    "vector", "scalar", "matrix", "determinant", "conic", "conics", "parabola", "ellipse", "hyperbola",
+    "calculus", "derivative", "differentiation", "integral", "integration", "limit", "complex", "polynomial",
+    "binomial", "permutation", "combination", "statics", "projectile", "pendulum", "oscillation", "diffraction",
+    "interference", "polarization", "photoelectric", "relativity", "quantum", "nuclear", "fission", "fusion",
+    "half life", "capacitor", "capacitance", "inductor", "inductance", "transformer", "semiconductor", "diode",
+    "transistor", "rectifier", "logic gate", "hybridization", "isomer", "isomerism", "polymer", "electrolysis",
+    "buffer", "titration", "solubility", "equilibrium", "catalyst", "orbital", "valency", "electronegativity",
+    "ionization", "alkane", "alkene", "alkyne", "benzene", "alcohol", "aldehyde", "ketone", "ester", "amine",
+    "carboxylic", "aromatic", "aliphatic", "nucleophile", "electrophile",
+    "বিবৃতি", "নীতি", "উপপাদ্য", "স্বীকার্য", "তত্ত্ব", "তাপগতিবিদ্যা", "এনট্রপি", "এনথালপি", "সমোষ্ণ", "রুদ্ধতাপীয়",
+    "প্রত্যাবর্তী", "কার্নো", "প্ল্যাঙ্ক", "প্ল্যাংক", "প্লাঙ্ক", "ক্লসিয়াস", "কেলভিন", "গাউস", "কার্শফ", "কির্শফ",
+    "ফ্যারাডে", "লেঞ্জ", "কুলম্ব", "বয়েল", "চার্লস", "অ্যাভোগেড্রো", "হুন্ড", "পাউলি", "আউফবাউ", "হাইজেনবার্গ",
+    "মার্কনিকভ", "লা শাতেলিয়ের", "হেস", "সংকরায়ণ", "সমানুতা", "বাফার", "টাইট্রেশন", "ম্যাট্রিক্স", "নির্ণায়ক",
+    "ভেক্টর", "সরলরেখা", "বিন্যাস", "সমাবেশ", "অন্তরীকরণ", "যোগজীকরণ", "জটিল সংখ্যা", "বহুপদী", "দ্বিপদী",
+    "কনিক", "পরাবৃত্ত", "উপবৃত্ত", "অধিবৃত্ত", "স্থিতিবিদ্যা", "প্রাস", "সরল দোলক", "ব্যতিচার", "অপবর্তন",
+    "সমবর্তন", "ফটোতড়িৎ", "আপেক্ষিকতা", "কোয়ান্টাম", "নিউক্লিয়", "ধারক", "ট্রানজিস্টর", "ডায়োড", "সেমিকন্ডাক্টর",
 ]
 APP_WORDS = ["bondhu", "বন্ধু", "app", "অ্যাপ", "practice", "অনুশীলন", "mock", "মক", "pin", "পিন", "login", "লগইন",
              "account", "অ্যাকাউন্ট", "teacher", "শিক্ষক", "report", "রিপোর্ট", "photo", "ছবি", "progress", "অগ্রগতি",
@@ -118,6 +142,9 @@ def study_signal(text: str) -> int:
     if _NUMBER.search(low):
         score += 2
     if _MATHY.search(low):
+        score += 2
+    # Sports in a Venn diagram exercise are the names of the sets.
+    if len(re.findall(r"\d+", low)) >= 3 and re.search(r"\b(?:both|neither|at least one)\b|উভয়|কোনোটিই", low):
         score += 2
     if detect_subject(text):
         score += 2

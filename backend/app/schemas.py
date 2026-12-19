@@ -5,6 +5,7 @@ class RegisterIn(BaseModel):
     phone: str
     pin: str
     name: str = ""
+    handle: str = Field(default="", max_length=48)
     klass: int = Field(10, ge=9, le=12)
     group: str = "science"
     language: str = "bn"

@@ -37,7 +37,7 @@
       return;
     }
     if (localStorage.getItem('bondhu_local_token')) {
-      try { await api('/me'); return; } catch (_) { localStorage.removeItem('bondhu_local_token'); }
+      try { engine.student = await api('/me'); return; } catch (_) { localStorage.removeItem('bondhu_local_token'); }
     }
     let acc = JSON.parse(localStorage.getItem('bondhu_local_account') || 'null');
     const register = (a) => api('/auth/register', { method: 'POST', body: { ...a, name: 'Local Demo', klass: 10 } });
@@ -55,6 +55,7 @@
       }
     }
     localStorage.setItem('bondhu_local_token', r.token);
+    engine.student = r.user || await api('/me').catch(() => null);
   }
 
   engine.ready = !API ? Promise.resolve(false) : fetch(API + '/health')
@@ -97,6 +98,12 @@
       localStorage.removeItem('bondhu_local_token'); await signIn();
       return api(path, opts);
     }
+  };
+  engine.checkHandle = (val) => api('/handles/check?handle=' + encodeURIComponent(val));
+  engine.updateHandle = async function (val) {
+    const r = await engine.call('/me/handle', { method: 'PATCH', body: { handle: val } });
+    if (engine.student && r && r.handle) engine.student.handle = r.handle;
+    return r;
   };
 
   window.BondhuEngine = engine;

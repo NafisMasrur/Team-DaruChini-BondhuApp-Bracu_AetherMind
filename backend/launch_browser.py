@@ -14,8 +14,10 @@ class LocalServer(uvicorn.Server):
                 url += "lessons.html"
             print("Open Bondhu:", url, flush=True)
             from app.llm import provider_status
+            from app.ai_config import ai_config
             status = provider_status()
             print("AI provider:", status["ai_provider"], status.get("ai_status", ""), flush=True)
+            print("Gemini AI helper:", f"ON ({ai_config.model})" if ai_config.enabled else "OFF", flush=True)
             webbrowser.open(url)
 
 

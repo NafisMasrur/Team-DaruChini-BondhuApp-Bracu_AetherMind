@@ -18,6 +18,16 @@ window.Portal = (() => {
 
   // The API speaks English; the portals speak Bangla. Known messages are shown in Bangla, others as they are.
   const MESSAGES = [
+    [/^Invalid username/, '৩–২৪ অক্ষরের আইডি লিখুন। বাংলা বা ইংরেজি বর্ণ, সংখ্যা, ডট ও আন্ডারস্কোর ব্যবহার করা যায়।'],
+    [/^Username already taken/, 'এই আইডিটি অন্য কেউ ব্যবহার করছেন। অন্য আইডি বেছে নিন।'],
+    [/^Username not found/, 'এই আইডির কোনো অ্যাকাউন্ট পাওয়া যায়নি। পুরো আইডি মিলিয়ে নিন।'],
+    [/^Teacher username not found/, 'এই আইডিতে শিক্ষক প্রোফাইল নেই।'],
+    [/^Username has changed/, 'আইডি বদলে গেছে। আবার খুঁজুন।'],
+    [/^Cannot connect to your own/, 'নিজের আইডিতে অনুরোধ পাঠানো যায় না।'],
+    [/^A connection .*already pending/, 'একটি অনুরোধ এখনো অনুমোদনের অপেক্ষায় আছে।'],
+    [/already connected/i, 'আগেই যুক্ত আছেন।'],
+    [/^Too many username/, 'এক মিনিট পরে আবার খুঁজুন।'],
+    [/^Guardian consent/, 'অভিভাবকের সম্মতি প্রয়োজন।'],
     [/^Wrong number or PIN/, 'মোবাইল নম্বর বা PIN ভুল।'],
     [/already has an account/, 'এই নম্বরে আগেই account আছে। Sign in করো।'],
     [/Bangladeshi mobile number/, 'সঠিক মোবাইল নম্বর লেখো, যেমন 01712345678।'],
@@ -181,11 +191,16 @@ window.Portal = (() => {
       <form id="authForm"><label>মোবাইল নম্বর<input name="phone" type="tel" autocomplete="username" required placeholder="01712345678" inputmode="tel"></label>
       <label>PIN (৪–৬ সংখ্যা)<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" required minlength="4" maxlength="6"></label>
       <label>নাম (শুধু নতুন account-এর জন্য)<input name="name" maxlength="80" autocomplete="name"></label>
+      <label class="handle-opt-field">পছন্দের ইউনিক আইডি (ঐচ্ছিক, নতুন account-এর জন্য)<input name="handle" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="@tasnim.10"></label>
+      <small class="handle-status" id="authHandleStatus" aria-live="polite"></small>
       <div class="row"><button name="action" value="login">সাইন ইন</button><button class="ghost" name="action" value="register">নতুন account</button></div></form>
       ${demos.length ? `<div class="demo-login"><small>ডেমোর জন্য এক চাপে ঢোকো</small><div class="row">${demos.map((d, i) => `<button type="button" class="ghost small" data-demo="${i}">${esc(d.label)}</button>`).join('')}</div></div>` : ''}</div>`;
+    const authHandleInput = $('authForm').elements.namedItem('handle');
+    attachHandleCheck(authHandleInput, $('authHandleStatus'), false);
     if (institution) {
       const form = $('authForm');
       const name = form.elements.namedItem('name');
+      const handleWrap = authHandleInput.closest('label');
       const login = form.querySelector('[value="login"]');
       const register = form.querySelector('[value="register"]');
       const help = document.createElement('p');
@@ -194,6 +209,9 @@ window.Portal = (() => {
         name.closest('label').hidden = !join;
         name.disabled = !join;
         name.required = join;
+        handleWrap.hidden = !join;
+        authHandleInput.disabled = !join;
+        $('authHandleStatus').hidden = !join;
         form.elements.namedItem('pin').autocomplete = join ? 'new-password' : 'current-password';
         login.textContent = join ? 'অ্যাকাউন্ট তৈরি করে এগিয়ে যান' : 'সাইন ইন করুন';
         login.value = join ? 'register' : 'login';
@@ -214,7 +232,9 @@ window.Portal = (() => {
     $('authForm').onsubmit = safe(async event => {
       const f = new FormData(event.target), action = event.submitter?.value || 'login';
       if (action === 'register' && !String(f.get('name') || '').trim()) throw new Error('নতুন account-এর জন্য নাম লেখো।');
-      const r = await api('/auth/' + action, 'POST', {phone: f.get('phone'), pin: f.get('pin'), name: f.get('name') || ''});
+      const payload = {phone: f.get('phone'), pin: f.get('pin'), name: f.get('name') || ''};
+      if (action === 'register' && String(f.get('handle') || '').trim()) payload.handle = String(f.get('handle')).trim();
+      const r = await api('/auth/' + action, 'POST', payload);
       setToken(r.token);
       box.hidden = true;
       await onDone();
@@ -356,6 +376,268 @@ window.Portal = (() => {
     };
   }
 
-  return {priorityStars, priorityLevel, icon, avatar, ring, masteryTone, $, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
+  function attachHandleCheck(input, statusEl, english = false) {
+    if (!input || !statusEl) return;
+    const tr = (b, e) => english ? e : b;
+    let timer = null, seq = 0;
+    const run = () => {
+      const raw = input.value.trim();
+      if (!raw) { statusEl.textContent = ''; statusEl.dataset.state = ''; return; }
+      const id = ++seq;
+      statusEl.textContent = tr('যাচাই করা হচ্ছে...', 'Checking...');
+      statusEl.dataset.state = 'checking';
+      const headers = token() ? {Authorization: 'Bearer ' + token()} : {};
+      fetch(base + '/handles/check?handle=' + encodeURIComponent(raw), {headers})
+        .then(r => (r.ok ? r.json() : null))
+        .then(res => {
+          if (id !== seq || !res) return;
+          if (!res.valid) {
+            statusEl.dataset.state = 'invalid';
+            statusEl.textContent = tr('৩–২৪ অক্ষর (বর্ণ, সংখ্যা, ডট, আন্ডারস্কোর); শুরু বা শেষে ডট নয়।', 'Use 3–24 letters, digits, dots or underscores (no leading/trailing dot).');
+          } else if (res.own) {
+            statusEl.dataset.state = 'ok';
+            statusEl.textContent = tr(`এটি আপনার বর্তমান আইডি (${res.handle})।`, `This is your current ID (${res.handle}).`);
+          } else if (res.available) {
+            statusEl.dataset.state = 'ok';
+            statusEl.textContent = tr(`✓ ${res.handle} পাওয়া যাবে`, `✓ ${res.handle} is available`);
+          } else {
+            statusEl.dataset.state = 'taken';
+            statusEl.textContent = tr(`✕ ${res.handle} আগেই নেওয়া হয়েছে, অন্য আইডি দিন`, `✕ ${res.handle} is already taken`);
+          }
+        })
+        .catch(() => { if (id === seq) { statusEl.textContent = ''; statusEl.dataset.state = ''; } });
+    };
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 220); });
+  }
+
+  // The same ID is used when one account has both a student and a teacher profile.
+  function identity(box, handle, label, onChange, english = false) {
+    const tr = (bn, en) => english ? en : bn;
+    box.classList.add('handle-card');
+    box.innerHTML = `<div class="handle-summary">
+        <div><span class="handle-label">${esc(label)}</span><strong class="handle-text" dir="ltr">${esc(handle)}</strong></div>
+        <div class="row">
+          <button type="button" class="ghost small" data-copy>${tr('কপি', 'Copy')}</button>
+          <button type="button" class="ghost small" data-edit>${tr('কাস্টমাইজ করুন', 'Customize ID')}</button>
+        </div>
+      </div>
+      <form hidden class="handle-editor">
+        <label>${tr('নতুন ইউনিক আইডি', 'New unique ID')}
+          <input name="handle" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="48" dir="ltr" placeholder="@rahman.sir">
+        </label>
+        <small class="handle-status" data-status aria-live="polite"></small>
+        <small>${tr('৩–২৪ অক্ষর। বাংলা বা ইংরেজি বর্ণের সঙ্গে সংখ্যা, ডট ও আন্ডারস্কোর ব্যবহার করা যায়।', 'Use 3–24 characters with Bangla or English letters, digits, dots and underscores.')}</small>
+        <div class="row"><button type="submit" class="small">${tr('সংরক্ষণ', 'Save')}</button>
+          <button type="button" class="ghost small" data-cancel>${tr('বাতিল', 'Cancel')}</button></div>
+      </form>`;
+    const form = box.querySelector('form'), input = form.elements.handle;
+    const statusEl = box.querySelector('[data-status]');
+    attachHandleCheck(input, statusEl, english);
+    const edit = box.querySelector('[data-edit]'), display = box.querySelector('.handle-text');
+    box.querySelector('[data-copy]').onclick = safe(async () => {
+      try { await navigator.clipboard.writeText(display.textContent); }
+      catch {
+        const range = document.createRange();
+        range.selectNodeContents(display);
+        const selection = window.getSelection();
+        selection.removeAllRanges(); selection.addRange(range);
+        toast(tr('আইডিটি সিলেক্ট করা হয়েছে। এখন কপি করুন।', 'ID selected. Copy it now.'));
+        return;
+      }
+      toast(tr('আইডি কপি হয়েছে', 'Username copied'));
+    });
+    edit.onclick = () => {
+      input.value = display.textContent;
+      statusEl.textContent = ''; statusEl.dataset.state = '';
+      form.hidden = false; edit.hidden = true; input.focus(); input.select();
+    };
+    const close = () => { form.hidden = true; edit.hidden = false; edit.focus(); };
+    box.querySelector('[data-cancel]').onclick = close;
+    form.onsubmit = safe(async () => {
+      const result = await api('/me/handle', 'PATCH', {handle: input.value.trim()});
+      display.textContent = result.handle;
+      close();
+      onChange?.(result.handle);
+      toast(tr('আইডি পরিবর্তন হয়েছে', 'Username saved'));
+    });
+  }
+
+  function findAccount(box, role, nextForm, english = false) {
+    const tr = (bn, en) => english ? en : bn;
+    const teacher = role === 'teacher';
+    const label = teacher ? tr('শিক্ষকের আইডি', 'Teacher username') : tr('শিক্ষার্থীর আইডি', 'Student username');
+    box.innerHTML = `<form class="handle-search">
+        <label>${label}<input name="handle" placeholder="${teacher ? '@rahman.sir' : '@tasnim_10'}" required
+          maxlength="48" autocapitalize="none" autocomplete="off" spellcheck="false" dir="ltr"></label>
+        <button type="submit">${icon('search')}${tr('খুঁজুন', 'Find')}</button>
+      </form>
+      <div class="handle-result" role="status" aria-live="polite"></div>`;
+    const search = box.querySelector('form'), input = search.elements.handle;
+    const preview = box.querySelector('.handle-result');
+    let match = null;
+    const clear = () => {
+      match = null;
+      preview.replaceChildren();
+      nextForm.hidden = true;
+      nextForm.reset();
+    };
+    input.oninput = clear;
+    clear();
+    search.onsubmit = safe(async () => {
+      clear();
+      const handle = input.value.trim();
+      try {
+        const result = await api('/connections/lookup', 'POST', {role, handle});
+        if (handle !== input.value.trim()) return;
+        match = result;
+        input.value = result.handle;
+        const subjects = (result.subjects || []).map(s => esc(SUBJECT[s] || s)).join(', ');
+        preview.innerHTML = `<div class="handle-person"><strong>${esc(result.name)}</strong>
+          <span dir="ltr">${esc(result.handle)}</span>${subjects ? `<small>${subjects}</small>` : ''}</div>`;
+        nextForm.hidden = false;
+        const bar = $('bottomNav');
+        const limit = bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top : innerHeight;
+        if (nextForm.getBoundingClientRect().bottom > limit - 12) {
+          search.scrollIntoView({block: 'start', behavior: 'instant'});
+        }
+      } catch (err) {
+        if (err.session) throw err;
+        if (handle === input.value.trim()) preview.textContent = err.message;
+      }
+    });
+    return () => {
+      if (!match) throw new Error(tr('আগে আইডি দিয়ে খুঁজুন।', 'Find the account first.'));
+      return { [role + '_handle']: match.handle, expected_user_id: match.user_id };
+    };
+  }
+
+  // Animated 3-card portal identity strip at the top of <main> so anyone immediately knows
+  // whether they are viewing Student, Teacher, or School Admin.
+  const PORTAL_ROLES = [
+    {
+      key: 'student',
+      en: 'Student',
+      bn: 'শিক্ষার্থী পোর্টাল',
+      shortBn: 'শিক্ষার্থী',
+      icon: '<path d="M2 9l10-5 10 5-10 5L2 9Zm4 2.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/>',
+    },
+    {
+      key: 'teacher',
+      en: 'Teacher',
+      bn: 'শিক্ষক পোর্টাল',
+      shortBn: 'শিক্ষক',
+      icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h6M7 12h4"/>',
+    },
+    {
+      key: 'admin',
+      en: 'School Admin',
+      bn: 'স্কুল অ্যাডমিন',
+      shortBn: 'স্কুল অ্যাডমিন',
+      icon: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h.01M15 11h.01"/>',
+    },
+  ];
+
+  let demoStatusPromise = null;
+  function checkDemoMode() {
+    if (!demoStatusPromise) {
+      demoStatusPromise = fetch(base + '/api/demo/status')
+        .then(r => (r.ok ? r.json() : {demo: false, can_reset: false}))
+        .catch(() => ({demo: false, can_reset: false}));
+    }
+    return demoStatusPromise;
+  }
+
+  async function resetDemo(btn, {reload = true, onDone = null} = {}) {
+    const ok = confirm(
+      'ডেমো রিসেট করে আগের অবস্থায় ফিরিয়ে আনবেন?\n\n' +
+      'টিচারের তৈরি নতুন প্রশ্ন ও পরীক্ষা, শিক্ষার্থীর দেওয়া উত্তর, পরামর্শ ও সতর্কতা মুছে শুরুর অবস্থায় ফিরবে। ' +
+      'সব SSC ও HSC পাঠ্যবইয়ের ডেটা অক্ষুণ্ণ থাকবে।'
+    );
+    if (!ok) return null;
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.innerHTML = '<i class="reset-spin" aria-hidden="true">↻</i> রিসেট হচ্ছে...';
+    }
+    try {
+      const res = await api('/api/demo/reset', 'POST', {});
+      localStorage.removeItem('bondhu_exam_import');
+      toast('✅ ডেমো আগের অবস্থায় রিসেট হয়েছে! (নতুন প্রশ্ন/উত্তর মুছে গেছে)');
+      if (typeof onDone === 'function') await onDone(res);
+      if (reload) setTimeout(() => location.reload(), 650);
+      return res;
+    } catch (e) {
+      toast(e.message || 'ডেমো রিসেট করা যায়নি।', true);
+      return null;
+    } finally {
+      if (btn && !reload) {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.innerHTML = origHtml;
+      }
+    }
+  }
+
+  function ensureDemoResetBar(strip) {
+    if (!strip || !strip.parentNode) return;
+    checkDemoMode().then(st => {
+      if (!st || !st.demo || !st.can_reset) return;
+      if ($('portalDemoResetBar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'portalDemoResetBar';
+      bar.className = 'demo-reset-bar';
+      bar.innerHTML = `<span><strong>ডেমো মোড:</strong> নতুন তৈরি প্রশ্ন, উত্তর, পরামর্শ ও সতর্কতা মুছে শুরুর অবস্থায় ফিরতে রিসেট চাপুন।</span>
+        <button type="button" class="demo-reset-btn" id="portalDemoResetBtn"><i class="reset-spin" aria-hidden="true">↻</i> ডেমো রিসেট করুন</button>`;
+      strip.insertAdjacentElement('afterend', bar);
+      const btn = bar.querySelector('#portalDemoResetBtn');
+      if (btn) btn.onclick = () => resetDemo(btn, {reload: true});
+    });
+  }
+
+  function portalBanner(activeRole, {name = '', context = '', handle = ''} = {}) {
+    const role = PORTAL_ROLES.find(r => r.key === activeRole) ? activeRole : 'student';
+    document.body.dataset.portalRole = role;
+    const active = PORTAL_ROLES.find(r => r.key === role);
+    const meta = [name, handle, context].filter(Boolean).join(' · ');
+
+    // Update sidebar brand subtitle to unmistakably show the active role
+    const brandSub = document.querySelector('.side .brand small');
+    if (brandSub) {
+      brandSub.textContent = `${active.en} · ${active.shortBn}`;
+      brandSub.classList.add('role-pill-sub');
+    }
+
+    // Update browser tab title so switching tabs on Demo Day is instant
+    document.title = `Bondhu · ${active.en}${meta ? ' — ' + meta : ''}`;
+
+    const main = document.querySelector('#app main');
+    if (!main) return;
+    let strip = $('portalBanner');
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'portalBanner';
+      strip.className = 'portal-id-strip';
+      strip.setAttribute('aria-label', 'Portal identity');
+      main.prepend(strip);
+    }
+    strip.innerHTML = PORTAL_ROLES.map(r => {
+      const on = r.key === role;
+      return `<div class="pid-card pid-card--${r.key}${on ? ' is-active' : ''}"${on ? ' aria-current="true"' : ''}>
+        <div class="pid-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="${on ? 23 : 20}" height="${on ? 23 : 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${r.icon}</svg></div>
+        <div class="pid-body">
+          <div class="pid-title-row">
+            <span class="pid-role-en">${esc(r.en)}</span>
+            ${on ? `<span class="pid-live"><i></i>Active</span>` : ''}
+            <span class="pid-role-bn">${esc(on ? r.bn : r.shortBn)}</span>
+          </div>
+          ${on && meta ? `<span class="pid-meta">${esc(meta)}</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    ensureDemoResetBar(strip);
+  }
+
+  return {identity, attachHandleCheck, findAccount, portalBanner, resetDemo, checkDemoMode, PORTAL_ROLES, priorityStars, priorityLevel, icon, avatar, ring, masteryTone, $, esc, bn, api, toast, safe, when, day, today, fromLocalInput, toLocalInput, STATUS, badge, SUBJECT, KIND, authForm, signOut, token, setToken, sessionKey,
     skeleton, errorState, reveal, countUp, reduced};
 })();

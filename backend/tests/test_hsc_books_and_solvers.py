@@ -39,6 +39,11 @@ def test_hsc_books_seeded_in_db(client):
     ("Find the modulus and argument of 3 + 4i", "hsc_math_complex", "5", "Ketab"),
     ("Calculate 6C2", "hsc_math_perm_comb", "15", "Ketab"),
     ("differentiate 3x^2 + 5x", "poly_derivative", "6*x + 5", "Ketab"),
+    # Higher Math 2nd Paper Ch 1: Real Numbers, Intervals & Inequalities (including PDF Symbol PUA glyphs)
+    ("x \uf0ce (\u2013 1, 2] = {x : \u2013 1 < x \uf0a3 2}", "hsc_math_inequality", "(-1, 2]", "Ketab"),
+    ("-3 < x < 5 কে পরমমান চিহ্নে প্রকাশ কর", "hsc_math_inequality", "|x - ১| < ৪", "Ketab"),
+    ("|2x - 3| < 5 সমাধান কর", "hsc_math_inequality", "(-১, ৪)", "Ketab"),
+    ("x^2 - 5x + 6 < 0", "hsc_math_inequality", "(2, 3)", "Ketab"),
 ])
 def test_ask_hsc_outside_book_with_citation_and_suggestions(client, auth, text, expected_type, expected_ans, expected_author):
     r = client.post("/ask", headers=auth, json={"text": text})

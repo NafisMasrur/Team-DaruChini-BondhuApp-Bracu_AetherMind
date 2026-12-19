@@ -2672,6 +2672,21 @@
     return t;
   }
 
+  function photoAiBadgeHtml(ai, bn) {
+    if (!ai || !ai.ai) return '';
+    const L = (b, e) => (bn ? b : e);
+    const pType = bn ? (ai.problem_type_bn || ai.problem_type_en) : (ai.problem_type_en || ai.problem_type_bn);
+    const note = bn ? (ai.note_bn || ai.note_en) : (ai.note_en || ai.note_bn);
+    const pill = ai.solvable_by_engine
+      ? L('✨ বন্ধু ধরন চিহ্নিত করেছে · ✅ ইঞ্জিন প্রস্তুত', '✨ Bondhu identified type · ✅ Engine ready')
+      : L('✨ বন্ধু ছবি পড়েছে', '✨ Read by Bondhu');
+    return `<div style="margin-bottom:5px;">
+      <span style="display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;color:#5B21B6;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:999px;padding:1px 8px;">${esc(pill)}</span>
+      ${pType ? `<div style="font-size:.8125rem;font-weight:700;color:#4C1D95;margin-top:3px;">🏷️ ${L('অংকের ধরন', 'Problem type')}: ${esc(pType)}${ai.chapter_hint ? ` · ${esc(ai.chapter_hint)}` : ''}</div>` : ''}
+      ${note ? `<div style="font-size:.8125rem;color:#5b7a76;margin-top:1px;">${esc(note)}</div>` : ''}
+    </div>`;
+  }
+
   function photoCardHtml(d, u, bn) {
     const L = (b, e) => (bn ? b : e);
     const subj = bn ? u.subject_bn : u.subject_en;
@@ -2710,8 +2725,10 @@
     const find = f ? `<div style="margin-top:5px;font-size:.875rem;font-weight:700;color:#1f6b66;">🎯 ${L('নির্ণয় করতে হবে', 'To find')}: ${esc(bn ? f.name_bn : f.name_en)}${f.symbol ? ` <b>${esc(f.symbol)}</b>` : ''}${f.unit ? ` (${esc(f.unit)})` : ''}${u.confidence && u.confidence.find === 'low' ? ' <span style="color:#B45309;">?</span>' : ''}</div>` : '';
     const formula = u.formula ? `<div style="margin-top:2px;font-size:.875rem;color:#5b7a76;">${L('সূত্র', 'Formula')}: <span style="font-family:inherit;font-weight:700;">${esc(u.formula)}</span></div>` : '';
     const anyLow = (u.given || []).some((g) => g.confidence === 'low');
+    const aiBadge = photoAiBadgeHtml(d.aiIdentified || u.ai_identified, bn);
     return `
       <div style="font-size:.875rem;font-weight:700;color:#0f3b37;margin-bottom:4px;">🧠 ${L('তোমার প্রশ্নটি আমি এভাবে বুঝেছি', 'This is how I understood your question')}</div>
+      ${aiBadge}
       <div style="font-size:.875rem;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj || '')}${chap ? ` · ${L('অধ্যায়', 'Chapter')} ${chapNo}: ${esc(chap)}` : ''}${topic ? ` · ${esc(topic)}` : ''}</div>
       ${(u.given || []).length ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;">${L('দেওয়া আছে', 'Given')}:</div>` : ''}
       ${rows}${expr}${find}${formula}
@@ -2760,7 +2777,10 @@
     const bn = state.lang === 'bn';
     let body;
     if (d.status === 'reading') {
-      body = `<div style="font-size:.875rem;font-weight:700;color:#1f6b66;">⏳ ${bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…'}</div>`;
+      const aiOn = !!(window.BondhuEngine && window.BondhuEngine.ai && window.BondhuEngine.ai.enabled);
+      body = `<div style="font-size:.875rem;font-weight:700;color:#1f6b66;">⏳ ${aiOn
+        ? (bn ? 'বন্ধু ছবি পড়ে অংকের ধরন চিহ্নিত করছে…' : 'Bondhu is reading the photo and identifying the problem type…')
+        : (bn ? 'ছবি থেকে প্রশ্নটা পড়ছি…' : 'Reading the question from the photo…')}</div>`;
     } else if (d.status === 'error') {
       body = `<div style="font-size:.875rem;font-weight:700;color:#B45309;">⚠️ ${esc(d.error)}</div>`;
     } else if (d.misread) {
@@ -2772,7 +2792,9 @@
       const garbled = d.note === 'garbled';
       const noBangla = !unreadable && d.note === 'bangla_missing' && !/[ঀ-৿]/.test(d.text);
       const many = (d.problems || []).length > 1;
+      const aiBadge = photoAiBadgeHtml(d.aiIdentified, bn);
       body = `
+        ${aiBadge}
         ${unreadable ? `<div style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:4px;">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়তে পারিনি। নিচে যা পেয়েছি তা সম্ভবত ভুল। প্রশ্নটা ঠিক করে লিখে দাও, অথবা কাছ থেকে, সোজা করে, ভালো আলোতে আবার ছবি তোলো।' : "I couldn't read this photo properly, so the text below is probably wrong. Type the question in, or retake the photo closer, straight on and in good light."}</div>` : ''}
         ${garbled ? `<div id="photoGarbledWarn" style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:4px;${d.warnAgain ? 'background:#FEF3C7;border-radius:8px;padding:5px 7px;' : ''}">⚠️ ${bn ? 'ছবির লেখা ঠিকমতো পড়া যায়নি: কিছু চিহ্ন বা বন্ধনী ভুল দেখাচ্ছে। সমাধানের আগে নিচের লেখাটা বইয়ের সাথে মিলিয়ে ঠিক করে নাও, নাহলে উত্তর ভুল আসবে।' : 'The photo was not read cleanly: some signs or brackets look wrong. Check the text below against the book and fix it before solving, or the answer will be wrong.'}</div>` : ''}
         ${!unreadable && !garbled && d.check ? `<div style="font-size:.875rem;font-weight:700;color:#B45309;margin-bottom:4px;">🔎 ${bn ? 'ছবির কিছু অংশ অস্পষ্ট ছিল, তাই আমি অনুমান করে লেখাটা সাজিয়েছি। বইয়ের সাথে মিলিয়ে একবার দেখে নাও, বিশেষ করে x, + আর বন্ধনীগুলো।' : 'Parts of the photo were unclear, so I pieced the text together. Please check it against the book, especially x, + and the brackets.'}</div>` : ''}
@@ -2905,8 +2927,9 @@
       eng.readPhoto(blob)
         .then((r) => {
           if (photoDraft !== mine) return;
-          if (!r.read_text) Object.assign(mine, { status: 'error', error: state.lang === 'bn' ? 'ছবিতে কোনো লেখা খুঁজে পাইনি। আলো ঠিক রেখে আবার তোলো, অথবা প্রশ্নটা টাইপ করো।' : "I couldn't find any writing in the photo. Try a clearer photo, or type the question." });
-          else Object.assign(mine, { status: 'ready', text: r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [], understood: r.understood || null, engine: r.ocr_engine || '', edits: {} });
+          if (r.refusal && r.refusal.answer) Object.assign(mine, { status: 'error', error: r.refusal.answer });
+          else if (!r.read_text) Object.assign(mine, { status: 'error', error: state.lang === 'bn' ? 'ছবিতে কোনো লেখা খুঁজে পাইনি। আলো ঠিক রেখে আবার তোলো, অথবা প্রশ্নটা টাইপ করো।' : "I couldn't find any writing in the photo. Try a clearer photo, or type the question." });
+          else Object.assign(mine, { status: 'ready', text: r.read_text, rawText: r.raw_text || r.read_text, note: r.note, check: !!r.check, problems: Array.isArray(r.problems) ? r.problems : [], understood: r.understood || null, aiIdentified: r.ai_identified || null, engine: r.ocr_engine || '', edits: {} });
           renderPhotoTray();
         })
         .catch((e) => { if (photoDraft === mine) { Object.assign(mine, { status: 'error', error: String(e.message || e) }); renderPhotoTray(); } });
@@ -3859,7 +3882,8 @@
     const parts = [src.book, src.class ? (isBn ? `শ্রেণি ${src.class}` : `Class ${src.class}`) : '',
       src.chapter_no ? `${isBn ? 'অধ্যায়' : 'Ch.'} ${src.chapter_no}${ch ? `: ${ch}` : ''}` : (ch || ''),
       src.page ? `${isBn ? 'পৃষ্ঠা' : 'p.'} ${src.page}` : ''].filter(Boolean);
-    return `<div class="mini-pill" style="font-size:.875rem;display:inline-block;margin-top:4px;">📖 NCTB: ${esc(parts.join(', '))}</div>`;
+    const tag = src.class === '11-12' ? (isBn ? 'পাঠ্যবই' : 'Textbook') : 'NCTB';
+    return `<div class="mini-pill" style="font-size:.875rem;display:inline-block;margin-top:4px;">📖 ${tag}: ${esc(parts.join(', '))}</div>`;
   }
 
   // liveIdx / liveMsg: the chat message this answer belongs to, so its given values can be changed (top level only)
@@ -3906,14 +3930,16 @@
     const a = d.ai_understood;
     const u = a.understood || {};
     const subj = isBn ? u.subject_bn : u.subject_en;
-    const topic = u.topic ? (isBn ? u.topic.bn : u.topic.en) : '';
+    const topic = (u.topic ? (isBn ? u.topic.bn : u.topic.en) : '') || (isBn ? (a.problem_type_bn || a.problem_type_en) : (a.problem_type_en || a.problem_type_bn)) || '';
+    const aiNote = (isBn ? (a.note_bn || a.note_en) : (a.note_en || a.note_bn)) || '';
     const given = (u.given || []).map((g) => `<div style="font-size:.875rem;color:#334E6F;margin:2px 0;">${esc((isBn ? g.name_bn : g.name_en) || L('মান', 'value'))}${g.symbol ? ` <b>${esc(g.symbol)}</b>` : ''} = <b>${esc(isBn ? toBnDigits(g.value) : g.value)}</b> ${esc(g.unit || '')}</div>`).join('');
     const f = u.find;
     return `<div class="step-card" style="border:1px solid #a7cfc6;">
         <div style="font-size:.875rem;font-weight:700;color:#0f3b37;margin-bottom:4px;">🧠 ${L('তোমার প্রশ্নটি আমি এভাবে বুঝেছি', 'This is how I understood your question')}</div>
         <div style="margin-bottom:6px;">${aiLabel(isBn)}</div>
         <div class="cq-stem-box" style="margin-bottom:6px;">${esc(a.problem)}</div>
-        ${subj ? `<div style="font-size:.875rem;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj)}${topic ? ` · ${esc(topic)}` : ''}</div>` : ''}
+        ${subj || topic ? `<div style="font-size:.875rem;color:#334E6F;margin-bottom:4px;">📘 ${esc(subj || '')}${subj && topic ? ' · ' : ''}${topic ? `<b>${esc(topic)}</b>` : ''}</div>` : ''}
+        ${aiNote ? `<div style="font-size:.8125rem;color:#4C1D95;margin-bottom:4px;">🏷️ ${esc(aiNote)}</div>` : ''}
         ${given ? `<div style="font-size:.875rem;font-weight:700;color:#334E6F;">${L('দেওয়া আছে', 'Given')}:</div>${given}` : ''}
         ${f ? `<div style="margin-top:4px;font-size:.875rem;font-weight:700;color:#1f6b66;">🎯 ${L('নির্ণয় করতে হবে', 'To find')}: ${esc(isBn ? f.name_bn : f.name_en)}${f.unit ? ` (${esc(f.unit)})` : ''}</div>` : ''}
         ${u.formula ? `<div style="font-size:.875rem;color:#5b7a76;">${L('সূত্র', 'Formula')}: <b>${esc(u.formula)}</b></div>` : ''}
@@ -4009,6 +4035,18 @@
         ${engineTutorHtml(d.tutor, isBn)}`;
     }
     if (d.kind === 'passage') {
+      if (d.source?.source_type === 'practice_set') {
+        const label = isBn ? 'বন্ধুর অনুশীলন থেকে' : 'From Bondhu practice';
+        const review = isBn ? 'শিক্ষকের সঙ্গে মিলিয়ে নাও' : 'Check this draft with a teacher';
+        const steps = (d.steps || []).map(step => `<li>${esc(String(step))}</li>`).join('');
+        return `<div style="line-height:1.65;overflow-wrap:anywhere">
+          <strong>${esc(label)}</strong>
+          ${d.source.verified ? '' : `<div style="color:#934407">${esc(review)}</div>`}
+          ${steps ? `<ol style="padding-inline-start:1.4em;margin:.5em 0">${steps}</ol>` : ''}
+          <strong>${esc(d.answer)}</strong>
+          <div style="font-size:.9rem;margin-top:.45em">${esc(d.source.reference || d.source.item_id)}</div>
+        </div>`;
+      }
       return `
         ${d.from_book_scan ? `<div style="font-size:.875rem;color:#B45309;font-weight:700;">${isBn ? 'বইয়ের স্ক্যান থেকে (OCR, ছোটখাটো ভুল থাকতে পারে)' : 'From the book scan (OCR, may have small errors)'}</div>` : ''}
         <p style="margin:0;font-size:.875rem;line-height:1.6;white-space:pre-line;">${esc(d.answer)}</p>
@@ -4734,6 +4772,8 @@
   }
 
   function triggerQuickChip(k) {
+    const sug = document.querySelector('.chat-suggestions');
+    if (sug) sug.open = false;
     if (k === 'snap') {
       document.getElementById('snapModal').classList.remove('hidden');
       return;
@@ -5004,11 +5044,26 @@
       btn.addEventListener('click', () => activatePillar(btn.dataset.pillar));
     });
 
+    const closeSnap = () => document.getElementById('snapModal').classList.add('hidden');
     document.getElementById('btnSnapCamera').addEventListener('click', () => {
       document.getElementById('snapModal').classList.remove('hidden');
     });
-    document.getElementById('btnCloseSnap').addEventListener('click', () => {
-      document.getElementById('snapModal').classList.add('hidden');
+    document.getElementById('btnCloseSnap').addEventListener('click', closeSnap);
+    const btnCancelSnap = document.getElementById('btnCancelSnap');
+    if (btnCancelSnap) btnCancelSnap.addEventListener('click', closeSnap);
+    // Allow clicking outside any modal backdrop or pressing Escape to close cleanly
+    ['snapModal', 'sourceModal', 'projectModal', 'bkashModal', 'mockTestModal'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (m) m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      ['snapModal', 'sourceModal', 'projectModal', 'bkashModal', 'mockTestModal'].forEach((id) => {
+        const m = document.getElementById(id);
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+      });
+      const sug = document.querySelector('.chat-suggestions');
+      if (sug && sug.open) sug.open = false;
     });
     document.getElementById('btnSnapSampleTrig').addEventListener('click', () => {
       submitSnappedQuestion('একটি মিনারের ছায়ার দৈর্ঘ্য ২০ মিটার এবং উন্নতি কোণ ৬০° হলে মিনারের উচ্চতা কত?', 'Dhaka Board SSC 2025, Math Ch. 10', null, 'trig');
@@ -5502,14 +5557,126 @@
   if (isStudent) {
     document.getElementById('studentPortalLink').hidden=false;
     document.getElementById('chooseRole').textContent='অ্যাকাউন্ট';
-    window.BondhuEngine.ready.then(ok=>{
-      if (!ok) return;
-      const me=window.BondhuEngine.student;
-      document.getElementById('sbUserName').textContent=me.name;
-      document.getElementById('sbAvatarChar').textContent=me.name.slice(0,1);
-      document.getElementById('homeGreeting').textContent=state.lang==='bn'?'হ্যালো, '+me.name:'Hi, '+me.name;
-    });
   }
+  // Main user unique @handle display + live customization (synced with /me/handle across all portals)
+  (function initMainHandleEditor() {
+    const sbBtn = document.getElementById('sbUserHandleBtn');
+    const sbSpan = document.getElementById('sbUserHandle');
+    const disp = document.getElementById('mainHandleDisplay');
+    const copyBtn = document.getElementById('btnCopyMainHandle');
+    const editBtn = document.getElementById('btnEditMainHandle');
+    const form = document.getElementById('mainHandleForm');
+    const input = document.getElementById('mainHandleInput');
+    const statusEl = document.getElementById('mainHandleStatus');
+    const cancelBtn = document.getElementById('btnCancelMainHandle');
+    const saveBtn = document.getElementById('btnSaveMainHandle');
+    if (!disp || !form || !window.BondhuEngine) return;
+
+    function syncHandleUi(handle) {
+      if (!handle) return;
+      disp.textContent = handle;
+      if (sbSpan) sbSpan.textContent = handle;
+      if (sbBtn) sbBtn.classList.remove('hidden');
+    }
+    function openEditor() {
+      const cur = disp.textContent && disp.textContent.startsWith('@') ? disp.textContent : '';
+      input.value = cur;
+      statusEl.textContent = ''; statusEl.dataset.state = '';
+      form.classList.remove('hidden');
+      editBtn.classList.add('hidden');
+      input.focus(); input.select();
+    }
+    function closeEditor() {
+      form.classList.add('hidden');
+      editBtn.classList.remove('hidden');
+    }
+    if (sbBtn) {
+      sbBtn.addEventListener('click', () => {
+        state.view = 'more';
+        state.moreSeg = 'settings';
+        render();
+        openEditor();
+        document.getElementById('mainUserIdCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+    if (editBtn) editBtn.addEventListener('click', openEditor);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeEditor);
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const h = disp.textContent || '';
+        if (!h.startsWith('@')) return;
+        try { await navigator.clipboard.writeText(h); } catch (_) {}
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = '✓ কপি হয়েছে';
+        setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+      });
+    }
+    let checkTimer = null, checkSeq = 0;
+    input.addEventListener('input', () => {
+      clearTimeout(checkTimer);
+      const raw = input.value.trim();
+      if (!raw) { statusEl.textContent = ''; statusEl.dataset.state = ''; return; }
+      checkTimer = setTimeout(async () => {
+        const seq = ++checkSeq;
+        statusEl.textContent = 'যাচাই করা হচ্ছে...'; statusEl.dataset.state = 'checking';
+        try {
+          const res = await window.BondhuEngine.checkHandle(raw);
+          if (seq !== checkSeq) return;
+          if (!res.valid) {
+            statusEl.dataset.state = 'invalid';
+            statusEl.textContent = '৩–২৪ অক্ষর (বর্ণ, সংখ্যা, ডট বা আন্ডারস্কোর); শুরু বা শেষে ডট নয়।';
+          } else if (res.own) {
+            statusEl.dataset.state = 'ok';
+            statusEl.textContent = `এটি তোমার বর্তমান আইডি (${res.handle})।`;
+          } else if (res.available) {
+            statusEl.dataset.state = 'ok';
+            statusEl.textContent = `✓ ${res.handle} পাওয়া যাবে`;
+          } else {
+            statusEl.dataset.state = 'taken';
+            statusEl.textContent = `✕ ${res.handle} আগেই নেওয়া হয়েছে, অন্য আইডি লেখো`;
+          }
+        } catch (_) {
+          if (seq === checkSeq) { statusEl.textContent = ''; statusEl.dataset.state = ''; }
+        }
+      }, 220);
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = input.value.trim();
+      if (!raw) return;
+      saveBtn.disabled = true;
+      try {
+        const res = await window.BondhuEngine.updateHandle(raw);
+        syncHandleUi(res.handle);
+        closeEditor();
+        statusEl.textContent = '';
+      } catch (err) {
+        statusEl.dataset.state = 'taken';
+        const msg = String(err.message || '');
+        statusEl.textContent = /already taken/i.test(msg)
+          ? '✕ এই আইডিটি আগেই নেওয়া হয়েছে, অন্য আইডি লেখো।'
+          : /invalid username/i.test(msg)
+            ? '৩–২৪ অক্ষরের বৈধ আইডি লেখো (বাংলা/ইংরেজি বর্ণ, সংখ্যা, ডট ও আন্ডারস্কোর)।'
+            : (msg || 'আইডি সেভ করা যায়নি।');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    window.BondhuEngine.ready.then(ok => {
+      if (!ok || !window.BondhuEngine.student) {
+        disp.textContent = 'অফলাইন প্রিভিউ';
+        return;
+      }
+      const me = window.BondhuEngine.student;
+      if (isStudent) {
+        document.getElementById('sbUserName').textContent = me.name;
+        document.getElementById('sbAvatarChar').textContent = me.name.slice(0, 1);
+        document.getElementById('homeGreeting').textContent = state.lang === 'bn' ? 'হ্যালো, ' + me.name : 'Hi, ' + me.name;
+      }
+      syncHandleUi(me.handle);
+    });
+  })();
   if (window.BondhuIntro && h === 'intro') window.BondhuIntro.play();
   document.getElementById('welcomeTour').onclick = () => window.BondhuIntro.play();
 })();

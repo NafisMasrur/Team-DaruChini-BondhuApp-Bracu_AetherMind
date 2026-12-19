@@ -13,9 +13,9 @@
   "page": 19,
   "language": "bn",
   "text": "1 থেকে 10 পর্যস্ত মৌলিক সংখ্যা কয়টি?",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "prime_count",
+  "answer_en": "4 primes: 2, 3, 5, 7"
  },
  {
   "chapter_no": 1,
@@ -58,9 +58,9 @@
   "page": 32,
   "language": "bn",
   "text": "যে সকল স্বাভাবিক সংখ্যা দ্বারা 346 এবং 556 কে ভাগ করলে প্রতিক্ষেত্রে 31 অবশিষ্ট থাকে, এদের সেট নির্ণয় করো।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "remainder_divisors",
+  "answer_en": "96219"
  },
  {
   "chapter_no": 2,
@@ -76,9 +76,9 @@
   "page": 33,
   "language": "bn",
   "text": "মনে করি, A = {3,5} এবং B= {2,4} 435 {3,5} x {2,4} = {(3, 2), (3,4), (5,9), (5,4)} “ RC {(3,2), (3,4), (5,2), (5, 4)} যখন A সেটের একটি উপাদান % ও 43 সেটের একটি উপাদান y এবং (x,y) 2 RW তবে লেখা হয় % Ry এবং পড়া হয় x,y এর সাথে অন্বিত (x is related to y) অর্থাৎ উপাদান x, উপাদান y এর সাথে R সম্পর্কযুক্ত। অন্যথায় x Ky লেখা হয় (x is not related to y).",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "hsc_math_inequality",
+  "answer_en": "x ∈ (3, 5) ⇔ {x ∈ ℝ : 3 < x < 5} (Open interval; Inf = 3, Sup = 5)"
  },
  {
   "chapter_no": 2,
@@ -148,9 +148,9 @@
   "page": 41,
   "language": "bn",
   "text": "A = {2,3,4} ও B = (1,2) হলে, (A x B) সেটের উপাদান সংখ্যা কয়টি?",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "hsc_math_inequality",
+  "answer_en": "x ∈ (1, 2) ⇔ {x ∈ ℝ : 1 < x < 2} (Open interval; Inf = 1, Sup = 2)"
  },
  {
   "chapter_no": 4,
@@ -166,9 +166,9 @@
   "page": 125,
   "language": "bn",
   "text": "সমকোণী ত্রিভুজের সৃষ্মকোণদ্বয় পরস্পর AAS | কাজ: প্রমাণ কর যে, ত্রিভুজের একটি বাহুকে বর্ধিত করলে যে বহিঃস্থ কোণ উৎপন্ন হয়, তা এর Fwy বিপরীত কোণ দুইটির প্রত্যেকটি অপেক্ষা বৃহত্তর | বাহু ও কোণের সর্বসমতা (Congruence of sides and angles) দুইটি রেখাংশের দৈর্ঘ্য সমান হলে রেখাংশ দুইটি সর্বসম। 4৮8",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide_applied",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 6,
@@ -247,9 +247,9 @@
   "page": 145,
   "language": "bn",
   "text": "সামান্তরিকের দুইটি কর্ণ ও এদের অন্তর্ভুক্ত একটি কোণ দেওয়া আছে। সামান্তরিকটি আঁকতে হবে। মনে করি, সামান্তরিকের কর্ণ দুইটি ৫ ও b এবং SHA USGS একটি কোণ Za দেওয়া আছে। সামান্তরিকটি আঁকতে হবে।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 7,
@@ -274,18 +274,18 @@
   "page": 155,
   "language": "bn",
   "text": "কোনো বৃত্তের AB এবং AC জ্যা দুইটি A বিন্দুগামী ব্যাসার্ধের সাথে সমান কোণ উৎপন্ন করে। প্রমাণ করো যে, 419 = AC!",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 8,
   "page": 156,
   "language": "bn",
   "text": "১২, কোনো বৃত্ত একটি সমকোণী ত্রিভুজের শীর্ষবিন্দুগুলো দিয়ে যায়। দেখাও যে, বৃত্তটির কেন্দ্র অতিভুজের মধ্যবিন্দু। দুইটি সমকেন্দ্রিক বৃত্তের একটির জ্যা AB অপর বৃত্তকে 0 ও D বিন্দুতে ছেদ করে। প্রমাণ করো যে, AC = BD 1 বৃত্তের দুইটি সমান জ্যা পরস্পরকে ছেদ করলে দেখাও যে, এদের একটির অংশদ্ধয় অপরটির অংশদ্বয়ের সমান। দেখাও যে, ব্যাসের দুই প্রান্ত থেকে তার বিপরীত দিকে দুইটি সমান জ্যা অঙ্কন করলে তারা সমান্তরাল হয়।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "construction_triangle",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 8,
@@ -293,8 +293,8 @@
   "language": "bn",
   "text": "কোনো বৃত্তের অধিচাপে অন্তর্লিখিত কোণ সুক্মকোণ। কাজ: প্রমাণ করো যে, কোনো বৃত্তের উপচাপে অন্তর্িখিত কোণ স্থুলকোণ | অনুশীলনী ৮.২",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "1681π/25 ≈ 211.24 (unit²)"
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 8,
@@ -302,8 +302,8 @@
   "language": "bn",
   "text": "দেখাও যে, Fox ট্রাপিজিয়ামের তির্যক বাহুদ্বয় পরস্পর সমান। চিত্রে, ০ বৃত্তের কেন্দ্র এবং 913 = 2.5 সে.মি, A",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "25π/4 ≈ 19.63 (unit²)"
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 8,
@@ -311,17 +311,17 @@
   "language": "bn",
   "text": "সমকোণ। প্রমাণ করতে হবে যে, A, B, C, D বিন্দু চারটি সমবৃত্ত। অঙ্কন: যেহেতু A, 13, C বিন্দু তিনটি সমরেখ নয়; সুতরাং বিন্দু তিনটি দিয়ে যায় এরূপ একটি ও কেবল একটি বৃত্ত আছে। মনে ০ করি, বৃত্তটি AD রেখাংশকে EF বিন্দুতে ছেদ করে। ০ 7 যোগ করি।",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "169π ≈ 530.93 (unit²)"
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 8,
   "page": 162,
   "language": "bn",
   "text": "ABCD চতুর্ভুজের বিপরীত কোণদ্বয় পরস্পর সম্পূরক । AC রেখা যদি 41341) এর ANISH হয়, তবে প্রমাণ করো যে, 130 =CD1",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 8,
@@ -329,26 +329,26 @@
   "language": "bn",
   "text": "এখন, APAO এবং APBO সমকোণী ব্রিভুজদ্বয়ে অতিভুজ PO = অতিভুজ PO এবং OA=OB [. একই বৃত্তের ব্যাসার্ধ] -, APAO ২ APBO [সমকোণী ত্রিভুজের অতিভুজ-বাহু সর্বসমতা] -. PA= PB (প্রমাণিত)",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "4π ≈ 12.57 (unit²)"
+  "type": "circle_theorem_angle",
+  "answer_en": "90°"
  },
  {
   "chapter_no": 8,
   "page": 166,
   "language": "bn",
   "text": "AB কোনো বৃত্তের ব্যাস এবং BC ব্যাসার্ধের সমান একটি জ্যা। যদি 4 ও C বিন্দুতে অঙ্কিত স্পর্শকদ্ধয় পরস্পর D বিন্দুতে মিলিত হয়, তবে প্রমাণ করো যে, ACD একটি সমবাহু ব্রিভুজ।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 8,
   "page": 167,
   "language": "bn",
   "text": "একটি বৃত্ত বা বৃত্তচাপ দেওয়া আছে, কেন্দ্র নির্ণয় করতে হবে। একটি বৃত্ত (চিত্র-১) বা বৃত্তচাপ (চিত্র-২) দেওয়া আছে, বৃত্তটির বা বৃত্তচাপটির কেন্দ্র নির্ণয় করতে হবে। অঙ্কন: প্রদত্ত বৃত্তে বা বৃত্তচাপে তিনটি বিন্দু A, Be C নিই। A, 13 ও B,C যোগ করি। AB ও BC জ্যা দুইটির ARISE! চিত্ত Baas Fao\" যথাক্রমে LF, GH রেখাংশ দুইটি টানি। মনে করি, তারা পরস্পর",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 8,
@@ -356,8 +356,8 @@
   "language": "bn",
   "text": "A, P এবং B, P যোগ করি। চু তাহলে, AP, BP উভয়েই facta স্পর্শক। প্রমাণ: এ, 0 ও 73, 0 যোগ করি। APB বৃত্তে PO ব্যাস। 47১40 = এক সমকোণ [... অর্ধবত্তস্থ কোণ সমকোণ]",
   "solved": true,
-  "type": "circle_numbers",
-  "answer_en": "73"
+  "type": "circle_theorem_angle",
+  "answer_en": "90°"
  },
  {
   "chapter_no": 8,
@@ -365,8 +365,8 @@
   "language": "bn",
   "text": "কোনো নির্দিষ্ট ব্রিভুজের পরিবৃত্ত আঁকতে হবে। মনে করি, ABC একটি ত্রিভুজ । এর পরিবৃত্ত আঁকতে হবে । অর্থাৎ, এমন একটি বৃত্ত আঁকতে হবে, যা ত্রিভুজের তিনটি শীর্ষবিন্দু A, B 4 ও CO বিন্দু দিয়ে যায়। অঙ্কন: >. ABS AC রেখাংশের ae সমদ্বিখণ্ডক যথাক্রমে EM ও FN রেখাংশ আঁকি 1 মনে করি, তারা পরস্পরকে O বিন্দুতে ছেদ করে। B তি",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "16π ≈ 50.27 (unit²)"
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 8,
@@ -437,8 +437,8 @@
   "language": "bn",
   "text": "কোনো স্থান থেকে একটি মিনারের দিকে 60 মিটার এগিয়ে আসলে মিনারের শীর্ষ বিন্দুর উন্নতি 45° থেকে 60° হয়। মিনারটির উচ্চতা নির্ণয় করো |",
   "solved": true,
-  "type": "height_distance",
-  "answer_en": "30√3 + 90 ≈ 141.96 m"
+  "type": "two_point_height",
+  "answer_en": "141.96 m"
  },
  {
   "chapter_no": 10,
@@ -490,9 +490,9 @@
   "page": 216,
   "language": "bn",
   "text": "দুইটি বর্গক্ষেত্রের বাহুর দৈর্ঘ্য যথাক্রমে ৫ মিটার এবং ॥ মিটার হলে, এদের ক্ষেত্রফলের অনুপাত কত?",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "mensuration",
+  "answer_en": "25 m²"
  },
  {
   "chapter_no": 11,
@@ -563,8 +563,8 @@
   "language": "bn",
   "text": "যদি কোনো বর্গক্ষেত্রের প্রত্যেক বাহুর পরিমাণ 10% বৃদ্ধি পায়, তবে তার ক্ষেত্রফল শতকরা কত বৃদ্ধি পাবে? সমাধান: মনে করি, বর্গক্ষেত্রের প্রত্যেক বাহুর দৈর্ঘ্য ৫ মিটার। সুতরাং, বর্ণক্ষেত্রটির ক্ষেত্রফল ৫2 বর্গমিটার। 10% বৃদ্ধি পেলে প্রত্যেক বাহুর দৈর্ঘ্য হয় (a + এর 10%) মিটার বা 1.100 মিটার।",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "100 (unit²)"
+  "type": "percent_scaling",
+  "answer_en": "21.00% increase"
  },
  {
   "chapter_no": 11,
@@ -661,27 +661,27 @@
   "page": 236,
   "language": "bn",
   "text": "5a — lly-8=0 দুই চলকবিশিষ্ট একটি সরল সমীকরণে বিদ্যমান চলক £ ও y এর সম্পর্ককে চিত্রের সাহায্যে প্রকাশ করা যায়। এই চিত্রকে এ সম্পর্কের লেখচিত্র বলে। এ জাতীয় সমীকরণের লেখচিত্রে অসংখ্য বিন্দু",
-  "solved": true,
-  "type": "algebraic_simplify",
-  "answer_en": "5a"
+  "solved": false,
+  "type": null,
+  "answer_en": null
  },
  {
   "chapter_no": 12,
   "page": 240,
   "language": "bn",
   "text": ".. সমাধান: (x, y) = (3,6) উদাহরণ",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "ordered_pair",
+  "answer_en": "x = 3, y = 6"
  },
  {
   "chapter_no": 12,
   "page": 241,
   "language": "bn",
   "text": "2, —5) মনে করি, XOX! ও YOY! যথাক্রমে £-অক্ষ ও %-অক্ষ এবং ০ Fry ছক কাগজের উভয় অক্ষ বরাবর ক্ষুদ্রতম বর্ণের প্রতি দুই বহুর দৈর্ঘ্কে একক ধরি। এখন, ছক কাগজে সমীকরণ (1) থেকে প্রাপ্ত (3, —4), (5 3), (—2, -2) বিন্দুগুলো স্থাপন করে এদের পরস্পর সংযুক্ত করি। লেখটি একটি সরলরেখা।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "hsc_math_line",
+  "answer_en": "m = -0.4"
  },
  {
   "chapter_no": 12,
@@ -823,9 +823,9 @@
   "page": 271,
   "language": "bn",
   "text": "ABC ত্রিভুজের AD ও BE মধ্যমাদ্বয় পরস্পর G বিন্দুতে ছেদ করেছে। ৫ বিন্দুর মধ্য দিয়ে অঙ্কিত DE এর সমান্তরাল রেখাংশ AC কে F বিন্দুতে ছেদ করে। প্রমাণ করো যে, AC = 6EF |",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 14,
@@ -850,18 +850,18 @@
   "page": 291,
   "language": "bn",
   "text": "AABC এর AB ও AC বাহুদ্বয়ের মধ্যবিন্দু যথাক্রমে এ ও Yi প্রমাণ কর যে, AAXY এর ক্ষেত্রফল = > ১4190 এর ক্ষেত্রফল ।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 15,
   "page": 291,
   "language": "bn",
   "text": "সামান্তরিক ABCD এর অভ্যন্তরে 7 যেকোনো একটি বিন্দু। প্রমাণ করো যে, APAB এর 1 ক্ষেত্রফল + APCD এর ক্ষেত্রফল = 2 (সামান্তরিকক্ষেত্র ত্র ABCD এর ক্ষেত্রফল)।",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "area_relation",
+  "answer_en": "1 (unit²)"
  },
  {
   "chapter_no": 15,
@@ -869,8 +869,8 @@
   "language": "bn",
   "text": "x একটি সমকোণী ত্রিভুজের দুইটি বাহু 12 ও 13 সে.মি.। অপর বাহুর দৈর্ঘ্য কত সে. মি. হলে ত্রিভুজটি আঁকা সম্ভব?",
   "solved": true,
-  "type": "pythagoras",
-  "answer_en": "√313 ≈ 17.69"
+  "type": "triangle_feasibility",
+  "answer_en": "1 < c < 25"
  },
  {
   "chapter_no": 16,
@@ -914,8 +914,8 @@
   "language": "bn",
   "text": "একটি আয়তাকার ঘরের দৈর্ঘ্য ea 2 গুণ। এর ক্ষেত্রফল 384 বর্গমিটার হলে, পরিসীমা ও কর্ণের দৈর্ঘ্য নির্ণয় করো। সমাধন; সনে কর আয়তাকার ঘরের প্রস্থ x মিটার। 3",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "√13 ≈ 3.61 (unit)"
+  "type": "word_quadratic",
+  "answer_en": "length 16√3 ≈ 27.71, width 8√3 ≈ 13.86 (unit)"
  },
  {
   "chapter_no": 16,
@@ -941,8 +941,8 @@
   "language": "bn",
   "text": "একটি আয়তক্ষেত্রের ক্ষেত্রফল 2000 বর্গমিটার । যদি এর দৈর্ঘ্য 10 মিটার কম হতো তাহলে এটি একটি বর্ণক্ষেত্র হতো। আয়তক্ষেত্রটির দৈর্ঘ্য ও প্রস্থ নির্ণয় করো |",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "20000 (unit²)"
+  "type": "word_quadratic",
+  "answer_en": "length 40, width 50 (unit)"
  },
  {
   "chapter_no": 16,
@@ -959,8 +959,8 @@
   "language": "bn",
   "text": "বর্গাকার একটি মাঠের ভিতরে চারদিকে 4 মিটার চওড়া একটি রাস্তা আছে। যদি রাস্তার ক্ষেত্রফল 1 হেক্টর হয়, তবে রাস্তা বাদে মাঠের ভিতরের ক্ষেত্রফল নির্ণয় করো | সমাধান: মনে করি, বর্গাকার মাঠের দৈর্ঘ্য ov মিটার।",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "1 (unit²)"
+  "type": "border_path",
+  "answer_en": "-48"
  },
  {
   "chapter_no": 16,
@@ -1040,8 +1040,8 @@
   "language": "bn",
   "text": "বৃত্তাংশের দৈর্ঘ্য মনে করি, 0 কেন্দ্রবিশিষ্ট বৃত্তের ব্যাসার্ধ? এবং AB = 5 বৃত্তচাপ কেন্দ্রে ৪০ কোণ উৎপন্ন করে।",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "25π ≈ 78.54 (unit²)"
+  "type": "circle_theorem_angle",
+  "answer_en": "90°"
  },
  {
   "chapter_no": 16,
@@ -1067,8 +1067,8 @@
   "language": "bn",
   "text": "একটি বৃত্তাকার মাঠের ব্যাস 124 মিটার। মাঠের সীমানা ঘেঁষে 6 মিটার চওড়া একটি রাস্তা আছে। রাস্তার ক্ষেত্রফল নির্ণয় করো। বা, 7? = 21.01 সেমি. (প্রায়) সমাধান: মনে করি, বৃত্তাকার মাঠের ব্যাসার্ধ ? এবং রাস্তাসহ বৃত্তাকার মাঠের ব্যাসার্ধ R. ্ r= 15 মিটার = 02 মিটার এবং R= (62 +",
   "solved": true,
-  "type": "mensuration_more",
-  "answer_en": "2016"
+  "type": "border_path",
+  "answer_en": "1716"
  },
  {
   "chapter_no": 16,
@@ -1076,17 +1076,17 @@
   "language": "bn",
   "text": "একটি বৃত্তের ব্যাসার্ধ 12 সে.মি. এবং বৃত্তচাপের দৈর্ঘ্য 14 সে.মি.। বৃত্তচাপটি কেন্দ্রে যে কোণ উৎপন্ন করে তা নির্ণয় করো | সমাধান: মনে করি, বৃত্তের ব্যাসার্ধ r = 12 সে.মি. বৃত্তচাপের দৈর্ঘ্য s 14 সে.মি. এবং কেন্দ্রে উৎপন্ন কোণের ডিগ্রি পরিমাণ 9 আমরা জানি, ও — 77 7180",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "144π ≈ 452.39 (unit²)"
+  "type": "circle_theorem_angle",
+  "answer_en": "90°"
  },
  {
   "chapter_no": 16,
   "page": 315,
   "language": "bn",
   "text": "একটি চাকার ব্যাস 4.5 মিটার। চাকাটি 360 মিটার পথ অতিক্রম করতে কত বার ঘুরবে? সমাধান: দেওয়া আছে, চাকার ব্যাস 4.5 মিটার । ... চাকাটির ব্যাসার্ধ? = = = 2.25 মিটার এবং পরিধি = arr মনে করি, চাকাটি 360 মিটার পথ অতিক্রম করতে 7, বার YA",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "wheel_revolutions",
+  "answer_en": "25.46 revolutions"
  },
  {
   "chapter_no": 16,
@@ -1104,7 +1104,7 @@
   "text": "একটি বৃত্তের ব্যাসার্ধ 14 সে.মি. একটি বর্ণের ক্ষেত্রফল উক্ত বৃত্তের ক্ষেত্রফলের সমান। বর্ণক্ষেত্রটির বাহুর দৈর্ঘ্য নির্ণয় করো |",
   "solved": true,
   "type": "mensuration",
-  "answer_en": "196π ≈ 615.75 (unit²)"
+  "answer_en": "196π ≈ 615.75 cm²"
  },
  {
   "chapter_no": 16,
@@ -1139,8 +1139,8 @@
   "language": "bn",
   "text": "একটি বৃত্তচাপ কেন্দ্রে 30০ কোণ উৎপন্ন করে। বৃত্তের ব্যাস 126 সে.মি. হলে চাপের দৈর্ঘ্য নির্ণয় করো |",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "22500π ≈ 70685.83 (unit²)"
+  "type": "circle_theorem_angle",
+  "answer_en": "90°"
  },
  {
   "chapter_no": 16,
@@ -1183,9 +1183,9 @@
   "page": 317,
   "language": "bn",
   "text": "একটি গাড়ির সামনের চাকার ব্যাস 98 সে.মি. এবং পিছনের চাকার ব্যাস 35 সে.মি.। ৪8 মিটার পথ যেতে সামনের চাকা পিছনের চাকা অপেক্ষা কত পূর্ণসংখ্যক বার বেশি ঘুরবে?",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "wheel_revolutions",
+  "answer_en": "15.59 revolutions"
  },
  {
   "chapter_no": 16,
@@ -1284,7 +1284,7 @@
   "text": "একটি আয়তাকার weet দৈর্ঘ্য 16 মিটার, প্রস্থ 12 মিটার ও উচ্চতা 4.5 মিটার। এর পৃষ্ঠতলের ক্ষেত্রফল, কর্ণের দৈর্ঘ্য ও আয়তন নির্ণয় করো | 8, একটি আয়তাকার ঘনবস্তর দৈর্ঘ্য, প্রস্থ ও উচ্চতার অনুপাত 21 : 16 : 12 এবং কর্ণের দৈর্ঘ্য 87 সে.মি. হলে, ঘনবন্তুটির তলের ক্ষেত্রফল নির্ণয় করো।",
   "solved": true,
   "type": "mensuration",
-  "answer_en": "20 (unit)"
+  "answer_en": "Area = 192 (unit²), Diagonal = 20 (unit)"
  },
  {
   "chapter_no": 16,
@@ -1300,9 +1300,9 @@
   "page": 324,
   "language": "bn",
   "text": "একটি সমবাহু ত্রিভুজের বাহুর দৈর্ঘ্য 6 সেমি. হলে, এর ক্ষেত্রফল কত বর্গ OAL?",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "mensuration",
+  "answer_en": "9√3 ≈ 15.59 cm²"
  },
  {
   "chapter_no": 16,
@@ -1345,27 +1345,27 @@
   "page": 19,
   "language": "en",
   "text": "How many primes are there from 1 to 10 ? 1)3 24 38)5 46",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "prime_count",
+  "answer_en": "4 primes: 2, 3, 5, 7"
  },
  {
   "chapter_no": 1,
   "page": 19,
   "language": "en",
   "text": "V10 Find two irrational numbers between 0.31 and 0.12. > an 1 Find a rational and an irrational number between —= and V2. V2 NO",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "number_between",
+  "answer_en": "√(2001922)/200 (irrational)"
  },
  {
   "chapter_no": 1,
   "page": 20,
   "language": "en",
   "text": "16. Mathematics Classes IX-X Prove that product of any two consecutive even integers is divisible by",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "consecutive_proof",
+  "answer_en": "Proved: sum divisible by 3"
  },
  {
   "chapter_no": 1,
@@ -1418,8 +1418,8 @@
   "language": "en",
   "text": "a) If a=0.2 and b = 0.3 , show that (a + D) is a rational number b) Without finding the square root, show that, ¥10 lies between 3 and",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "1/25 ≈ 0.04 (unit²)"
+  "type": "number_between",
+  "answer_en": "1/4 (rational)"
  },
  {
   "chapter_no": 2,
@@ -1507,9 +1507,9 @@
   "page": 44,
   "language": "en",
   "text": "a) If A and B are subsets of universal set U, use a Venn diagram to represent (AUB). b) If the sets of prime factors of 10 and 21 are A and B respectively, show that (A N B) is a null set c) If f(x) = x3 — 3x2 + 3x —1and f(a) = 0, find the value of a. d) Determine all subsets of the set A= {a,b,c} and then find the proper subsets.",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "subsets",
+  "answer_en": "7 proper subsets: ∅, {a}, {b}, {c}, {a, b}, {a, c}, {b, c}"
  },
  {
   "chapter_no": 4,
@@ -1598,8 +1598,8 @@
   "language": "en",
   "text": "The area of the floor of a rectangular room is 192 square metre. If the length of the floor is decreased by 4 metre and the breadth is increased by 4 metre, the area remains unchanged. Find the length and breadth of the floor.",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "16 (unit²)"
+  "type": "mensuration_inverse",
+  "answer_en": "length 48 (unit)"
  },
  {
   "chapter_no": 5,
@@ -1651,9 +1651,9 @@
   "page": 139,
   "language": "en",
   "text": "The line segment joining the mid-points of any two sides of a triangle is parallel to the third side and in length it is half. Special enunciation: Let ABC be a triangle. D and FE are respectively mid-points of the AB and AC. It is required to prove DE || BC and DE = 5BC. D E F Drawing: Join D and E and extend to F so that EF = DE. Draw astraight line segment from C to F. Proof: Step",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 6,
@@ -1669,18 +1669,18 @@
   "page": 141,
   "language": "en",
   "text": "it is to be proved that, PQ+ PR >QO+ RO Proof: Any two sides of a triangle are greater than the third one. In triangle APQB, PQ+ PB>QB Again in triangle ABOR, BR+ BO > RO - PQ+PB+BR+ BO>QB+ RO or, PQ+ PR+ BO>QO+0OB+ RO “PQ+PR>QO+ RO",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 6,
   "page": 142,
   "language": "en",
   "text": "2. The lengths of three sides of a triangle are given below. In which case it is possible to draw a triangle (the numbers are in unit of length)?",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 6,
@@ -1760,8 +1760,8 @@
   "language": "en",
   "text": "Prove that, Y,M,Z and N are N concyclic. The lengths of three sides of a triangle are 4cm, 5cm and6cm. Use this information to answer the following questions:",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "15√7/4 ≈ 9.92"
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 8,
@@ -1787,8 +1787,8 @@
   "language": "en",
   "text": "If cosec A—cot A= 3? what is the value of cosec A + cot A?",
   "solved": true,
-  "type": "trig_ratios_from_one",
-  "answer_en": "sinA = √10/10, cosA = 3√10/10, tanA = 1/3, secA = √10/3, cosecA = √10"
+  "type": "trig_conjugate",
+  "answer_en": "cosec a + cot a = 1/(3) = 1/3"
  },
  {
   "chapter_no": 9,
@@ -1822,9 +1822,9 @@
   "page": 211,
   "language": "en",
   "text": "If 2cos(A + B) = 1 = 2sin(A — B) and A, B are acute angles, show that A= 45°, B= 15°. If cos(A — B) = 1, 2sin(A + B) = V3 and A, B are acute angles, determine the values of A and B. cosA—sinA 3-1 cosA+sinA V341 If A and B are acute angles and cot(A+B) = 1, cot(A—B) = V3, determine the values of A and B. Solve: Show that, cos 3A = 4cos?.A — 3cos A, when A = 30°. Solve: sin 86 + cos 6 = 1, when 0° < 0 < 90°",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "ab_sumdiff",
+  "answer_en": "A = 0°, B = 0°"
  },
  {
   "chapter_no": 9,
@@ -1895,8 +1895,8 @@
   "language": "en",
   "text": "A man standing at a place on the bank of a river observesd that the angle of elevation of a tower exactly opposite to him on the other bank was 60°. Moving 32 metre back he observed that the angle of elevation of the tower was 30°. Find the height of the tower and the width of the river.",
   "solved": true,
-  "type": "height_distance",
-  "answer_en": "18.48 m"
+  "type": "two_point_height",
+  "answer_en": "27.71 m"
  },
  {
   "chapter_no": 10,
@@ -1958,8 +1958,8 @@
   "language": "en",
   "text": "a) Draw and label the angle of elevation from point P on the ground to point O above the ground. b) If the height of a pole is s times the length of its shadow, find the angle of elevation of the sun. c) A 3-meter ladder touches the top of a wall forming a 60° angle with the ground. Find the height of the wall.",
   "solved": true,
-  "type": "height_distance",
-  "answer_en": "1.5 m"
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 11,
@@ -2102,8 +2102,8 @@
   "language": "en",
   "text": "a) If the ratio of two numbers is 5:7 and their H.C.F. is 4, what is L.C.M. of the numbers? 2 2 b) If a = *and z # x show that, x,y and z are in continued proportion. c) If the mass of 1 cubic centimeter of wood is 700 mg, find the ratio of mass of the same volume of wood to that of water. y d) If x: y=3:4andy:z=2:3showthat[=% = 4 6°",
   "solved": true,
-  "type": "chem_percent",
-  "answer_en": "H 7.69%, C 92.31%"
+  "type": "proof_guide_applied",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 12,
@@ -2121,7 +2121,7 @@
   "text": "Solve by the method of elimination: 2e+y=8 3x —-2y=5 Note: To show the difference between the methods of substitution and elimination, same equations of example 2 have been taken in this example",
   "solved": true,
   "type": "simultaneous",
-  "answer_en": "No solution (the lines are parallel)"
+  "answer_en": "x = -11/3 ≈ -3.67, y = 8"
  },
  {
   "chapter_no": 12,
@@ -2147,8 +2147,8 @@
   "language": "en",
   "text": "Solve with the help of graphs: 3x —-y=3 da +y = 21",
   "solved": true,
-  "type": "simultaneous",
-  "answer_en": "No solution (the lines are parallel)"
+  "type": "graph_equation",
+  "answer_en": "Graph drawn (see figure)"
  },
  {
   "chapter_no": 12,
@@ -2164,9 +2164,9 @@
   "page": 261,
   "language": "en",
   "text": "Solve with the help of graphs: 3 — ot =8-—4r Solution: Given equation is 3 — se =8—4r 3 Let, y=3— 54 =8— 4x 3 and y = 8 — 4x... (2) Taking some values of x in equation (1), we find the corresponding values of y and make the adjoining table:",
-  "solved": true,
-  "type": "simultaneous",
-  "answer_en": "No solution (the lines are parallel)"
+  "solved": false,
+  "type": null,
+  "answer_en": null
  },
  {
   "chapter_no": 12,
@@ -2346,7 +2346,7 @@
   "text": "Mathematics Classes IX-X If the 16th term of an arithmetic series is —20, what will be the sum of the first 31 terms? The sum of the first n terms of the series 9+ 7+5-+--: is —144. Find the value of n. The sum of the first n terms of the series 2+4+6+8+--- is 2550. Find the value of n. If the sum of the first n terms of a series is n(n + 1), find the series.",
   "solved": true,
   "type": "series_more",
-  "answer_en": "620"
+  "answer_en": "-620"
  },
  {
   "chapter_no": 13,
@@ -2506,9 +2506,9 @@
   "page": 294,
   "language": "en",
   "text": "The medians AD and BE of the triangle ABC intersect each other at G. A line segment is drawn through G parallel to DE which intersects AC at F. Prove that AC = 6EF.",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 14,
@@ -2525,8 +2525,8 @@
   "language": "en",
   "text": "Prove that, AABC AB? AC? ~~ BO? ADEF DE?” DF? EF? BC 3 ap 3 and area of AABC is 3 square c m, then draw the triangle ADEF and find its area.",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "9√3/4 ≈ 3.90"
+  "type": "construction_steps",
+  "answer_en": "Construction steps are given below."
  },
  {
   "chapter_no": 14,
@@ -2578,9 +2578,9 @@
   "page": 309,
   "language": "en",
   "text": "a) Intriangle AABC, Eis drawn parallel to BC and intersects AB and AC at D and E respectively and if AB : AD = 2:1 show that, DE : BC = 1:2",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 15,
@@ -2615,8 +2615,8 @@
   "language": "en",
   "text": "QD is a median of the APQR. a) Inan equilateral triangle ABC, if AD | BC then, find the ratio AABD : AACD. b) Prove that, PQ? + QR? = 2(PD? + QD”) c) If PQ =QR= PR, then prove that, 4QD? = 3PQ?",
   "solved": true,
-  "type": "statistics",
-  "answer_en": "median 3"
+  "type": "proof_guide",
+  "answer_en": "Proof outline is given in the steps below."
  },
  {
   "chapter_no": 16,
@@ -2641,9 +2641,9 @@
   "page": 327,
   "language": "en",
   "text": "Area of Square Region: Let the length of each side of a square ABCD be a and diagonal d. The diagonal AC divides the square region into two equal triangular regions. ., Area of the square region ABCD = 2x area of 1 : AABC =2~x 50 a= a? = (length of a side)’ Observe that, the perimeter of the square region s = 4a and diagonal d = Va? + a? = V2a2 = V2a Area of a Parallelogram Region:",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "area_relation",
+  "answer_en": "4 (unit²)"
  },
  {
   "chapter_no": 16,
@@ -2652,7 +2652,7 @@
   "text": "Length of a rectangular room is = times of its breadth. If the area is 384 square metre, find the perimeter and length of the diagonal. Solution: Let breadth of the rectangular room is x metre. 3 3",
   "solved": true,
   "type": "mensuration",
-  "answer_en": "2√36865 ≈ 384.01 (unit)"
+  "answer_en": "Area = 768 (unit²), Perimeter = 772 (unit), Diagonal = 2√36865 ≈ 384.01 (unit)"
  },
  {
   "chapter_no": 16,
@@ -2686,9 +2686,9 @@
   "page": 328,
   "language": "en",
   "text": "= 2000 or, x? — 10x — 2000 = 0",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "equation_one_var",
+  "answer_en": "x = -200"
  },
  {
   "chapter_no": 16,
@@ -2778,7 +2778,7 @@
   "text": "The length of a rectangular region is twice its width. If its area is 512 sq. metre, determine its perimeter.",
   "solved": true,
   "type": "mensuration",
-  "answer_en": "1028 (unit)"
+  "answer_en": "Area = 1024 (unit²), Perimeter = 1028 (unit)"
  },
  {
   "chapter_no": 16,
@@ -2831,8 +2831,8 @@
   "language": "en",
   "text": "If the difference between the radius and circumference of a circle is 90 cm, find the radius of the circle. Solution: Let the radius of the circle be r. .. Diameter of the circler is 2r and circumference = 27r As per question, 27r — 2r = 90 or, 2r(7 —",
   "solved": true,
-  "type": "mensuration",
-  "answer_en": "180π ≈ 565.49 (unit)"
+  "type": "mensuration_inverse",
+  "answer_en": "radius 45/π ≈ 14.32 (unit)"
  },
  {
   "chapter_no": 16,
@@ -2895,7 +2895,7 @@
   "text": "The radius of a circle is 14 cm. The area of a square is equal to the area of the circle. Determine the length of the square.",
   "solved": true,
   "type": "mensuration",
-  "answer_en": "196π ≈ 615.75 (unit²)"
+  "answer_en": "196π ≈ 615.75 cm²"
  },
  {
   "chapter_no": 16,
@@ -2922,16 +2922,16 @@
   "text": "In the figure, ABCD is a rectangle whose length is 12 metre the breadth is 10 metre. and DAE is a circular segment. Determine the length of the arc DE and the area of the whole region.",
   "solved": true,
   "type": "mensuration",
-  "answer_en": "120 (unit²)"
+  "answer_en": "120 m²"
  },
  {
   "chapter_no": 16,
   "page": 344,
   "language": "en",
   "text": "Determine the area of the dark marked region with the help of the information given below : He | 10 om a oS | 12cm 8m NG | 10cm = 4m 7 \\ 12cm Solids Rectangular solid The region surrounded by three pairs of parallel rectangular planes or surfaces is known as rectangular solid. Let, ABCDEFGH is a rectangular solid, whose length AB = a, and breadth BC = band height AH =c.",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "mensuration",
+  "answer_en": "120 (unit²)"
  },
  {
   "chapter_no": 16,
@@ -2983,9 +2983,9 @@
   "page": 347,
   "language": "en",
   "text": "If the height of a right circular cylinder is 10 cm and radius of the base is 7 cm, determine its volume and the area of the whole surface.",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "mensuration",
+  "answer_en": "Volume = 490π ≈ 1539.38 cm³, Total surface area = 238π ≈ 747.70 cm²"
  },
  {
   "chapter_no": 16,
@@ -3028,9 +3028,9 @@
   "page": 349,
   "language": "en",
   "text": "The length of a rectangle is 12 cm and width 5 cm. Determine the area of its whole surface and the volume of the solid that is formed by revolving the rectangle around its greater side.",
-  "solved": false,
-  "type": null,
-  "answer_en": null
+  "solved": true,
+  "type": "mensuration",
+  "answer_en": "60 cm²"
  },
  {
   "chapter_no": 16,
@@ -3056,8 +3056,8 @@
   "language": "en",
   "text": "The figure is composed of a square and a circular E segment. a) Determine the length of the diagonal and 4 30° D perimeter of the square. 12 b) Find the total area of the whole region. + + c) Ifa regular hexagon having sides equal to the length of the square is inscribed in a circle, then | c determine the area of the unoccupied region of the circle.",
   "solved": true,
-  "type": "mensuration_more",
-  "answer_en": "24√3 ≈ 41.57"
+  "type": "area_relation",
+  "answer_en": "8 (unit²)"
  },
  {
   "chapter_no": 16,
@@ -3074,8 +3074,8 @@
   "language": "en",
   "text": "The length of the side of an equilateral triangle is 6 cm. What is its area (c.m?)? (a) 3v3 (b) 4V3 (c) 6V3 (d) 9V3 If the length of each side of a square is a and diagonal is d, then: (i) Its area is a? square units (ii) Perimeter is 2ad units (iti) d= V2a Which of the following is true? (a) 2 and ti (b) ¢ and wiz (c) i and ii (d) i, 7 and wiz",
   "solved": true,
-  "type": "phy_number_system",
-  "answer_en": "(A)_2 = (10)_10"
+  "type": "area_relation",
+  "answer_en": "12 (unit²)"
  },
  {
   "chapter_no": 16,

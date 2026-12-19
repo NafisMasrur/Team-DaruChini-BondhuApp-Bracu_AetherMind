@@ -45,4 +45,10 @@ def feature_status():
 
 @app.get("/health", tags=["meta"])
 def health():
-    return {"ok": True, **llm.provider_status()}
+    from .ai_config import ai_config
+    return {
+        "ok": True,
+        **llm.provider_status(),
+        "ai_helper": ai_config.enabled,
+        "ai_model": ai_config.model if ai_config.enabled else None,
+    }

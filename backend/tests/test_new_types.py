@@ -70,7 +70,7 @@ CASES = [
     ('Find the median of 3, 9, 1, 7, 5, 11', 'median 6'),
     ('সমকোণী ত্রিভুজের দুই বাহু ৯ সেমি ও ১২ সেমি হলে অতিভুজ কত?', '15'),
     ('Find the sum of interior angles of a hexagon', 'sum 720°, each interior 120°, each exterior 60°'),
-    ('A rectangle is 12 m long and 5 m wide. Find its area.', '60 (unit²)'),
+    ('A rectangle is 12 m long and 5 m wide. Find its area.', '60 m²'),
     ('log_2 64 er man koto', '6'),
     ('Find the 20th term of 3 + 7 + 11 + ...', '79'),
     ('2:3 = x:12 hole x koto', 'x = 8'),

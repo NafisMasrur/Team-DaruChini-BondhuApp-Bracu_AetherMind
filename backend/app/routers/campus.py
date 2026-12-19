@@ -24,6 +24,7 @@ from ..bdtime import BD, today as bd_today
 from ..campus_models import (Attendance, Campus, CampusExam, CampusSection, CampusSitting, CampusStaff,
                              Enrollment, Intervention, RecoveryCredit, SectionTeacher)
 from ..config import settings
+from ..handles import handle_for
 from ..db import get_db
 from ..models import User
 
@@ -364,7 +365,7 @@ def mine(user: User = Depends(current_user), db: Session = Depends(get_db)):
                         klass=s.klass if s else '', group=s.group if s else '', section=s.section if s else '',
                         requested_at=m.requested_at, decision_note=m.decision_note if m.status == 'rejected' else ''))
     return {'institutions': out, 'personal_learning': user.plan in PAID_PLANS, 'billing_connected': False,
-            'help': credits(db, user), 'user': dict(id=user.id, name=user.name, phone=user.phone, plan=user.plan)}
+            'help': credits(db, user), 'user': dict(id=user.id, name=user.name, handle=handle_for(db, user), phone=user.phone, plan=user.plan)}
 
 
 @router.post('', status_code=201)

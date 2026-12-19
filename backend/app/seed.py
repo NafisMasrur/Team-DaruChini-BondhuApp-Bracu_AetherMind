@@ -16,8 +16,15 @@ from .models import NctbChunk, Question, Topic
 DATA = Path(__file__).resolve().parent.parent / "data"
 # nctb_math_*.json: passages OCR'd from the NCTB Math 9-10 books (Bangla and English versions), with printed page numbers.
 # nctb_demo.json: short notes for the other subjects, written by the team, until those books are added.
-PASSAGE_FILES = ["nctb_math_bn.json", "nctb_math_en.json", "nctb_physics_bn.json", "nctb_physics_en.json",
-                 "nctb_chemistry_bn.json", "nctb_chemistry_en.json", "nctb_demo.json"]
+PASSAGE_FILES = [
+    "nctb_math_bn.json", "nctb_math_en.json",
+    "nctb_physics_bn.json", "nctb_physics_en.json",
+    "nctb_chemistry_bn.json", "nctb_chemistry_en.json",
+    "nctb_demo.json",
+    "hsc_physics_1_bn.json", "hsc_physics_2_bn.json",
+    "hsc_chemistry_1_bn.json", "hsc_chemistry_2_bn.json",
+    "hsc_higher_math_1_bn.json", "hsc_higher_math_2_bn.json",
+]
 
 
 def load(embed: bool = False) -> dict:
@@ -33,7 +40,9 @@ def load(embed: bool = False) -> dict:
             if not path.exists():
                 continue
             for c in json.loads(path.read_text("utf-8")):
-                if (c["chapter"], c.get("page"), c["text"][:80]) not in existing:
+                key = (c["chapter"], c.get("page"), c["text"][:80])
+                if key not in existing:
+                    existing.add(key)
                     db.add(NctbChunk(**c))
         hsc_books.seed_hsc_chunks(db)
         db.commit()

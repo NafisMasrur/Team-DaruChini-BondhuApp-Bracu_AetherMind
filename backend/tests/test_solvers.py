@@ -40,9 +40,9 @@ CASES = [
     ("A right triangle has hypotenuse 13 and one side 5. Find the other side.", "pythagoras", "12"),
     ("Find the sum of interior angles of an 8-sided polygon", "polygon_angles", "sum 1080°, each interior 135°, each exterior 45°"),
     ("প্রতিটি বহিঃকোণ ৪০° হলে বহুভুজের বাহু কয়টি?", "polygon_angles", "9 sides"),
-    ("একটি বেলনের ব্যাসার্ধ ৭ সেমি ও উচ্চতা ১০ সেমি হলে আয়তন কত?", "mensuration", "700π ≈ 2199.11 (unit³)"),
+    ("একটি বেলনের ব্যাসার্ধ ৭ সেমি ও উচ্চতা ১০ সেমি হলে আয়তন কত?", "mensuration", "490π ≈ 1539.38 cm³"),
     ("Find the area of a triangle with sides 13, 14 and 15 cm", "mensuration", "84"),
-    ("A cone has radius 3 cm and height 4 cm. Find its total surface area.", "mensuration", "24π ≈ 75.40 (unit²)"),
+    ("A cone has radius 3 cm and height 4 cm. Find its total surface area.", "mensuration", "24π ≈ 75.40 cm²"),
     ("Find the mean, median and mode of 5, 8, 3, 8, 10, 7", "statistics", "mean 6.83, median 7.5, mode 8"),
     ("শ্রেণি 31-40, 41-50, 51-60, 61-70 গণসংখ্যা 4, 10, 6, 2 হলে গড় ও মধ্যক নির্ণয় কর", "statistics", "mean 48.23, median 48"),  # book rule: L = lower limit 41 (NCTB ch 17, ex 12)
 ]

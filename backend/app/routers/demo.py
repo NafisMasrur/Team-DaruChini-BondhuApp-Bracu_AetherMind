@@ -5,21 +5,25 @@ Designed for fast, clutter-free browsing across 1,000+ school students (Class ->
 filtered teachers (Institutional / Private Tutor / Both), and 1-click Quick Start scenarios.
 """
 import os
+import threading
 from collections import defaultdict
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from .. import search
 from ..auth import make_token
 from ..campus_models import Campus, CampusSection, CampusStaff, Enrollment, SectionTeacher
-from ..db import get_db
+from ..db import engine, get_db
 from ..models import User
-from ..teacher_models import TeacherInviteCode, TeacherProfile, TeacherStudentConnection
+from ..teacher_models import TeacherProfile, TeacherStudentConnection
 from .teacher_auth import ensure_student_code
 
 router = APIRouter(prefix="/api/demo", tags=["demo centre"])
+_RESET_LOCK = threading.Lock()
 
 
 def _require_demo_mode():
@@ -40,11 +44,7 @@ def list_demo_accounts(_: None = Depends(_require_demo_mode), db: Session = Depe
         )
     ]
 
-    # 2. Teachers with teacher_type, batch codes, and institution affiliations
-    codes_by_t = defaultdict(list)
-    for ic in db.scalars(select(TeacherInviteCode).where(TeacherInviteCode.active.is_(True))):
-        codes_by_t[ic.teacher_id].append(ic.code)
-
+    # 2. Teachers and institution affiliations
     teachers = []
     for tp, u in db.execute(select(TeacherProfile, User).join(User, User.id == TeacherProfile.user_id).order_by(User.id)):
         staff_camps = [
@@ -74,7 +74,6 @@ def list_demo_accounts(_: None = Depends(_require_demo_mode), db: Session = Depe
                 "plan": tp.plan,
                 "private_students": priv_count,
                 "institutions": staff_camps,
-                "invite_codes": codes_by_t.get(u.id, [])[:2],
             }
         )
 
@@ -225,3 +224,46 @@ def issue_demo_token(body: DemoTokenIn, _: None = Depends(_require_demo_mode), d
     if not u:
         raise HTTPException(404, "Demo user not found")
     return {"token": make_token(u), "user_id": u.id, "name": u.name, "phone": u.phone}
+
+
+@router.get("/status")
+def demo_status(_: None = Depends(_require_demo_mode)):
+    """Lightweight check used by local demo portals to decide whether to show the 1-click Reset Demo button."""
+    return {"demo": True, "can_reset": engine.url.drivername.startswith("sqlite") and bool(engine.url.database)}
+
+
+@router.post("/reset")
+def reset_demo_state(_: None = Depends(_require_demo_mode)):
+    """Reset the local demo SQLite database back to the clean Demo Day baseline while preserving all SSC/HSC textbooks."""
+    if not engine.url.drivername.startswith("sqlite") or not engine.url.database or engine.url.database == ":memory:":
+        raise HTTPException(400, "Demo reset is only supported on the local SQLite demo database.")
+    db_path = Path(engine.url.database)
+    if not db_path.is_absolute():
+        # Relative sqlite:///./bondhu.db resolves against current working directory (backend/)
+        db_path = db_path.resolve()
+        if not db_path.exists():
+            db_path = (Path(__file__).resolve().parents[2] / engine.url.database).resolve()
+    from tools import demo_lean  # noqa: E402
+
+    with _RESET_LOCK:
+        engine.dispose()
+        try:
+            meta = demo_lean.reset_lean(db_path)
+        except Exception as exc:
+            raise HTTPException(500, f"Demo reset failed: {exc}") from exc
+        finally:
+            engine.dispose()
+            search._index = None
+    return {
+        "ok": True,
+        "message_bn": "ডেমো সফলভাবে আগের অবস্থায় রিসেট হয়েছে!",
+        "message_en": "Demo has been reset to its clean starting state!",
+        "built_at": meta.get("built_at"),
+        "live_exam": meta.get("live_exam"),
+        "live_exam_title": meta.get("live_exam_title"),
+        "tasnim_sittings": meta.get("tasnim_sittings", 0),
+        "open_exams": meta.get("open_exams", 1),
+        "simulated_sittings": meta.get("simulated_sittings", 0),
+        "story_students": meta.get("story_students", 50),
+        "textbook_chunks": meta.get("textbook_chunks", 0),
+    }

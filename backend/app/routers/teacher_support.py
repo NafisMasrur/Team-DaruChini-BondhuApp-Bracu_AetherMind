@@ -15,6 +15,7 @@ from ..academic_models import Notification
 from ..auth import current_user
 from ..db import get_db
 from ..models import User
+from ..handles import handle_for
 from ..teacher_models import (
     BatchMembership,
     TeacherAssignment,
@@ -295,6 +296,7 @@ def student_academic_profile(
             "id": student.id,
             "name": student.name,
             "student_code": student.student_code,
+            "student_handle": handle_for(db, student),
             "klass": student.klass,
             "group": student.group,
             "connected_subjects": conn.subjects,

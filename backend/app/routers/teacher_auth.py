@@ -1,4 +1,4 @@
-"""Teacher registration, independent workspaces, Bondhu IDs, secret invitation codes,
+"""Teacher registration, independent workspaces, Bondhu usernames,
 bidirectional student-teacher connections, private batches, and institutional invitations.
 """
 import secrets
@@ -11,9 +11,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from .. import entitlements
+from .. import entitlements, handles
 from ..academic_models import Notification
-from ..auth import check_pin, current_user, hash_pin, make_token, normalize_phone
+from ..auth import check_pin, current_user, hash_pin, make_token, normalize_phone, optional_user
 from ..campus_models import Campus, CampusSection, CampusStaff, Enrollment, SectionTeacher
 from ..db import get_db
 from ..models import User
@@ -22,7 +22,6 @@ from ..teacher_models import (
     BatchMembership,
     InstitutionTeacherInvite,
     TeacherBatch,
-    TeacherInviteCode,
     TeacherProfile,
     TeacherStudentConnection,
 )
@@ -30,7 +29,7 @@ from ..teacher_models import (
 router = APIRouter(tags=["teacher ecosystem"])
 
 _ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-_CODE_ATTEMPTS: dict[int, list[float]] = defaultdict(list)
+_HANDLE_ATTEMPTS: dict[int, list[float]] = defaultdict(list)
 
 
 def _rand_code(prefix: str, length: int = 6) -> str:
@@ -55,14 +54,6 @@ def _new_teacher_code(db: Session) -> str:
         if not db.scalar(select(TeacherProfile.id).where(TeacherProfile.teacher_code == code)):
             return code
     raise HTTPException(500, "Could not allocate teacher code")
-
-
-def _new_invite_code(db: Session, prefix: str = "TCH-") -> str:
-    for _ in range(12):
-        code = _rand_code(prefix, 8)
-        if not db.scalar(select(TeacherInviteCode.id).where(TeacherInviteCode.code == code)):
-            return code
-    raise HTTPException(500, "Could not allocate invite code")
 
 
 def _audit(db: Session, actor_id: int, action: str, target_type: str = "", target_id: int | None = None, detail: dict | None = None):
@@ -137,6 +128,7 @@ def _teacher_payload(db: Session, user: User, tp: TeacherProfile) -> dict:
         "phone": user.phone,
         "language": user.language,
         "teacher_code": tp.teacher_code,
+        "teacher_handle": handles.handle_for(db, user),
         "teacher_type": tp.teacher_type or "individual",
         "email": tp.email,
         "subjects": tp.subjects,
@@ -167,6 +159,7 @@ class TeacherRegisterIn(TeachingContext):
     name: str = Field(min_length=2, max_length=80)
     phone: str = Field(min_length=10, max_length=20)
     pin: str = Field(min_length=4, max_length=6)
+    handle: str = Field(default="", max_length=48)
     teacher_type: Literal["individual", "institutional", "both"] = "individual"
     email: str = Field(default="", max_length=120)
     subjects: list[str] = Field(default_factory=list, max_length=12)
@@ -182,6 +175,7 @@ class TeacherRegisterIn(TeachingContext):
 
 
 class TeacherActivateIn(TeachingContext):
+    handle: str = Field(default="", max_length=48)
     teacher_type: Literal["individual", "institutional", "both"] = "individual"
     email: str = Field(default="", max_length=120)
     subjects: list[str] = Field(default_factory=list, max_length=12)
@@ -257,6 +251,13 @@ def register_teacher(body: TeacherRegisterIn, db: Session = Depends(get_db)):
     phone = normalize_phone(body.phone)
     if db.scalar(select(User).where(User.phone == phone)):
         raise HTTPException(409, "This number already has a Bondhu account. Sign in and activate your teacher profile.")
+    custom_handle = body.handle.strip()
+    if custom_handle:
+        st = handles.check_availability(db, custom_handle)
+        if not st["valid"]:
+            raise HTTPException(422, "Invalid username")
+        if not st["available"]:
+            raise HTTPException(409, "Username already taken")
     user = User(
         phone=phone,
         pin_hash=hash_pin(body.pin),
@@ -289,15 +290,31 @@ def register_teacher(body: TeacherRegisterIn, db: Session = Depends(get_db)):
     db.add(tp)
     _join_at_signup(db, user, body)
     _audit(db, user.id, "teacher_registered", "teacher_profile", user.id, {"teacher_code": tp.teacher_code})
-    db.commit()
+    if custom_handle:
+        try:
+            handles.rename(db, user, custom_handle)
+        except HTTPException:
+            db.rollback()
+            raise
+    else:
+        db.commit()
     return {"token": make_token(user), "teacher": _teacher_payload(db, user, tp)}
 
 
 @router.post("/teacher/activate", status_code=status.HTTP_201_CREATED)
 def activate_teacher(body: TeacherActivateIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Existing Bondhu users activate a TeacherProfile on the same account without creating duplicates."""
+    custom_handle = body.handle.strip()
+    if custom_handle:
+        st = handles.check_availability(db, custom_handle, current_user_id=user.id)
+        if not st["valid"]:
+            raise HTTPException(422, "Invalid username")
+        if not st["available"]:
+            raise HTTPException(409, "Username already taken")
     existing = db.scalar(select(TeacherProfile).where(TeacherProfile.user_id == user.id))
     if existing:
+        if custom_handle:
+            handles.rename(db, user, custom_handle)
         return {"teacher": _teacher_payload(db, user, existing)}
     ensure_student_code(db, user)
     tp = TeacherProfile(
@@ -320,7 +337,14 @@ def activate_teacher(body: TeacherActivateIn, user: User = Depends(current_user)
     db.add(tp)
     _join_at_signup(db, user, body)
     _audit(db, user.id, "teacher_activated", "teacher_profile", user.id, {"teacher_code": tp.teacher_code})
-    db.commit()
+    if custom_handle:
+        try:
+            handles.rename(db, user, custom_handle)
+        except HTTPException:
+            db.rollback()
+            raise
+    else:
+        db.commit()
     return {"teacher": _teacher_payload(db, user, tp)}
 
 
@@ -396,14 +420,6 @@ def list_batches(include_archived: bool = False, ctx: tuple[User, TeacherProfile
                 .where(BatchMembership.batch_id == b.id, BatchMembership.status == "active")
             )
         )
-        codes = list(
-            db.scalars(
-                select(TeacherInviteCode).where(
-                    TeacherInviteCode.batch_id == b.id,
-                    TeacherInviteCode.active.is_(True),
-                )
-            )
-        )
         out.append(
             {
                 "id": b.id,
@@ -416,7 +432,6 @@ def list_batches(include_archived: bool = False, ctx: tuple[User, TeacherProfile
                 "created_at": b.created_at,
                 "student_count": len(mems),
                 "students": [{"id": u.id, "name": u.name, "klass": u.klass, "student_code": u.student_code} for _, u in mems],
-                "invite_codes": [{"id": c.id, "code": c.code, "uses_count": c.uses_count, "max_uses": c.max_uses, "expires_at": c.expires_at} for c in codes],
             }
         )
     return {"batches": out}
@@ -435,20 +450,8 @@ def create_batch(body: BatchIn, ctx: tuple[User, TeacherProfile] = Depends(requi
         created_at=time.time(),
     )
     db.add(b)
-    db.flush()
-    code = TeacherInviteCode(
-        teacher_id=user.id,
-        batch_id=b.id,
-        code=_new_invite_code(db, "BAT-"),
-        kind="batch",
-        subjects=[body.subject.strip()] if body.subject.strip() else [],
-        max_uses=50,
-        expires_at=time.time() + 30 * 86400,
-        created_at=time.time(),
-    )
-    db.add(code)
     db.commit()
-    return {"id": b.id, "name": b.name, "invite_code": code.code}
+    return {"id": b.id, "name": b.name}
 
 
 @router.patch("/teacher/batches/{batch_id}")
@@ -503,18 +506,71 @@ def remove_batch_member(batch_id: int, student_id: int, ctx: tuple[User, Teacher
     return {"ok": True}
 
 
-# ---------------------------------------------------------------- invite codes & connections
+# ---------------------------------------------------------------- public handles and private connections
 
-class InviteCodeIn(BaseModel):
-    kind: Literal["teacher", "batch"] = "teacher"
-    batch_id: int | None = None
-    subjects: list[str] = Field(default_factory=list)
-    max_uses: int = Field(default=1, ge=1, le=500)
-    expires_in_days: int = Field(default=14, ge=1, le=365)
+class HandleIn(BaseModel):
+    handle: str = Field(min_length=1, max_length=64)
+
+
+class LookupIn(HandleIn):
+    role: Literal["teacher", "student"]
+
+
+def _limit_lookup(uid: int):
+    now = time.monotonic()
+    recent = [t for t in _HANDLE_ATTEMPTS[uid] if now - t < 60]
+    if len(recent) >= 30:
+        raise HTTPException(429, "Too many username searches. Please wait a minute.")
+    _HANDLE_ATTEMPTS[uid] = recent + [now]
+
+
+@router.get("/handles/check")
+def check_handle_available(
+    handle: str = Query(default="", max_length=48),
+    user: User | None = Depends(optional_user),
+    db: Session = Depends(get_db),
+):
+    """Instant availability check while setting or customizing a unique @ID (never reveals owner)."""
+    return handles.check_availability(db, handle, current_user_id=user.id if user else None)
+
+
+@router.patch("/me/handle")
+def update_handle(body: HandleIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return {"handle": handles.rename(db, user, body.handle)}
+
+
+def _target(db: Session, user: User, value: str, expected_id: int | None = None):
+    _limit_lookup(user.id)
+    target = handles.resolve(db, value, expected_id)
+    if target.id == user.id:
+        raise HTTPException(400, "Cannot connect to your own account")
+    return target
+
+
+def _teacher_for(db: Session, target: User):
+    profile = db.scalar(select(TeacherProfile).where(TeacherProfile.user_id == target.id))
+    if not profile:
+        raise HTTPException(404, "Teacher username not found")
+    return profile
+
+
+@router.post("/connections/lookup")
+def lookup_handle(body: LookupIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Only a full handle can preview a name. No public student directory."""
+    if body.role == "student":
+        require_teacher(user, db)
+    target = _target(db, user, body.handle)
+    payload = {"name": target.name, "handle": "@" + handles.normalize_handle(body.handle),
+               "user_id": target.id}
+    if body.role == "teacher":
+        payload["subjects"] = _teacher_for(db, target).subjects
+    return payload
 
 
 class InviteStudentIn(BaseModel):
-    student_code: str = Field(min_length=6, max_length=24)
+    student_handle: str = Field(default="", max_length=64)
+    expected_user_id: int | None = None
+    student_code: str = Field(default="", max_length=24)  # legacy permanent student ID
     subjects: list[str] = Field(min_length=1, max_length=12)
     batch_id: int | None = None
     note: str = Field(default="", max_length=300)
@@ -527,72 +583,20 @@ class DecideIn(BaseModel):
     guardian_consent: bool = True
 
 
-@router.get("/teacher/invite-codes")
-def list_invite_codes(ctx: tuple[User, TeacherProfile] = Depends(require_teacher), db: Session = Depends(get_db)):
-    user, _ = ctx
-    rows = list(db.scalars(select(TeacherInviteCode).where(TeacherInviteCode.teacher_id == user.id).order_by(TeacherInviteCode.id.desc())))
-    return {
-        "codes": [
-            {
-                "id": c.id,
-                "code": c.code,
-                "kind": c.kind,
-                "batch_id": c.batch_id,
-                "subjects": c.subjects,
-                "max_uses": c.max_uses,
-                "uses_count": c.uses_count,
-                "expires_at": c.expires_at,
-                "active": c.active,
-            }
-            for c in rows
-        ]
-    }
-
-
-@router.post("/teacher/invite-codes", status_code=status.HTTP_201_CREATED)
-def create_invite_code(body: InviteCodeIn, ctx: tuple[User, TeacherProfile] = Depends(require_teacher), db: Session = Depends(get_db)):
-    user, _ = ctx
-    if body.batch_id is not None:
-        b = db.get(TeacherBatch, body.batch_id)
-        if not b or b.teacher_id != user.id:
-            raise HTTPException(404, "Batch not found")
-    c = TeacherInviteCode(
-        teacher_id=user.id,
-        batch_id=body.batch_id,
-        code=_new_invite_code(db, "BAT-" if body.batch_id else "TCH-"),
-        kind="batch" if body.batch_id else body.kind,
-        subjects=body.subjects,
-        max_uses=body.max_uses,
-        expires_at=time.time() + body.expires_in_days * 86400,
-        active=True,
-        created_at=time.time(),
-    )
-    db.add(c)
-    db.commit()
-    return {"id": c.id, "code": c.code, "expires_at": c.expires_at, "max_uses": c.max_uses}
-
-
-@router.delete("/teacher/invite-codes/{code_id}")
-def revoke_invite_code(code_id: int, ctx: tuple[User, TeacherProfile] = Depends(require_teacher), db: Session = Depends(get_db)):
-    user, _ = ctx
-    c = db.get(TeacherInviteCode, code_id)
-    if not c or c.teacher_id != user.id:
-        raise HTTPException(404, "Invite code not found")
-    c.active = False
-    db.commit()
-    return {"ok": True}
-
-
 @router.post("/teacher/invite-student", status_code=status.HTTP_201_CREATED)
 def teacher_invites_student(body: InviteStudentIn, ctx: tuple[User, TeacherProfile] = Depends(require_teacher), db: Session = Depends(get_db)):
-    """METHOD A: Teacher enters the student's shared Bondhu Student Code (BND-STU-XXXXXX)."""
     user, tp = ctx
-    code = body.student_code.strip().upper()
-    student = db.scalar(select(User).where(User.student_code == code))
-    if not student:
-        raise HTTPException(404, "No student found with that Bondhu Student ID")
-    if student.id == user.id:
-        raise HTTPException(400, "Cannot connect to your own account")
+    if body.student_handle:
+        student = _target(db, user, body.student_handle, body.expected_user_id)
+    elif body.student_code:
+        _limit_lookup(user.id)
+        student = db.scalar(select(User).where(User.student_code == body.student_code.strip().upper()))
+        if not student:
+            raise HTTPException(404, "No student found with that Bondhu Student ID")
+        if student.id == user.id:
+            raise HTTPException(400, "Cannot connect to your own account")
+    else:
+        raise HTTPException(422, "Invalid username")
 
     active_count = db.scalar(
         select(func.count(TeacherStudentConnection.id)).where(
@@ -606,7 +610,7 @@ def teacher_invites_student(body: InviteStudentIn, ctx: tuple[User, TeacherProfi
 
     if body.batch_id is not None:
         b = db.get(TeacherBatch, body.batch_id)
-        if not b or b.teacher_id != user.id:
+        if not b or b.teacher_id != user.id or b.archived:
             raise HTTPException(404, "Batch not found")
 
     existing = db.scalar(
@@ -621,6 +625,9 @@ def teacher_invites_student(body: InviteStudentIn, ctx: tuple[User, TeacherProfi
         if existing.status in ("pending_student", "pending_teacher"):
             raise HTTPException(409, "A connection invitation is already pending")
         existing.status = "pending_student"
+        existing.invite_code_id = None
+        existing.sharing_prefs = dict(subject_perf=True, personal_mock=False, personal_practice=False,
+                                      institutional_results=False)
         existing.subjects = body.subjects
         existing.pending_batch_id = body.batch_id
         existing.note = body.note.strip()
@@ -673,6 +680,7 @@ def list_teacher_connections(ctx: tuple[User, TeacherProfile] = Depends(require_
             .where(TeacherBatch.teacher_id == user.id, BatchMembership.status == "active")
         )
     )
+    usernames = handles.handles_for(db, (s for _, s in rows))
     student_batches: dict[int, list[dict]] = defaultdict(list)
     for bm, tb in batch_rows:
         student_batches[bm.student_id].append({"id": tb.id, "name": tb.name, "subject": tb.subject})
@@ -684,6 +692,8 @@ def list_teacher_connections(ctx: tuple[User, TeacherProfile] = Depends(require_
                 "student_id": s.id,
                 "student_name": s.name,
                 "student_code": ensure_student_code(db, s),
+                "student_handle": usernames[s.id],
+                "pending_batch_id": c.pending_batch_id,
                 "klass": s.klass,
                 "group": s.group,
                 "subjects": c.subjects,
@@ -700,6 +710,39 @@ def list_teacher_connections(ctx: tuple[User, TeacherProfile] = Depends(require_
     }
 
 
+def _activate(db: Session, c: TeacherStudentConnection, batch_id: int | None):
+    teacher = db.scalar(select(TeacherProfile).where(TeacherProfile.user_id == c.teacher_id).with_for_update())
+    if not teacher:
+        raise HTTPException(404, "Teacher not found")
+    count = db.scalar(select(func.count(TeacherStudentConnection.id)).where(
+        TeacherStudentConnection.teacher_id == c.teacher_id, TeacherStudentConnection.status == "active"))
+    allowed, limit = entitlements.can_add_independent_student(teacher.plan, count or 0)
+    if not allowed:
+        raise HTTPException(403, f"Independent student limit reached ({limit})")
+    if batch_id is not None:
+        batch = db.get(TeacherBatch, batch_id)
+        if not batch or batch.teacher_id != c.teacher_id or batch.archived:
+            raise HTTPException(404, "Batch not found")
+        mem = db.scalar(select(BatchMembership).where(
+            BatchMembership.batch_id == batch_id, BatchMembership.student_id == c.student_id))
+        if mem:
+            mem.status = "active"
+        else:
+            db.add(BatchMembership(batch_id=batch_id, student_id=c.student_id, joined_at=time.time()))
+    c.status = "active"
+    c.pending_batch_id = None
+    c.decided_at = time.time()
+
+
+def _disconnect(db: Session, c: TeacherStudentConnection):
+    c.status = "revoked"
+    c.decided_at = time.time()
+    db.execute(update(BatchMembership).where(
+        BatchMembership.student_id == c.student_id,
+        BatchMembership.batch_id.in_(select(TeacherBatch.id).where(TeacherBatch.teacher_id == c.teacher_id))
+    ).values(status="removed"))
+
+
 @router.post("/teacher/connections/{conn_id}/decide")
 def teacher_decide_connection(conn_id: int, body: DecideIn, ctx: tuple[User, TeacherProfile] = Depends(require_teacher), db: Session = Depends(get_db)):
     user, tp = ctx
@@ -709,26 +752,7 @@ def teacher_decide_connection(conn_id: int, body: DecideIn, ctx: tuple[User, Tea
     if c.status != "pending_teacher":
         raise HTTPException(409, "This request is not awaiting teacher approval")
     if body.accept:
-        active_count = db.scalar(
-            select(func.count(TeacherStudentConnection.id)).where(
-                TeacherStudentConnection.teacher_id == user.id,
-                TeacherStudentConnection.status == "active",
-            )
-        ) or 0
-        allowed, limit = entitlements.can_add_independent_student(tp.plan, active_count)
-        if not allowed:
-            raise HTTPException(403, f"Independent student limit reached ({limit})")
-        c.status = "active"
-        c.decided_at = time.time()
-        target_batch = body.batch_id or c.pending_batch_id
-        if target_batch:
-            b = db.get(TeacherBatch, target_batch)
-            if b and b.teacher_id == user.id:
-                mem = db.scalar(select(BatchMembership).where(BatchMembership.batch_id == target_batch, BatchMembership.student_id == c.student_id))
-                if mem:
-                    mem.status = "active"
-                else:
-                    db.add(BatchMembership(batch_id=target_batch, student_id=c.student_id, joined_at=time.time()))
+        _activate(db, c, body.batch_id or c.pending_batch_id)
         _notify(db, c.student_id, "connection_accepted", f"{user.name} তোমার অনুরোধ গ্রহণ করেছেন", "", "connection", c.id)
     else:
         c.status = "rejected"
@@ -744,8 +768,7 @@ def teacher_disconnect_student(conn_id: int, ctx: tuple[User, TeacherProfile] = 
     c = db.get(TeacherStudentConnection, conn_id)
     if not c or c.teacher_id != user.id:
         raise HTTPException(404, "Connection not found")
-    c.status = "revoked"
-    c.decided_at = time.time()
+    _disconnect(db, c)
     _audit(db, user.id, "teacher_disconnected_student", "connection", c.id, {"student_id": c.student_id})
     db.commit()
     return {"ok": True}
@@ -753,11 +776,10 @@ def teacher_disconnect_student(conn_id: int, ctx: tuple[User, TeacherProfile] = 
 
 # ---------------------------------------------------------------- student-side My Teachers
 
-class JoinCodeIn(BaseModel):
-    code: str = Field(min_length=4, max_length=32)
-    subjects: list[str] = Field(default_factory=list)
-    sharing_prefs: dict | None = None
-    guardian_consent: bool = True
+class RequestTeacherIn(BaseModel):
+    teacher_handle: str = Field(min_length=1, max_length=64)
+    expected_user_id: int | None = None
+    guardian_consent: bool
 
 
 class SharingPatchIn(BaseModel):
@@ -785,14 +807,17 @@ def student_my_teachers(user: User = Depends(current_user), db: Session = Depend
             .where(Enrollment.user_id == user.id, Enrollment.status == "active")
         )
     )
+    usernames = handles.handles_for(db, [user, *(tu for _, tu, _ in conns)])
     return {
         "student_code": code,
+        "student_handle": usernames[user.id],
         "connections": [
             {
                 "id": c.id,
                 "teacher_id": tu.id,
                 "teacher_name": tu.name,
                 "teacher_code": tp.teacher_code,
+                "teacher_handle": usernames[tu.id],
                 "teacher_subjects": tp.subjects,
                 "qualifications": tp.qualifications,
                 "bio": tp.bio,
@@ -822,77 +847,37 @@ def student_my_teachers(user: User = Depends(current_user), db: Session = Depend
     }
 
 
-@router.post("/student/teachers/join-code")
-def student_join_by_code(body: JoinCodeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """METHOD B & C: Student joins a teacher or private batch using a secret invite code."""
-    now = time.time()
-    recent = [t for t in _CODE_ATTEMPTS[user.id] if now - t < 60]
-    if len(recent) >= 15:
-        raise HTTPException(429, "Too many code attempts. Please wait a minute.")
-    _CODE_ATTEMPTS[user.id] = recent + [now]
-
-    code_str = body.code.strip().upper()
-    ic = db.scalar(select(TeacherInviteCode).where(TeacherInviteCode.code == code_str))
-    if not ic or not ic.active:
-        raise HTTPException(404, "Invite code is invalid or revoked")
-    if ic.expires_at and now > ic.expires_at:
-        raise HTTPException(410, "Invite code has expired")
-    if ic.uses_count >= ic.max_uses:
-        raise HTTPException(410, "Invite code usage limit reached")
-    if ic.teacher_id == user.id:
-        raise HTTPException(400, "Cannot join your own teacher code")
-
-    existing = db.scalar(
-        select(TeacherStudentConnection).where(
-            TeacherStudentConnection.teacher_id == ic.teacher_id,
-            TeacherStudentConnection.student_id == user.id,
-        )
-    )
-    if existing and existing.status == "active":
-        if ic.batch_id:
-            mem = db.scalar(select(BatchMembership).where(BatchMembership.batch_id == ic.batch_id, BatchMembership.student_id == user.id))
-            if not mem:
-                db.add(BatchMembership(batch_id=ic.batch_id, student_id=user.id, joined_at=now))
-                ic.uses_count += 1
-                db.commit()
-                return {"connection_id": existing.id, "status": "active", "joined_batch": ic.batch_id}
+@router.post("/student/teachers/request")
+def student_request_teacher(body: RequestTeacherIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not body.guardian_consent:
+        raise HTTPException(422, "Guardian consent is required")
+    teacher = _target(db, user, body.teacher_handle, body.expected_user_id)
+    tp = _teacher_for(db, teacher)
+    conn = db.scalar(select(TeacherStudentConnection).where(
+        TeacherStudentConnection.teacher_id == teacher.id, TeacherStudentConnection.student_id == user.id))
+    if conn and conn.status == "active":
         raise HTTPException(409, "You are already connected with this teacher")
-    if existing and existing.status in ("pending_teacher", "pending_student"):
+    if conn and conn.status in ("pending_teacher", "pending_student"):
         raise HTTPException(409, "A connection request is already pending")
-
-    prefs = body.sharing_prefs or {"subject_perf": True, "personal_mock": False, "personal_practice": False, "institutional_results": False}
-    subjects = body.subjects or ic.subjects or []
-    if existing:
-        existing.status = "pending_teacher"
-        existing.initiated_by = "code"
-        existing.invite_code_id = ic.id
-        existing.pending_batch_id = ic.batch_id
-        existing.subjects = subjects
-        existing.sharing_prefs = prefs
-        existing.guardian_consent = body.guardian_consent
-        existing.created_at = now
-        existing.decided_at = None
-        conn = existing
-    else:
-        conn = TeacherStudentConnection(
-            teacher_id=ic.teacher_id,
-            student_id=user.id,
-            subjects=subjects,
-            status="pending_teacher",
-            initiated_by="code",
-            invite_code_id=ic.id,
-            pending_batch_id=ic.batch_id,
-            sharing_prefs=prefs,
-            guardian_consent=body.guardian_consent,
-            created_at=now,
-        )
+    if not conn:
+        conn = TeacherStudentConnection(teacher_id=teacher.id, student_id=user.id)
         db.add(conn)
-    ic.uses_count += 1
+    conn.status = "pending_teacher"
+    conn.initiated_by = "student"
+    conn.invite_code_id = conn.pending_batch_id = None
+    conn.subjects = list(tp.subjects or [])
+    conn.note = ""
+    conn.sharing_prefs = dict(subject_perf=True, personal_mock=False, personal_practice=False,
+                              institutional_results=False)
+    conn.guardian_consent = body.guardian_consent
+    conn.created_at = time.time()
+    conn.decided_at = None
     db.flush()
-    _notify(db, ic.teacher_id, "student_join_request", f"{user.name} যুক্ত হওয়ার অনুরোধ পাঠিয়েছে", f"Code: {ic.code}", "connection", conn.id)
-    _audit(db, user.id, "student_requested_teacher_by_code", "connection", conn.id, {"teacher_id": ic.teacher_id, "batch_id": ic.batch_id})
+    _notify(db, teacher.id, "student_join_request", f"{user.name} যুক্ত হওয়ার অনুরোধ পাঠিয়েছে",
+            ", ".join(conn.subjects), "connection", conn.id)
+    _audit(db, user.id, "student_requested_teacher", "connection", conn.id, {"teacher_id": teacher.id})
     db.commit()
-    return {"connection_id": conn.id, "status": conn.status, "teacher_id": ic.teacher_id, "batch_id": ic.batch_id}
+    return {"connection_id": conn.id, "status": conn.status, "teacher_id": teacher.id}
 
 
 @router.post("/student/teachers/connections/{conn_id}/decide")
@@ -903,17 +888,12 @@ def student_decide_connection(conn_id: int, body: DecideIn, user: User = Depends
     if c.status != "pending_student":
         raise HTTPException(409, "This invitation is not awaiting your decision")
     if body.accept:
-        c.status = "active"
-        c.decided_at = time.time()
+        if not body.guardian_consent:
+            raise HTTPException(422, "Guardian consent is required")
+        _activate(db, c, c.pending_batch_id)
         c.guardian_consent = body.guardian_consent
         if body.sharing_prefs:
             c.sharing_prefs = body.sharing_prefs
-        if c.pending_batch_id:
-            mem = db.scalar(select(BatchMembership).where(BatchMembership.batch_id == c.pending_batch_id, BatchMembership.student_id == user.id))
-            if mem:
-                mem.status = "active"
-            else:
-                db.add(BatchMembership(batch_id=c.pending_batch_id, student_id=user.id, joined_at=time.time()))
         _notify(db, c.teacher_id, "connection_accepted", f"{user.name} আপনার আমন্ত্রণ গ্রহণ করেছে", "", "connection", c.id)
     else:
         c.status = "rejected"
@@ -944,8 +924,7 @@ def student_disconnect_teacher(conn_id: int, user: User = Depends(current_user),
     c = db.get(TeacherStudentConnection, conn_id)
     if not c or c.student_id != user.id:
         raise HTTPException(404, "Connection not found")
-    c.status = "revoked"
-    c.decided_at = time.time()
+    _disconnect(db, c)
     _audit(db, user.id, "student_disconnected_teacher", "connection", c.id, {"teacher_id": c.teacher_id})
     db.commit()
     return {"ok": True}
@@ -954,7 +933,7 @@ def student_disconnect_teacher(conn_id: int, user: User = Depends(current_user),
 # ---------------------------------------------------------------- institutional teacher invites
 
 class InstInviteIn(BaseModel):
-    teacher_code: str = Field(default="", max_length=24)
+    teacher_code: str = Field(default="", max_length=64)
     phone: str = Field(default="", max_length=20)
     assignments: list[dict] = Field(default_factory=list)  # [{section_id, subject, paper, is_class_teacher}]
 
@@ -969,7 +948,11 @@ def invite_teacher_to_campus(campus_id: int, body: InstInviteIn, user: User = De
         raise HTTPException(403, "Only institution admins can invite teachers")
 
     target_user = None
-    if body.teacher_code.strip():
+    if body.teacher_code.strip() and not body.teacher_code.strip().upper().startswith("BND-TCH-"):
+        _limit_lookup(user.id)
+        target_user = handles.resolve(db, body.teacher_code)
+        _teacher_for(db, target_user)
+    elif body.teacher_code.strip():
         tp = db.scalar(select(TeacherProfile).where(TeacherProfile.teacher_code == body.teacher_code.strip().upper()))
         if not tp:
             raise HTTPException(404, "No teacher found with that Bondhu Teacher ID")

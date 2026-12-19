@@ -222,3 +222,42 @@ dialog.practice::backdrop { background:rgba(10,38,47,.5); backdrop-filter:blur(2
   font: 17px/1.35 "Segoe UI Symbol", sans-serif; letter-spacing:1px;
   vertical-align:middle;
 }
+
+/* Shared public ID and private tuition requests */
+.handle-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:20px;align-items:start;margin-top:16px}
+.handle-grid > *, .handle-card,.handle-summary > *, .teacher .two-col > .panel {min-width:0}
+.handle-card {background:var(--accent-soft);padding:14px 16px;border:1px solid var(--line);border-radius:14px;margin:10px 0}
+.handle-grid .handle-card {margin-top:0}
+.handle-summary, .handle-search {display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.handle-summary > div:first-child {flex:1 1 150px}
+.handle-text, .handle-tag, .handle-person span, .handle-contact span, .teacher .side-foot .id-pill {overflow-wrap:anywhere;letter-spacing:normal;color:var(--accent-dark)}
+.handle-text {display:block;font-size:1.25rem;line-height:1.45;user-select:all}
+.handle-label, .handle-hint, .handle-editor small {font-size:.95rem;color:var(--muted);line-height:1.6}
+.handle-summary .row {gap:6px}
+.handle-card .ghost {background:white;border:1px solid var(--line)}
+.handle-card button, .handle-search button, .handle-contact button {min-height:40px;margin:0}
+.handle-editor {margin-top:12px;border-top:1px solid var(--line)}
+.handle-editor small {display:block;margin:6px 0 12px}
+.handle-search {align-items:flex-end;justify-content:start;gap:8px;scroll-margin-top:88px}
+.handle-search label {flex:1 1 155px;margin:0;min-width:0}
+.handle-search input, .handle-editor input {font-size:1rem;min-height:46px;margin-bottom:0}
+.handle-search button {display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:9px 15px}
+.handle-result:not(:empty) {padding:12px 0 4px;color:#a2342a;overflow-wrap:anywhere}
+.handle-person {display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;color:var(--ink);border-left:3px solid var(--accent);padding-left:12px}
+.handle-person small {color:var(--muted);flex-basis:100%;font-size:.95rem}
+label.handle-consent {display:flex;gap:8px;align-items:center;margin:9px 0;font-weight:500;cursor:pointer;min-height:36px}
+.handle-consent input, #v-teachers input[type=checkbox] {display:inline-block;width:18px;height:18px;min-height:0;margin:0;vertical-align:middle;accent-color:var(--accent);flex:none}
+.handle-contact {padding-top:10px}
+.handle-tag {font-size:.95rem;font-weight:600}
+.handle-member select {flex:1 1 200px;min-width:0}
+.handle-member button {margin-top:6px}
+.handle-batch {max-width:100%;width:auto;min-width:0}
+#v-teachers .panel, .teacher #view .panel {overflow-wrap:anywhere}
+@media(max-width:520px){
+  .teacher #view .two-col {grid-template-columns:minmax(0,1fr)}
+  .handle-card {padding:12px}
+  .handle-grid {gap:12px}
+  .handle-summary button, .handle-contact button {min-height:44px}
+  .handle-search button {padding:10px 12px}
+  #requestTeacherForm button, #invStuForm button {width:100%}
+}

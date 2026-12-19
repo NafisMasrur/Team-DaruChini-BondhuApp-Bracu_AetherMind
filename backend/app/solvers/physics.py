@@ -79,7 +79,7 @@ register_topic(Topic("phy_speed", 2, PHY, "দ্রুতি, দূরত্�
 
 register_topic(Topic("phy_free_fall", 2, PHY, "মুক্তভাবে পড়ন্ত বস্তু", "Free fall",
     ["falls freely", "freely falling", "free fall", "dropped", "মুক্তভাবে", "অবাধে", "ছেড়ে দেওয়া", "ছেড়ে দেয়া", "ছেড়ে দিলে", "thrown up", "উপরের দিকে নিক্ষেপ", "খাড়া উপরে", "vertically upward", "from the top of", "চূড়া থেকে", "ছাদ থেকে"],
-    [V("u", "vel", ["thrown", "নিক্ষেপ", "initial", "আদিবেগ", "projected"], "আদিবেগ", "initial velocity"),
+    [V("u", "vel", ["thrown", "নিক্ষেপ", "initial", "আদিবেগ", "projected", "with a velocity of", "with velocity", "velocity of", "speed of", "বেগে"], "আদিবেগ", "initial velocity"),
      V("v", "vel", ["velocity", "বেগ", "speed", "hits the ground", "ভূমিতে আঘাত"], "শেষবেগ", "final velocity"),
      V("h", "len", ["height", "উচ্চতা", "উঁচু", "high", "tall", "উচ্চ", "top of", "how high", "rises", "ওঠে", "উঠবে"], "উচ্চতা", "height"),
      V("t", "time", ["time", "সময়", "সময়", "how long", "কতক্ষণ"], "সময়", "time"),
@@ -217,7 +217,7 @@ for tid, ch, nb, ne, trig, fwords in (
         ("phy_lens", 9, "লেন্সের সূত্র", "Lens formula", ["lens", "লেন্স"], ["focal", "ফোকাস দূরত্ব", "ফোকাস"])):
     register_topic(Topic(tid, ch, PHY, nb, ne, trig,
         [V("u", "len", ["object", "লক্ষ্যবস্তু", "বস্তু", "lokkhobostu"], "বস্তু দূরত্ব", "object distance"),
-         V("v", "len", ["image", "প্রতিবিম্ব", "protibimbo"], "প্রতিবিম্ব দূরত্ব", "image distance"),
+         V("v", "len", ["image", "প্রতিবিম্ব", "বিম্ব", "protibimbo", "bimbo"], "প্রতিবিম্ব দূরত্ব", "image distance"),
          V("f", "len", fwords, "ফোকাস দূরত্ব", "focal length"), V("r", "len", ["radius", "বক্রতার ব্যাসার্ধ", "ব্যাসার্ধ"], "বক্রতার ব্যাসার্ধ", "radius of curvature"),
          V("m", "num", ["magnification", "বিবর্ধন"], "বিবর্ধন", "magnification")],
         [Formula("1/u + 1/v = 1/f", E(1 / S("u") + 1 / S("v"), 1 / S("f"))), Formula("f = r / 2", E(S("f"), S("r") / 2)), Formula("m = v / u", E(S("m"), S("v") / S("u")))],

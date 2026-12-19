@@ -278,7 +278,9 @@ def _rec_digit_fraction(text):
         a, b = int(ratio.group(1)), int(ratio.group(2))
         add = re.search(r"(?:উভয়ের সঙ্গে|উভয়ের সাথে|both|ubhoyer sathe|each)\D{0,25}?(\d+(?:\.\d+)?)\s*(?:যোগ|add|jog)", t) \
             or re.search(r"(\d+(?:\.\d+)?)\s*(?:যোগ করলে|যোগ করা হলে|is added|added|jog korle)", t)
-        total = _labelled(t, r"লব ও হরের (?:যোগফল|সমষ্টি)|sum of (?:the )?numerator and denominator|lob o horer jogfol")
+        if not add:
+            add = re.search(r"add(?:ing)?\s+(\d+(?:\.\d+)?)\s+to (?:both|each)", t)
+        total = _labelled(t, r"লব ও হরের (?:যোগফল|সমষ্টি)|sum of (?:the )?numerator and denominator|numerator and denominator sum to|lob o horer jogfol")
         diff = _labelled(t, r"লব ও হরের (?:অন্তর|পার্থক্য)|difference (?:of|between) (?:the )?numerator and denominator|lob o horer ontor")
         if add and (total is not None or diff is not None):
             return dict(kind="fraction_add", a=a, b=b, add=float(add.group(1)),
@@ -398,7 +400,7 @@ def _solve_digit_fraction(p):
                     f"|x − y| = {_fmt(p['diff'])} and (x + {_fmt(k)})/(y + {_fmt(k)}) = {a}/{b}.")
         sols = []
         for s in sp.solve(eqs, (x, y), dict=True):
-            if s[y] != 0 and s[x].is_real and s[y].is_real:
+            if s[y] != 0 and s[x].is_integer and s[y].is_integer and s[y] + k != 0:
                 sols.append((sp.simplify(s[x]), sp.simplify(s[y])))
         # prefer positive numerator/denominator
         pos = [s for s in sols if s[0] > 0 and s[1] > 0]

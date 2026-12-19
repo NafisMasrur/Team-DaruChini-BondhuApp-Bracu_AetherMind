@@ -3,7 +3,7 @@
   'use strict';
   const {$, esc, bn, api, toast, safe, when, day, badge, SUBJECT, KIND, STATUS, today, fromLocalInput, toLocalInput, icon, avatar, ring, masteryTone} = Portal;
   // seeded local demo accounts (demo organization "X School", demo data kept for Demo Day)
-  const DEMO = [{label: 'Demo Teacher', phone: '01700000002', pin: '2222'}, {label: 'Demo Admin', phone: '01700000001', pin: '1111'}];
+  const DEMO = [{label: 'Teacher (Demo)', phone: '01700000002', pin: '2222'}, {label: 'School Admin (Demo)', phone: '01700000001', pin: '1111'}];
   const VIEWS = [['overview', 'সারসংক্ষেপ'], ['inbox', 'সাহায্যের অনুরোধ'], ['academic', 'দুর্বলতা বিশ্লেষণ'], ['sections', 'ক্লাস ও সেকশন'], ['students', 'শিক্ষার্থী'], ['attendance', 'উপস্থিতি'],
     ['exams', 'পরীক্ষা'], ['marking', 'সৃজনশীল মূল্যায়ন'], ['reports', 'শেখার রিপোর্ট'], ['consultations', 'পরামর্শ ও পুনঃমূল্যায়ন'], ['settings', 'সেটিংস', true]];
   const NAV_ICON = {
@@ -25,7 +25,7 @@
     ['attendance', 'উপস্থিতি', ['attendance']], ['settings', 'প্রশাসন', ['settings'], true]];
   const groupOf = name => GROUPS.find(g => g[2].includes(name)) || GROUPS[0];
   let navCounts = {};
-  let list = [], current = null, view = VIEWS.some(v => v[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'overview', sections = [];
+  let list = [], current = null, meUser = null, view = VIEWS.some(v => v[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'overview', sections = [];
   const C = path => '/campus/' + current.id + path;
   const isAdmin = () => current?.role === 'admin';
   const el = (tag, attrs = {}, html = '') => { const n = document.createElement(tag); Object.assign(n, attrs); if (html) n.innerHTML = html; return n; };
@@ -35,12 +35,13 @@
   // ------------------------------------------------------------ shell
   async function load() {
     const mine = await api('/campus/mine');
+    meUser = mine.user || null;
     list = mine.institutions.filter(i => i.role === 'admin' || i.role === 'teacher');
     if (!list.length) return showSetup(true);
     $('setup').hidden = true; $('app').hidden = false;
     const saved = Number(localStorage.getItem('bondhu_college_campus'));
     current = list.find(i => i.id === saved) || list[0];
-    $('switcher').replaceChildren(...list.map(i => new Option(i.name + ' · ' + (i.role === 'admin' ? 'Admin' : 'Teacher'), i.id)));
+    $('switcher').replaceChildren(...list.map(i => new Option(i.name + ' · ' + (i.role === 'admin' ? 'School Admin' : 'Teacher'), i.id)));
     $('switcher').value = current.id;
     $('switcherBox').hidden = list.length < 2;
     navCounts = {inbox: await EXT.openCount()};
@@ -55,7 +56,27 @@
       if (k === groupOf(view)[0]) b.setAttribute('aria-current', 'page');
       return b;
     }));
-    $('roleLine').textContent = (isAdmin() ? 'Institution admin' : 'Teacher: শুধু assigned section') + ' · ' + current.name;
+    $('roleLine').textContent = (isAdmin() ? 'School Admin' : 'Teacher (assigned sections)') + ' · ' + current.name + (meUser?.handle ? ' · ' + meUser.handle : '');
+    Portal.portalBanner(isAdmin() ? 'admin' : 'teacher', {
+      name: current.name,
+      handle: meUser?.handle || '',
+      context: meUser?.name || (isAdmin() ? 'প্রতিষ্ঠানের ড্যাশবোর্ড' : 'নির্ধারিত সেকশন'),
+    });
+  }
+  function makeIdentityCard() {
+    if (!meUser?.handle) return null;
+    const card = el('div', {style: 'margin-bottom:14px'});
+    Portal.identity(
+      card,
+      meUser.handle,
+      isAdmin() ? 'আপনার স্কুল অ্যাডমিন ইউনিক আইডি' : 'আপনার বন্ধু শিক্ষক ইউনিক আইডি',
+      value => {
+        meUser.handle = value;
+        buildNav();
+      },
+      false
+    );
+    return card;
   }
   async function go(name, {push = false} = {}) {
     if (name === 'settings' && !isAdmin()) name = 'overview';
@@ -367,6 +388,7 @@
     const kpi = (value, label, note, tone = '', ic = 'users') => `<div class="ux-kpi ${tone}"><span class="kpi-ic">${icon(ic, 18)}</span><b>${value}</b><span>${esc(label)}</span>${note ? `<small>${note}</small>` : ''}</div>`;
     box.innerHTML = `<p class="greeting"><strong>${esc(o.name)}</strong> · ${esc(KIND[o.kind] || o.kind)} · ${expired ? '<span class="badge expired">Trial শেষ হয়েছে</span>' : 'Trial শেষ ' + esc(day(o.access_until)) + (soon ? ' <span class="badge pending">শীঘ্রই শেষ</span>' : '')}</p>
       ${expired ? '<p class="empty" style="margin-bottom:14px">Trial শেষ হয়েছে: নতুন পরীক্ষা, attendance ও নতুন enrollment বন্ধ। পুরোনো report দেখা যাবে।</p>' : ''}
+      <div data-own-id></div>
       <div class="ux-kpis">
         ${kpi(bn(o.students), 'ভর্তি শিক্ষার্থী', `${bn(o.sections)}টি সেকশন${o.pending ? ` · ${bn(o.pending)} জন অনুমোদনের অপেক্ষায়` : ''}`, '', 'users')}
         ${kpi(attPct == null ? '—' : bn(attPct) + '%', 'আজকের উপস্থিতি', a.marked ? `${bn(a.marked)} জনের হাজিরা নেওয়া হয়েছে` : 'আজ এখনো হাজিরা নেওয়া হয়নি', '', 'calendarCheck')}
@@ -375,6 +397,8 @@
         ${kpi(acad ? bn(k.pending_requests) : '—', 'খোলা সাহায্যের অনুরোধ', 'শিক্ষকের উত্তরের অপেক্ষায়', '', 'inbox')}
         ${kpi(acad ? bn(k.completed_consultations) : '—', 'সম্পন্ন ফলো-আপ', acad ? `${bn(k.improved)} জনের দক্ষতা বেড়েছে` : '', k.completed_consultations ? 'ux-kpi--good' : '', 'trend')}
       </div>`;
+    const idCard = makeIdentityCard();
+    if (idCard) box.querySelector('[data-own-id]')?.replaceWith(idCard);
     box.append(await EXT.smartAlerts());
     if (acad) box.append(sectionHeatmap(acad, sections));
     else box.append(el('p', {className:'empty', textContent:'সেকশনের রিপোর্ট লোড হয়নি। আবার চেষ্টা করুন।'}));
@@ -904,7 +928,7 @@
     }
     const add = el('form', {}, `<div class="filters"><label>Bondhu account-এর মোবাইল<input name="phone" required placeholder="01712345678"></label><label>ভূমিকা<select name="role"><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label></div><button class="ghost">Staff যোগ করুন</button>`);
     add.onsubmit = safe(async e => { const f = new FormData(e.target); await api(C('/staff'), 'POST', {phone: f.get('phone'), role: f.get('role')}); toast('যোগ হয়েছে। Section assign করুন Classes & Sections থেকে।'); await go('settings'); });
-    const invForm = el('form', {style: 'margin-top:12px'}, `<h4>শিক্ষককে আমন্ত্রণ পাঠান (Bondhu Teacher ID বা মোবাইল)</h4><div class="filters"><label>Teacher ID<input name="teacher_code" placeholder="BND-TCH-7P2X81"></label><label>অথবা মোবাইল<input name="phone" placeholder="017..."></label></div><button class="ghost small">প্রতিষ্ঠানে আমন্ত্রণ পাঠান</button>`);
+    const invForm = el('form', {style: 'margin-top:12px'}, `<h4>শিক্ষককে আমন্ত্রণ পাঠান (Bondhu Teacher ID বা মোবাইল)</h4><div class="filters"><label>শিক্ষকের আইডি<input name="teacher_code" placeholder="@rahman.sir" autocapitalize="none"></label><label>অথবা মোবাইল<input name="phone" placeholder="017..."></label></div><button class="ghost small">প্রতিষ্ঠানে আমন্ত্রণ পাঠান</button>`);
     invForm.onsubmit = safe(async e => {
       const f = new FormData(e.target);
       const r = await api(C('/invite-teacher'), 'POST', {teacher_code: f.get('teacher_code') || '', phone: f.get('phone') || '', assignments: []});
@@ -926,6 +950,8 @@
     staff.append(add, invForm, signup);
     const sub = el('div', {className: 'panel'}, `<h3>Institution subscription</h3><p>${esc(s.name)} · ${esc(KIND[s.kind] || s.kind)} · ৭ দিনের local pilot, শেষ হবে ${esc(day(s.access_until))}।</p>
       <p><a href="/#plans">প্রতিষ্ঠানের বাজেট হিসাব করুন →</a> এখন কোনো টাকা নেওয়া হয় না। Institution access-এ পরীক্ষা, attendance, report ও consultation থাকে। শিক্ষার্থীর নিজের ফল, ভুলের report ও consultation দেখা সবসময় ফ্রি; নতুন প্রশ্নের বিস্তারিত ব্যাখ্যা প্রতি account-এ ${bn(help.free_total)}টি ফ্রি${help.reset === 'lifetime' ? ' (মোট, reset হয় না)' : ''}, এরপর personal plan।</p>`);
+    const idCard = makeIdentityCard();
+    if (idCard) box.append(idCard);
     box.append(staff, sub);
   };
 

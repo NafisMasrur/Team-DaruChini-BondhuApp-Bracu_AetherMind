@@ -126,6 +126,7 @@
           <div class="two-col">
             <label>মোবাইল নম্বর<input name="phone" required placeholder="01712345678"></label>
             <label>PIN<input name="pin" type="password" required pattern="\\d{4,6}"></label>
+            <label>পছন্দের ইউনিক শিক্ষক আইডি (ঐচ্ছিক)<input name="handle" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="@rahman.sir"><small class="handle-status" id="tchRegHandleStatus" aria-live="polite"></small></label>
             ${typeSelect}
             <label>যোগ্যতা<input name="qualifications" placeholder="B.Sc. in Physics, DU"></label>
           </div>
@@ -137,6 +138,7 @@
             <label>পূর্ণ নাম<input name="name" required placeholder="রহমান স্যার"></label>
             <label>মোবাইল নম্বর<input name="phone" required placeholder="01712345678"></label>
             <label>PIN (৪-৬ সংখ্যা)<input name="pin" type="password" required pattern="\\d{4,6}" placeholder="1234"></label>
+            <label>পছন্দের ইউনিক শিক্ষক আইডি (ঐচ্ছিক)<input name="handle" maxlength="48" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="@rahman.sir"><small class="handle-status" id="tchRegHandleStatus" aria-live="polite"></small></label>
             ${typeSelect}
             <label>ইমেইল (ঐচ্ছিক)<input name="email" type="email" placeholder="teacher@example.com"></label>
             <label>যোগ্যতা<input name="qualifications" placeholder="M.Sc. in Mathematics"></label>
@@ -148,6 +150,7 @@
           <button type="submit">শিক্ষক হিসেবে নিবন্ধন করুন</button>`;
       }
       if(mode !== 'login'){
+        P.attachHandleCheck(form.elements.handle, form.querySelector('#tchRegHandleStatus'), false);
         const type = form.elements.teacher_type;
         type.closest('label').insertAdjacentHTML('afterend',`
           <fieldset class="join-school" hidden disabled>
@@ -180,6 +183,7 @@
           const l = await api('/auth/login', 'POST', { phone: fd.get('phone'), pin: fd.get('pin') });
           P.setToken(l.token, false);
           await api('/teacher/activate', 'POST', {
+            handle: String(fd.get('handle') || '').trim(),
             teacher_type: fd.get('teacher_type') || 'individual',
             subjects: subs, ...affiliation,
             qualifications: String(fd.get('qualifications') || ''),
@@ -189,6 +193,7 @@
             name: fd.get('name'),
             phone: fd.get('phone'),
             pin: fd.get('pin'),
+            handle: String(fd.get('handle') || '').trim(),
             teacher_type: fd.get('teacher_type') || 'individual',
             email: fd.get('email') || '',
             subjects: subs, ...affiliation,
@@ -211,12 +216,22 @@
 
   // ---------------------------------------------------------------- Navigation & Shell
   function renderNav() {
-    $('brandSub').textContent = T('শিক্ষক পোর্টাল', 'Teacher Portal');
+    const activeWs = ME.workspaces.find(w => w.id === WORKSPACE);
+    P.portalBanner('teacher', {
+      name: ME.name,
+      handle: ME.teacher_handle,
+      context: activeWs ? (LANG === 'en' ? activeWs.label_en : activeWs.label) : T('শিক্ষক ড্যাশবোর্ড', 'Teacher Dashboard'),
+    });
+    $('brandSub').textContent = T('Teacher · শিক্ষক', 'Teacher Portal');
     const affiliated=ME.workspaces.some(w=>w.kind==='institution');
     const type=affiliated?(ME.teacher_type==='institutional'?'institutional':'both'):'individual';
     $('wsLabel').textContent = T(...TTYPE_LABEL[type])+' · '+T('ওয়ার্কস্পেস', 'Workspace');
     $('langToggle').textContent = LANG === 'en' ? 'বাংলা' : 'English';
-    $('teacherIdBadge').textContent = `${ME.teacher_code} · ${ME.name}`;
+    const badge = $('teacherIdBadge');
+    badge.textContent = `${ME.teacher_handle} · ${ME.name} ✎`;
+    badge.title = T('শিক্ষক ইউনিক আইডি কাস্টমাইজ করুন', 'Customize your teacher unique ID');
+    badge.style.cursor = 'pointer';
+    badge.onclick = () => { TAB = 'profile'; renderNav(); loadTab(); };
 
     const group = groupOf(TAB);
     const groupBtn = ([gid, bnL, enL, tabs, icon]) =>
@@ -242,6 +257,12 @@
     ).join('');
     $('wsSelect').onchange = () => {
       WORKSPACE = $('wsSelect').value;
+      const wsNow = ME.workspaces.find(w => w.id === WORKSPACE);
+      P.portalBanner('teacher', {
+        name: ME.name,
+        handle: ME.teacher_handle,
+        context: wsNow ? (LANG === 'en' ? wsNow.label_en : wsNow.label) : T('শিক্ষক ড্যাশবোর্ড', 'Teacher Dashboard'),
+      });
       updateWorkspaceBanner();
       loadTab();
     };
@@ -315,7 +336,7 @@
       return;
     }
     view.innerHTML = `
-      ${tab === 'overview' ? `
+      ${tab === 'overview' ? `<div data-teacher-id style="margin-bottom:14px"></div>
         <div class="teacher-stats">
           <div class="teacher-stat"><strong>${num(ov.students ?? students.length)}</strong><span>${T('প্রতিষ্ঠানের শিক্ষার্থী', 'Institution Students')}</span></div>
           <div class="teacher-stat"><strong>${num(exams.length)}</strong><span>${T('প্রতিষ্ঠানের পরীক্ষা', 'Institution Exams')}</span></div>
@@ -333,6 +354,7 @@
             </div>
           </details>`).join('') : `<p>${T('কোনো পরীক্ষা নেই।', 'No exams yet.')}</p>`}
       </div>`;
+    if (tab === 'overview') teacherIdentity(view);
   }
 
   // ---------------------------------------------------------------- 1. Overview
@@ -375,6 +397,7 @@
         </article>`;
     };
     view.innerHTML = `
+      <div data-teacher-id style="margin-bottom:14px"></div>
       <section class="ux-attn-wrap">
         <div class="ux-section-head">
           <div><h2 class="tight">${T('যাদের এখন আপনার মনোযোগ দরকার', 'Students who need your attention')}</h2>
@@ -407,6 +430,7 @@
           </div>
         </div>
       </div>`;
+    teacherIdentity(view);
     view.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { TAB = b.dataset.go; renderNav(); loadTab(); }; });
     view.querySelectorAll('[data-open-stu]').forEach(b => { b.onclick = () => { SELECTED_STUDENT = Number(b.dataset.openStu); TAB = 'students'; renderNav(); loadTab(); }; });
     view.querySelectorAll('[data-cons]').forEach(b => {
@@ -433,6 +457,22 @@
   }
 
   // ---------------------------------------------------------------- 2. Students & Academic Profile
+  function teacherIdentity(view) {
+    const slot = view.querySelector('[data-teacher-id]');
+    if (!slot) return;
+    P.identity(slot, ME.teacher_handle,
+      T('আপনার বন্ধু শিক্ষক ইউনিক আইডি', 'Your Bondhu Teacher Unique ID'), handle => {
+        ME.teacher_handle = handle;
+        $('teacherIdBadge').textContent = `${handle} · ${ME.name} ✎`;
+        const wsNow = ME.workspaces.find(w => w.id === WORKSPACE);
+        P.portalBanner('teacher', {
+          name: ME.name,
+          handle: ME.teacher_handle,
+          context: wsNow ? (LANG === 'en' ? wsNow.label_en : wsNow.label) : T('শিক্ষক ড্যাশবোর্ড', 'Teacher Dashboard'),
+        });
+      }, LANG === 'en');
+  }
+
   async function renderStudents(view) {
     if (SELECTED_STUDENT) {
       await renderStudentProfile(view, SELECTED_STUDENT);
@@ -447,9 +487,10 @@
     view.innerHTML = `
       <div class="two-col">
         <div class="panel">
-          <h3>${T('শিক্ষার্থীর কোড দিয়ে যুক্ত করুন (Method A)', 'Add Student by Bondhu ID')}</h3>
-          <form id="invStuForm">
-            <label>${T('শিক্ষার্থীর কোড', 'Student Bondhu ID')}<input name="student_code" required placeholder="BND-STU-8K4M29"></label>
+          <div data-teacher-id></div>
+          <p class="handle-hint">${T('আপনার আইডি শিক্ষার্থীদের দিন অথবা তাদের আইডি দিয়ে আমন্ত্রণ পাঠান।', 'Share your ID or find a student to invite them.')}</p>
+          <div data-find-student></div>
+          <form id="invStuForm" hidden>
             <label>${T('বিষয়সমূহ (কমা দিয়ে)', 'Subjects (comma-separated)')}<input name="subjects" required value="${esc((ME.subjects || ['math']).join(', '))}"></label>
             <label>${T('ব্যাচ (ঐচ্ছিক)', 'Batch (optional)')}<select name="batch_id"><option value="">${T('একক শিক্ষার্থী', 'Individual')}</option>${(batchesData.batches || []).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label>
             <button type="submit">${T('আমন্ত্রণ পাঠান', 'Send Invitation')}</button>
@@ -459,27 +500,43 @@
           <h3>${T('অপেক্ষমাণ অনুরোধ', 'Pending Requests')}</h3>
           ${pendingIn.length ? pendingIn.map(c => `
             <div class="row between" style="padding:8px 0;border-bottom:1px solid #edf2f1">
-              <div><strong>${esc(c.student_name)}</strong> <span class="pill-code">${esc(c.student_code)}</span><br><small>${c.subjects.map(subjLabel).join(', ')}</small></div>
+              <div><strong>${esc(c.student_name)}</strong> <span class="handle-tag">${esc(c.student_handle)}</span><br><small>${c.subjects.map(s => esc(subjLabel(s))).join(', ')}</small></div>
               <div class="row" style="gap:6px">
+                ${batchesData.batches.length ? `<select class="handle-batch" aria-label="${T('ব্যাচ', 'Batch')}" data-batch-for="${c.id}">
+                  <option value="">${T('একক শিক্ষার্থী', 'Individual')}</option>
+                  ${batchesData.batches.map(b => `<option value="${b.id}" ${c.pending_batch_id === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+                </select>` : ''}
                 <button type="button" class="small" data-dec="${c.id}" data-ok="1">${T('অনুমোদন', 'Approve')}</button>
                 <button type="button" class="ghost small" data-dec="${c.id}" data-ok="0">${T('বাতিল', 'Reject')}</button>
               </div>
             </div>`).join('') : `<p>${T('কোনো নতুন অনুরোধ নেই।', 'No pending student requests.')}</p>`}
-          ${pendingOut.length ? `<hr><small>${T('শিক্ষার্থীর অনুমোদনের অপেক্ষায়:', 'Awaiting student acceptance:')} ${pendingOut.map(c => esc(c.student_name)).join(', ')}</small>` : ''}
+          ${pendingOut.length ? `<hr><small>${T('শিক্ষার্থীর অনুমোদনের অপেক্ষায়:', 'Awaiting student acceptance:')} ${pendingOut.map(c => `<div class="row between handle-contact">
+            <span>${esc(c.student_name)} · ${esc(c.student_handle)}</span>
+            <button type="button" class="ghost small" data-withdraw="${c.id}">${T('ফিরিয়ে নিন', 'Withdraw')}</button>
+          </div>`).join('')}</small>` : ''}
         </div>
       </div>
       <div class="panel" style="margin-top:14px">
         <div class="row between" style="margin-bottom:10px">
           <h3 class="tight">${T('সক্রিয় শিক্ষার্থী', 'Active Students')} (${num(active.length)})</h3>
-          <input id="stuSearch" placeholder="${T('নাম বা কোড খুঁজুন...', 'Search name or code...')}" style="max-width:240px">
+          <input id="stuSearch" placeholder="${T('নাম বা @আইডি খুঁজুন…', 'Search name or @username…')}" style="max-width:240px">
         </div>
         <div id="stuList"></div>
       </div>`;
 
+    teacherIdentity(view);
+    const match = P.findAccount(view.querySelector('[data-find-student]'), 'student', $('invStuForm'), LANG === 'en');
+    view.querySelectorAll('[data-withdraw]').forEach(b => {
+      b.onclick = safe(async () => {
+        await api(`/teacher/connections/${b.dataset.withdraw}`, 'DELETE');
+        toast(T('আমন্ত্রণ ফিরিয়ে নেওয়া হয়েছে', 'Invitation withdrawn'));
+        await loadTab();
+      });
+    });
     $('invStuForm').onsubmit = safe(async ev => {
       const fd = new FormData(ev.target);
       await api('/teacher/invite-student', 'POST', {
-        student_code: fd.get('student_code'),
+        ...match(),
         subjects: String(fd.get('subjects')).split(',').map(s => s.trim()).filter(Boolean),
         batch_id: fd.get('batch_id') ? Number(fd.get('batch_id')) : null,
       });
@@ -488,7 +545,10 @@
     });
     view.querySelectorAll('[data-dec]').forEach(b => {
       b.onclick = safe(async () => {
-        await api(`/teacher/connections/${b.dataset.dec}/decide`, 'POST', { accept: b.dataset.ok === '1' });
+        const batch = view.querySelector(`[data-batch-for="${b.dataset.dec}"]`);
+        await api(`/teacher/connections/${b.dataset.dec}/decide`, 'POST', {
+          accept: b.dataset.ok === '1', batch_id: Number(batch?.value) || null,
+        });
         toast(T('সিদ্ধান্ত সংরক্ষিত হয়েছে', 'Updated'));
         loadTab();
       });
@@ -496,12 +556,12 @@
 
     function drawList(q = '') {
       const needle = q.trim().toLowerCase();
-      const list = active.filter(c => !needle || (c.student_name + ' ' + c.student_code).toLowerCase().includes(needle));
+      const list = active.filter(c => !needle || (c.student_name + ' ' + c.student_handle).toLowerCase().includes(needle));
       $('stuList').innerHTML = list.length ? list.map(c => `
         <div class="row between" style="padding:10px 0;border-bottom:1px solid #edf2f1">
           <div>
-            <strong>${esc(c.student_name)}</strong> <span class="pill-code">${esc(c.student_code)}</span>
-            <br><small>${T('শ্রেণি', 'Class')} ${num(c.klass)} · ${c.subjects.map(subjLabel).join(', ')}${c.batches.length ? ' · ' + c.batches.map(b => esc(b.name)).join(', ') : ''}</small>
+            <strong>${esc(c.student_name)}</strong> <span class="handle-tag">${esc(c.student_handle)}</span>
+            <br><small>${T('শ্রেণি', 'Class')} ${num(c.klass)} · ${c.subjects.map(s => esc(subjLabel(s))).join(', ')}${c.batches.length ? ' · ' + c.batches.map(b => esc(b.name)).join(', ') : ''}</small>
           </div>
           <div class="row" style="gap:6px">
             <button type="button" class="small" data-prof="${c.student_id}">${T('একাডেমিক প্রোফাইল', 'Academic Profile')}</button>
@@ -555,7 +615,7 @@
         </div>
       </div>
       <div class="panel">
-        <h2 class="tight">${esc(s.name)} <span class="pill-code">${esc(s.student_code)}</span></h2>
+        <h2 class="tight">${esc(s.name)} <span class="handle-tag">${esc(s.student_handle)}</span></h2>
         <p class="tight">${T('শ্রেণি', 'Class')} ${num(s.klass)} · ${T('বিষয়', 'Subjects')}: ${s.connected_subjects.map(subjLabel).join(', ')} · ${T('উপস্থিতি', 'Attendance')}: ${p.attendance.percentage == null ? '—' : num(p.attendance.percentage) + '%'}</p>
       </div>
       <div class="panel" style="margin-top:14px">
@@ -598,9 +658,9 @@
 
   // ---------------------------------------------------------------- 3. Batches
   async function renderBatches(view) {
-    const [bData, cData] = await Promise.all([api('/teacher/batches'), api('/teacher/invite-codes')]);
+    const [bData, cData] = await Promise.all([api('/teacher/batches'), api('/teacher/connections')]);
     const batches = bData.batches || [];
-    const codes = cData.codes || [];
+    const students = cData.connections.filter(c => c.status === 'active');
     view.innerHTML = `
       <div class="two-col">
         <div class="panel">
@@ -614,17 +674,9 @@
           </form>
         </div>
         <div class="panel">
-          <h3>${T('গোপন আমন্ত্রণ কোড (Method B/C)', 'Secret Invitation Codes')}</h3>
-          <form id="codeForm" class="row" style="gap:8px;margin-bottom:10px">
-            <select name="batch_id"><option value="">${T('সাধারণ শিক্ষক কোড', 'General Teacher Code')}</option>${batches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
-            <input name="max_uses" type="number" min="1" max="500" value="25" style="width:90px" title="Max uses">
-            <button type="submit" class="small">${T('নতুন কোড', 'Generate')}</button>
-          </form>
-          ${codes.map(c => `
-            <div class="row between" style="padding:6px 0;border-bottom:1px solid #edf2f1">
-              <div><span class="pill-code">${esc(c.code)}</span> <small>${num(c.uses_count)}/${num(c.max_uses)} · ${c.active ? T('সক্রিয়', 'Active') : T('বাতিল', 'Revoked')}</small></div>
-              ${c.active ? `<button type="button" class="ghost small" data-rev="${c.id}">${T('বাতিল', 'Revoke')}</button>` : ''}
-            </div>`).join('')}
+          <div data-teacher-id></div>
+          <p class="handle-hint">${T('শিক্ষার্থীরা আপনার আইডি দিয়ে অনুরোধ পাঠাতে পারবে। অনুমোদনের সময় ব্যাচ বেছে নিন।', 'Students can request to join using your ID. Choose a batch when you approve a request.')}</p>
+          <button class="ghost small" type="button" data-invite>${T('আমার শিক্ষার্থী', 'My students')} →</button>
         </div>
       </div>
       <div class="panel" style="margin-top:14px">
@@ -635,26 +687,34 @@
               <div><strong>${esc(b.name)}</strong> · <small>${esc(subjLabel(b.subject))} (${esc(b.level)}) · ${esc(b.schedule)}</small></div>
               <span class="badge">${num(b.student_count)} ${T('জন শিক্ষার্থী', 'students')}</span>
             </div>
-            ${b.invite_codes.length ? `<div style="margin-top:4px"><small>${T('ব্যাচ কোড:', 'Batch code:')} <span class="pill-code">${esc(b.invite_codes[0].code)}</span></small></div>` : ''}
+            ${students.some(c => !c.batches.some(v => v.id === b.id)) ? `
+              <form class="row handle-member" data-member="${b.id}">
+                <select name="student" required aria-label="${T('শিক্ষার্থী', 'Student')}">
+                  <option value="">${T('যুক্ত শিক্ষার্থী বেছে নিন', 'Choose a connected student')}</option>
+                  ${students.filter(c => !c.batches.some(v => v.id === b.id)).map(c => `<option value="${c.student_id}">${esc(c.student_name)} · ${esc(c.student_handle)}</option>`).join('')}
+                </select>
+                <button type="submit" class="small ghost">${T('ব্যাচে যোগ করুন', 'Add to batch')}</button>
+              </form>` : ''}
           </div>`).join('') : `<p>${T('এখনো কোনো ব্যাচ তৈরি হয়নি।', 'No batches yet.')}</p>`}
       </div>`;
     $('batchForm').onsubmit = safe(async ev => {
       const fd = new FormData(ev.target);
-      const r = await api('/teacher/batches', 'POST', Object.fromEntries(fd.entries()));
-      toast(T(`ব্যাচ তৈরি হয়েছে · কোড: ${r.invite_code}`, `Batch created · Code: ${r.invite_code}`));
-      loadTab();
+      await api('/teacher/batches', 'POST', Object.fromEntries(fd.entries()));
+      toast(T('ব্যাচ তৈরি হয়েছে', 'Batch created'));
+      await loadTab();
     });
-    $('codeForm').onsubmit = safe(async ev => {
-      const fd = new FormData(ev.target);
-      await api('/teacher/invite-codes', 'POST', {
-        batch_id: fd.get('batch_id') ? Number(fd.get('batch_id')) : null,
-        max_uses: Number(fd.get('max_uses') || 1),
+    teacherIdentity(view);
+    view.querySelector('[data-invite]').onclick = () => {
+      WORKSPACE = 'private'; TAB = 'students'; SELECTED_STUDENT = null; renderNav(); loadTab();
+    };
+    view.querySelectorAll('[data-member]').forEach(form => {
+      form.onsubmit = safe(async () => {
+        await api(`/teacher/batches/${form.dataset.member}/members`, 'POST', {
+          student_id: Number(form.elements.student.value),
+        });
+        toast(T('শিক্ষার্থীকে ব্যাচে যোগ করা হয়েছে', 'Student added to batch'));
+        await loadTab();
       });
-      toast(T('নতুন কোড তৈরি হয়েছে', 'Code generated'));
-      loadTab();
-    });
-    view.querySelectorAll('[data-rev]').forEach(b => {
-      b.onclick = safe(async () => { await api(`/teacher/invite-codes/${b.dataset.rev}`, 'DELETE'); loadTab(); });
     });
   }
 
@@ -1201,7 +1261,7 @@
       <div class="two-col">
         <div class="panel">
           <h3>${T('শিক্ষক প্রোফাইল', 'Teacher Profile')}</h3>
-          <p><strong>${T('বন্ধু শিক্ষক আইডি', 'Bondhu Teacher ID')}:</strong> <span class="pill-code">${esc(ME.teacher_code)}</span></p>
+          <div data-teacher-id></div>
           <p><strong>${T('শিক্ষকের ধরন', 'Teacher Type')}:</strong> <span class="badge">${esc(TTYPE_LABEL[ME.teacher_type] ? T(...TTYPE_LABEL[ME.teacher_type]) : ME.teacher_type)}</span> · <strong>${T('যাচাইকরণ', 'Verification')}:</strong> <span class="badge">${esc(ME.verification_status)}</span></p>
           <form id="profForm">
             <label>${T('নাম', 'Name')}<input name="name" value="${esc(ME.name)}"></label>
@@ -1218,6 +1278,7 @@
           <small>${T('প্রতিষ্ঠানের শিক্ষার্থীরা এই সীমার মধ্যে গণনা হয় না।', 'Institutional students never count toward your private student limit.')}</small>
         </div>
       </div>`;
+    teacherIdentity(view);
     $('profForm').onsubmit = safe(async ev => {
       const fd = new FormData(ev.target);
       ME = await api('/teacher/me', 'PATCH', { name: fd.get('name'), teacher_type: fd.get('teacher_type'), qualifications: fd.get('qualifications'), bio: fd.get('bio') });
@@ -1245,7 +1306,7 @@
       showAuth();
       return;
     }
-    if (ME.teacher_type === 'institutional') {
+    if (ME.teacher_type === 'institutional' && params.get('workspace') !== 'private') {
       const instWs = (ME.workspaces || []).find(w => w.kind === 'institution');
       if (instWs) WORKSPACE = instWs.id;
     }

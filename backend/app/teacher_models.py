@@ -2,7 +2,7 @@
 
 Supports:
 - Independent teacher profiles (TeacherProfile) with permanent Bondhu Teacher IDs (BND-TCH-XXXXXX)
-- Cryptographic invitation codes (TeacherInviteCode) & bidirectional connections (TeacherStudentConnection)
+- Bidirectional connections by account handle and historical invitation records
 - Private tuition batches (TeacherBatch, BatchMembership)
 - Institutional teacher invitations (InstitutionTeacherInvite)
 - Teacher-owned question bank with versioning (TeacherQuestion)
@@ -65,6 +65,7 @@ class BatchMembership(Base):
 
 
 class TeacherInviteCode(Base):
+    """Historical records referenced by connections made before username lookup."""
     __tablename__ = "teacher_invite_codes"
     id: Mapped[int] = mapped_column(primary_key=True)
     teacher_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)

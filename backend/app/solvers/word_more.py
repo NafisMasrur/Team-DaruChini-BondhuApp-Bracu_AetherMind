@@ -65,6 +65,8 @@ def _classify(pos, t, groups):
 
 def _rec_boat(text: str):
     t = _t(text)
+    if has(t, "°", "কোণ", "angle", "লব্ধি", "resultant", "উপাংশ", "component"):
+        return None
     if not (has(t, *STREAM) and has(t, *(DOWN + UP + STILL))):
         return None
     if not has(t, "boat", "নৌকা", "row", "দাঁড়", "স্টিমার", "steamer", "launch", "লঞ্চ", "swim", "সাঁতার", "man", "মাঝি"):
@@ -456,6 +458,12 @@ def _speeds_ms(t: str):
 def _rec_train(text: str):
     t = _t(text)
     if not has(t, "train", "ট্রেন", "রেলগাড়ি", "রেলগাড়ী"):
+        return None
+    # Length = relative speed × time only applies to a crossing. A train
+    # changing velocity belongs to the motion solver, even if it passes a post.
+    if re.search(r"accelerat|decelerat|retardation|ত্বরণ|মন্দন|tw?oron|toron", t):
+        return None
+    if not re.search(r"\b(?:cross\w*|pass\w*|overtak\w*|pole|platform|bridge|tunnel)\b|অতিক্রম|পার হ|খুঁটি|প্ল্যাটফর্ম|সেতু|ব্রিজ|সুড়ঙ্গ", t):
         return None
     speeds = _speeds_ms(t)
     taken = [(a, b) for _, a, b, _ in speeds]
